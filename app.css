@@ -27,7 +27,10 @@
   --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
 html, body {
   margin: 0;
@@ -645,6 +648,9 @@ html[data-theme="light"] .card.img-ready { background: #e5e9f0; }
   justify-content: center;
   overflow: hidden;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .viewer-stage img {
@@ -653,7 +659,10 @@ html[data-theme="light"] .card.img-ready { background: #e5e9f0; }
   object-fit: contain;
   display: block;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   will-change: transform, opacity;
   transition: transform 0.28s var(--ease), opacity 0.22s var(--ease);
