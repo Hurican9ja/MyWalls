@@ -1,0 +1,863 @@
+(() => {
+  const SOURCES = {
+    mobile: { label: "Mobile", repo: "Hurican9ja/WallwidgyCustom", branch: "main" },
+    pc: { label: "PC", repo: "Hurican9ja/WallwidgyCustomPC", branch: "main" },
+  };
+  window.WALLWIDGY_SOURCES = SOURCES;
+
+  const COLOR_FILTERS = [
+    { id: "ALL", label: "All colors", hex: "", match: [] },
+    { id: "black", label: "Black / Dark", hex: "#111827", match: ["black", "charcoal"] },
+    { id: "white", label: "White / Silver", hex: "#f3f4f6", match: ["white", "cream", "silver", "gray"] },
+    { id: "blue", label: "Blue / Navy", hex: "#3b82f6", match: ["blue", "azure", "navy"] },
+    { id: "cyan", label: "Cyan / Teal", hex: "#06b6d4", match: ["cyan", "teal"] },
+    { id: "purple", label: "Purple / Violet", hex: "#8b5cf6", match: ["purple", "violet", "lavender"] },
+    { id: "pink", label: "Pink / Magenta", hex: "#ec4899", match: ["pink", "rose", "magenta", "fuchsia"] },
+    { id: "red", label: "Red / Crimson", hex: "#ef4444", match: ["red", "crimson", "scarlet", "maroon"] },
+    { id: "orange", label: "Orange / Coral", hex: "#f97316", match: ["orange", "coral", "peach"] },
+    { id: "yellow", label: "Yellow / Gold", hex: "#eab308", match: ["yellow", "gold", "amber"] },
+    { id: "green", label: "Green / Emerald", hex: "#10b981", match: ["green", "emerald", "lime", "forest"] },
+  ];
+
+  const COLOR_HEX = {
+    red: "#ef4444", crimson: "#dc2626", scarlet: "#e11d48", maroon: "#7f1d1d",
+    pink: "#f472b6", rose: "#fb7185", magenta: "#d946ef", fuchsia: "#c026d3",
+    orange: "#f97316", coral: "#fb923c", peach: "#fdba74",
+    yellow: "#facc15", gold: "#eab308", amber: "#f59e0b",
+    green: "#22c55e", emerald: "#10b981", lime: "#84cc16", forest: "#166534",
+    cyan: "#06b6d4", teal: "#14b8a6", blue: "#3b82f6", azure: "#38bdf8", navy: "#1e3a8a",
+    purple: "#a855f7", violet: "#8b5cf6", lavender: "#c4b5fd",
+    brown: "#92400e", tan: "#d2b48c", beige: "#e7d8c1",
+    black: "#0f172a", charcoal: "#374151", gray: "#6b7280", silver: "#cbd5e1", white: "#f8fafc", cream: "#fef3c7",
+  };
+
+  const PAGE_SIZE = 60;
+  const RES_RANK = { "8K": 6, "4K": 5, "2K": 4, "1080p": 3, "720p": 2, "SD": 1 };
+  const FAV_KEY = "wallwidgy_custom_favs_v1";
+  const RECENT_KEY = "wallwidgy_custom_recent_v1";
+  const MAX_RECENT = 30;
+  const SLIDESHOW_STEPS = [0, 5, 10, 30];
+
+  const params = new URLSearchParams(location.search);
+  const paramC = params.get("c");
+  const paramW = params.get("w");
+  let currentMode = ["all", "mobile", "pc", "favorites", "recent"].includes(paramC) ? paramC : "all";
+
+  const loadedSources = {};
+  let activeItems = [];
+  let filtered = [];
+  let renderedCount = 0;
+  let activeCategory = "ALL";
+  let activeColor = "ALL";
+  let activeModalIdx = -1;
+  let shuffleSeed = 0;
+  let pendingDeepLink = paramW ? { c: paramC || "all", w: paramW } : null;
+  let deferredInstallPrompt = null;
+  let previewMode = 0; // 0=off, 1=phone lockscreen, 2=desktop taskbar
+  let slideshowIdx = 0;
+  let slideshowTimer = null;
+  let suggestTerms = [];
+  let suggestActive = -1;
+  let zoomPan = { zoomed: false, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
+
+  let favorites = new Set();
+  let recentKeys = [];
+  try { const s = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); if (Array.isArray(s)) favorites = new Set(s); } catch {}
+  try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); if (Array.isArray(r)) recentKeys = r.slice(0, MAX_RECENT); } catch {}
+
+  const $ = (id) => document.getElementById(id);
+  const grid = $("grid");
+  const stateBox = $("stateBox");
+  const sentinel = $("sentinel");
+  const searchInput = $("searchInput");
+  const clearSearch = $("clearSearch");
+  const suggestList = $("suggestList");
+  const resFilter = $("resFilter");
+  const aspectFilter = $("aspectFilter");
+  const moodFilter = $("moodFilter");
+  const styleFilter = $("styleFilter");
+  const sortSelect = $("sortSelect");
+  const extraFilters = $("extraFilters");
+  const categoryChips = $("categoryChips");
+  const colorRow = $("colorRow");
+  const resultsCount = $("resultsCount");
+  const brandSub = $("brandSub");
+  const modalBackdrop = $("modalBackdrop");
+  const modalImg = $("modalImg");
+  const lockOverlay = $("lockOverlay");
+  const deskOverlay = $("deskOverlay");
+  const toast = $("toast");
+  const favBadge = $("favBadge");
+  const favTools = $("favTools");
+  const metaHint = $("metaHint");
+  const toTopBtn = $("toTopBtn");
+
+  const baseRaw = (src) => `https://raw.githubusercontent.com/${SOURCES[src].repo}/refs/heads/${SOURCES[src].branch}`;
+  const itemKey = (it) => `${it._src}:${it.file_name}`;
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 2000);
+  }
+  window.wallwidgyToast = showToast;
+
+  function saveFavs() {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify([...favorites])); } catch {}
+    favBadge.textContent = String(favorites.size);
+  }
+
+  function recordRecent(it) {
+    const k = itemKey(it);
+    recentKeys = [k, ...recentKeys.filter((x) => x !== k)].slice(0, MAX_RECENT);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch {}
+  }
+
+  function notifySW(type, url) {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type, url });
+    }
+  }
+
+  function aspectBucket(w, h) {
+    if (!w || !h) return "other";
+    const r = w / h;
+    if (r >= 2.1) return "ultrawide";
+    if (r >= 1.25) return "wide";
+    if (r <= 0.78) return "tall";
+    return "square";
+  }
+
+  function buildSearchText(item) {
+    const d = item.data || {};
+    return [
+      item.file_name, item.category, item.resolution, item.orientation,
+      d.series, d.art_style, d.mood, d.scene_description, d.environment, d.lighting, d.type,
+      ...(d.character_names || []), ...(d.primary_colors || []), ...(d.secondary_colors || []),
+      ...(d.style_influences || []), ...(d.objects || []), ...(d.tags || []),
+    ].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function seededHash(str, seed) {
+    let h = seed ^ 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+
+  async function ensureSource(src) {
+    if (loadedSources[src]) return loadedSources[src];
+    const resp = await fetch(`${baseRaw(src)}/index.json`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const json = await resp.json();
+    loadedSources[src] = json.map((item) => {
+      const d = item.data || {};
+      return {
+        ...item,
+        _src: src,
+        _q: buildSearchText(item),
+        _aspect: aspectBucket(item.width, item.height),
+        _mood: String(d.mood || "").toLowerCase(),
+        _style: String(d.art_style || "").toLowerCase(),
+        _colors: new Set((d.primary_colors || []).map((c) => String(c).toLowerCase())),
+        _tags: new Set((d.tags || []).map((t) => String(t).toLowerCase())),
+      };
+    });
+    return loadedSources[src];
+  }
+
+  function populateDynamicFilters(items) {
+    const moods = new Map();
+    const styles = new Map();
+    const terms = new Map();
+    for (const it of items) {
+      if (it._mood) moods.set(it._mood, (moods.get(it._mood) || 0) + 1);
+      if (it._style) styles.set(it._style, (styles.get(it._style) || 0) + 1);
+      const d = it.data || {};
+      if (d.series && d.series !== "unknown") terms.set(d.series, (terms.get(d.series) || 0) + 1);
+      for (const ch of (d.character_names || [])) if (ch) terms.set(ch, (terms.get(ch) || 0) + 1);
+      for (const tg of (d.tags || [])) if (tg && tg.length > 2) terms.set(tg, (terms.get(tg) || 0) + 1);
+    }
+    const prevMood = moodFilter.value;
+    const prevStyle = styleFilter.value;
+    moodFilter.innerHTML = `<option value="ALL">All moods</option>` +
+      [...moods.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20)
+        .map(([m, c]) => `<option value="${m}">${m} (${c})</option>`).join("");
+    styleFilter.innerHTML = `<option value="ALL">All styles</option>` +
+      [...styles.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20)
+        .map(([s, c]) => `<option value="${s}">${s} (${c})</option>`).join("");
+    moodFilter.value = moods.has(prevMood) ? prevMood : "ALL";
+    styleFilter.value = styles.has(prevStyle) ? prevStyle : "ALL";
+
+    suggestTerms = [...terms.entries()].sort((a, b) => b[1] - a[1]).slice(0, 250).map(([t, c]) => ({ term: t, lower: t.toLowerCase(), count: c }));
+  }
+
+  function updateTabUI() {
+    const map = { all: "tabAll", mobile: "tabMobile", pc: "tabPc", favorites: "tabFav", recent: "tabRecent" };
+    for (const [m, id] of Object.entries(map)) {
+      const btn = $(id);
+      if (!btn) continue;
+      const on = currentMode === m;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    }
+    grid.className = `grid mode-${currentMode}`;
+  }
+
+  async function loadMode(mode) {
+    currentMode = mode;
+    updateTabUI();
+
+    const url = new URL(location.href);
+    if (mode === "all") url.searchParams.delete("c");
+    else url.searchParams.set("c", mode);
+    if (!pendingDeepLink) url.searchParams.delete("w");
+    history.replaceState(null, "", url);
+
+    activeCategory = "ALL";
+    activeColor = "ALL";
+    moodFilter.value = "ALL";
+    styleFilter.value = "ALL";
+    aspectFilter.value = "ALL";
+    renderColorDots();
+
+    grid.hidden = true;
+    sentinel.hidden = true;
+    stateBox.hidden = false;
+    stateBox.innerHTML = `<div class="spinner"></div>Loading ${mode === "all" ? "all" : mode} wallpapers…`;
+
+    try {
+      if (mode === "mobile" || mode === "pc") {
+        activeItems = await ensureSource(mode);
+        brandSub.textContent = `${activeItems.length.toLocaleString()} ${SOURCES[mode].label} wallpapers`;
+      } else {
+        const [mob, pc] = await Promise.all([ensureSource("mobile"), ensureSource("pc")]);
+        const combined = [...mob, ...pc];
+        if (mode === "favorites") {
+          activeItems = combined.filter((it) => favorites.has(itemKey(it)));
+          brandSub.textContent = `${activeItems.length.toLocaleString()} favorites saved locally`;
+        } else if (mode === "recent") {
+          const map = new Map(combined.map((it) => [itemKey(it), it]));
+          activeItems = recentKeys.map((k) => map.get(k)).filter(Boolean);
+          brandSub.textContent = `${activeItems.length} recently viewed`;
+        } else {
+          activeItems = combined;
+          brandSub.textContent = `${combined.length.toLocaleString()} total (${mob.length.toLocaleString()} mobile · ${pc.length.toLocaleString()} PC)`;
+        }
+      }
+      populateDynamicFilters(activeItems);
+      renderCategoryChips();
+      applyFilters();
+
+      if (pendingDeepLink) {
+        const target = pendingDeepLink;
+        pendingDeepLink = null;
+        const idx = filtered.findIndex((it) => it.file_name === target.w && (it._src === target.c || target.c === "all" || target.c === "favorites" || target.c === "recent"));
+        if (idx >= 0) openModal(idx);
+      }
+    } catch (err) {
+      stateBox.innerHTML = `Could not load index.json (${err.message}).<br /><br /><button class="btn" onclick="location.reload()">Retry</button>`;
+    }
+  }
+
+  function renderColorDots() {
+    colorRow.innerHTML = "";
+    for (const cf of COLOR_FILTERS) {
+      const b = document.createElement("button");
+      b.className = `color-dot${activeColor === cf.id ? " active" : ""}`;
+      b.dataset.color = cf.id;
+      b.title = cf.label;
+      b.setAttribute("aria-label", cf.label);
+      if (cf.hex) b.style.background = cf.hex;
+      b.addEventListener("click", () => {
+        activeColor = activeColor === cf.id ? "ALL" : cf.id;
+        for (const el of colorRow.children) el.classList.toggle("active", el.dataset.color === activeColor);
+        applyFilters();
+      });
+      colorRow.appendChild(b);
+    }
+  }
+
+  function renderCategoryChips() {
+    const counts = new Map();
+    for (const it of activeItems) {
+      const c = it.category || "#other";
+      counts.set(c, (counts.get(c) || 0) + 1);
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    categoryChips.innerHTML = "";
+    const addChip = (label, value, count) => {
+      const b = document.createElement("button");
+      b.className = `chip${activeCategory === value ? " active" : ""}`;
+      b.innerHTML = `${label}<span class="count">${count.toLocaleString()}</span>`;
+      b.addEventListener("click", () => {
+        activeCategory = value;
+        for (const el of categoryChips.children) el.classList.remove("active");
+        b.classList.add("active");
+        applyFilters();
+      });
+      categoryChips.appendChild(b);
+    };
+    addChip("All", "ALL", activeItems.length);
+    for (const [cat, count] of sorted) addChip(cat, cat, count);
+  }
+
+  function applyFilters() {
+    const query = searchInput.value.trim().toLowerCase();
+    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const res = resFilter.value;
+    const aspect = aspectFilter.value;
+    const mood = moodFilter.value;
+    const style = styleFilter.value;
+    const sort = sortSelect.value;
+    const colorSpec = COLOR_FILTERS.find((c) => c.id === activeColor);
+    clearSearch.classList.toggle("visible", query.length > 0);
+
+    filtered = activeItems.filter((it) => {
+      if (activeCategory !== "ALL" && it.category !== activeCategory) return false;
+      if (res !== "ALL" && it.resolution !== res) return false;
+      if (aspect !== "ALL" && it._aspect !== aspect) return false;
+      if (mood !== "ALL" && it._mood !== mood) return false;
+      if (style !== "ALL" && it._style !== style) return false;
+      if (colorSpec && colorSpec.match.length) {
+        let hit = false;
+        for (const m of colorSpec.match) if (it._colors.has(m)) { hit = true; break; }
+        if (!hit) return false;
+      }
+      for (const t of tokens) if (!it._q.includes(t)) return false;
+      return true;
+    });
+
+    if (currentMode !== "recent" || sort !== "newest") {
+      if (sort === "newest") filtered.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
+      else if (sort === "name") filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
+      else if (sort === "res") filtered.sort((a, b) => (RES_RANK[b.resolution] || 0) - (RES_RANK[a.resolution] || 0) || (b.width * b.height) - (a.width * a.height));
+      else if (sort === "random") {
+        if (!shuffleSeed) shuffleSeed = (Date.now() & 0xffffffff) >>> 0;
+        filtered.sort((a, b) => seededHash(itemKey(a), shuffleSeed) - seededHash(itemKey(b), shuffleSeed));
+      }
+    }
+
+    resultsCount.textContent = `Showing ${filtered.length.toLocaleString()} of ${activeItems.length.toLocaleString()} wallpapers`;
+    const isFav = currentMode === "favorites";
+    favTools.hidden = !isFav;
+    metaHint.hidden = isFav;
+
+    grid.innerHTML = "";
+    renderedCount = 0;
+
+    if (filtered.length === 0) {
+      grid.hidden = true;
+      sentinel.hidden = true;
+      stateBox.hidden = false;
+      if (isFav && favorites.size === 0) {
+        stateBox.innerHTML = `<h3>No favorites yet</h3>Tap the heart icon on any wallpaper to save it locally on this device.<br /><br /><button class="btn btn-primary" id="browseNowBtn">Browse all wallpapers</button>`;
+        $("browseNowBtn").addEventListener("click", () => loadMode("all"));
+      } else if (currentMode === "recent" && recentKeys.length === 0) {
+        stateBox.innerHTML = `<h3>No history yet</h3>Wallpapers you open will show up here for quick access.<br /><br /><button class="btn btn-primary" id="browseNowBtn">Browse all wallpapers</button>`;
+        $("browseNowBtn").addEventListener("click", () => loadMode("all"));
+      } else {
+        stateBox.innerHTML = `No wallpapers match your filters.<br /><br /><button class="btn" id="resetFiltersBtn">Reset filters</button>`;
+        $("resetFiltersBtn").addEventListener("click", () => {
+          searchInput.value = ""; resFilter.value = "ALL"; aspectFilter.value = "ALL";
+          moodFilter.value = "ALL"; styleFilter.value = "ALL"; activeCategory = "ALL"; activeColor = "ALL";
+          renderColorDots(); renderCategoryChips(); applyFilters();
+        });
+      }
+      return;
+    }
+
+    stateBox.hidden = true;
+    grid.hidden = false;
+    renderMore();
+  }
+
+  function toggleFavorite(it, cardEl, btnEl) {
+    const k = itemKey(it);
+    const added = !favorites.has(k);
+    const cacheUrl = `${baseRaw(it._src)}/cache/${encodeURIComponent(it.file_cache_name)}`;
+    if (added) {
+      favorites.add(k);
+      notifySW("CACHE_FAV", cacheUrl);
+    } else {
+      favorites.delete(k);
+      notifySW("UNCACHE_FAV", cacheUrl);
+    }
+    saveFavs();
+
+    if (cardEl) cardEl.classList.toggle("is-fav", added);
+    if (btnEl) btnEl.classList.toggle("fav-active", added);
+    if (activeModalIdx >= 0 && filtered[activeModalIdx] && itemKey(filtered[activeModalIdx]) === k) {
+      $("modalFavBtn").classList.toggle("active", added);
+    }
+
+    showToast(added ? "Saved to Favorites (cached offline)" : "Removed from Favorites");
+    if (currentMode === "favorites" && !added) {
+      activeItems = activeItems.filter((x) => itemKey(x) !== k);
+      brandSub.textContent = `${activeItems.length.toLocaleString()} favorites saved locally`;
+      renderCategoryChips();
+      applyFilters();
+    }
+  }
+
+  function renderMore() {
+    if (renderedCount >= filtered.length) { sentinel.hidden = true; return; }
+    const frag = document.createDocumentFragment();
+    const end = Math.min(renderedCount + PAGE_SIZE, filtered.length);
+    const showSrcBadge = currentMode === "all" || currentMode === "favorites" || currentMode === "recent";
+
+    for (let i = renderedCount; i < end; i++) {
+      const it = filtered[i];
+      const raw = baseRaw(it._src);
+      const cacheUrl = `${raw}/cache/${encodeURIComponent(it.file_cache_name)}`;
+      const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
+      const isFav = favorites.has(itemKey(it));
+
+      const card = document.createElement("div");
+      card.className = `card${isFav ? " is-fav" : ""}`;
+
+      const openBtn = document.createElement("button");
+      openBtn.className = "card-open";
+      openBtn.type = "button";
+      openBtn.setAttribute("aria-label", `Preview ${it.file_name}`);
+
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.alt = (it.data && it.data.scene_description) || it.file_name;
+      img.src = cacheUrl;
+      openBtn.appendChild(img);
+      openBtn.addEventListener("click", () => openModal(i));
+      card.appendChild(openBtn);
+
+      if (showSrcBadge) {
+        const sb = document.createElement("span");
+        sb.className = "card-src-badge";
+        sb.textContent = it._src === "pc" ? "PC" : "Mobile";
+        card.appendChild(sb);
+      }
+
+      const topActions = document.createElement("div");
+      topActions.className = "card-top-actions";
+
+      const favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = `card-action-btn${isFav ? " fav-active" : ""}`;
+      favBtn.title = "Save to Favorites";
+      favBtn.setAttribute("aria-label", "Toggle favorite");
+      favBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+      favBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleFavorite(it, card, favBtn); });
+
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "card-action-btn";
+      dlBtn.title = "Download full-res";
+      dlBtn.setAttribute("aria-label", "Download wallpaper");
+      dlBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`;
+      dlBtn.addEventListener("click", (e) => { e.stopPropagation(); downloadFile(mainUrl, it.file_main_name); });
+
+      topActions.appendChild(favBtn);
+      topActions.appendChild(dlBtn);
+      card.appendChild(topActions);
+
+      const ov = document.createElement("div");
+      ov.className = "card-overlay";
+      ov.innerHTML = `<span class="card-title">${it.file_name.replace(/-/g, " ")}</span><span class="card-badge">${it.resolution || ""}</span>`;
+      card.appendChild(ov);
+
+      frag.appendChild(card);
+    }
+
+    grid.appendChild(frag);
+    renderedCount = end;
+    sentinel.hidden = renderedCount >= filtered.length;
+    if (!sentinel.hidden) sentinel.textContent = `Loading more (${renderedCount.toLocaleString()} / ${filtered.length.toLocaleString()})…`;
+  }
+
+  function findSimilar(target) {
+    const k0 = itemKey(target);
+    const pool = (loadedSources[target._src] || activeItems);
+    const scored = [];
+    for (const it of pool) {
+      if (itemKey(it) === k0) continue;
+      let score = 0;
+      if (it.category === target.category) score += 3;
+      if (it._style && it._style === target._style) score += 2;
+      if (it._mood && it._mood === target._mood) score += 1;
+      for (const c of target._colors) if (it._colors.has(c)) score += 2;
+      for (const t of target._tags) if (it._tags.has(t)) score += 1;
+      if (score >= 4) scored.push([score, it]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    return scored.slice(0, 6).map((x) => x[1]);
+  }
+
+  function resetZoom() {
+    zoomPan = { zoomed: false, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
+    modalImg.classList.remove("zoomed");
+    modalImg.style.transform = "";
+  }
+
+  function applyPreviewMode(mode) {
+    previewMode = mode;
+    lockOverlay.classList.toggle("visible", mode === 1);
+    deskOverlay.classList.toggle("visible", mode === 2);
+    const btn = $("previewToggleBtn");
+    btn.textContent = mode === 0 ? "Preview" : mode === 1 ? "Phone" : "Desktop";
+    btn.classList.toggle("btn-primary", mode > 0);
+  }
+
+  function stopSlideshow() {
+    clearInterval(slideshowTimer);
+    slideshowTimer = null;
+    slideshowIdx = 0;
+    const btn = $("slideshowBtn");
+    btn.textContent = "Play";
+    btn.classList.remove("btn-primary");
+  }
+
+  function cycleSlideshow() {
+    slideshowIdx = (slideshowIdx + 1) % SLIDESHOW_STEPS.length;
+    const sec = SLIDESHOW_STEPS[slideshowIdx];
+    clearInterval(slideshowTimer);
+    slideshowTimer = null;
+    const btn = $("slideshowBtn");
+    if (!sec) {
+      btn.textContent = "Play";
+      btn.classList.remove("btn-primary");
+      return;
+    }
+    btn.textContent = `${sec}s`;
+    btn.classList.add("btn-primary");
+    slideshowTimer = setInterval(() => {
+      if (modalBackdrop.classList.contains("open") && filtered.length > 1) {
+        openModal((activeModalIdx + 1) % filtered.length, true);
+      }
+    }, sec * 1000);
+  }
+
+  function updateLockClock() {
+    const now = new Date();
+    $("lockDate").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    $("lockTime").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  function openModal(idx, keepSlideshow = false) {
+    if (idx < 0 || idx >= filtered.length) return;
+    activeModalIdx = idx;
+    resetZoom();
+    if (!keepSlideshow) stopSlideshow();
+    const it = filtered[idx];
+    recordRecent(it);
+
+    const raw = baseRaw(it._src);
+    const cacheUrl = `${raw}/cache/${encodeURIComponent(it.file_cache_name)}`;
+    const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
+    const d = it.data || {};
+
+    $("modalTitle").textContent = it.file_name.replace(/-/g, " ");
+    $("openRawBtn").href = mainUrl;
+    $("modalFavBtn").classList.toggle("active", favorites.has(itemKey(it)));
+    modalImg.alt = d.scene_description || it.file_name;
+
+    modalImg.src = cacheUrl;
+    const hi = new Image();
+    hi.onload = () => { if (activeModalIdx === idx) modalImg.src = mainUrl; };
+    hi.src = mainUrl;
+
+    const infoRows = [
+      ["Collection", it._src === "pc" ? "PC / Desktop" : "Mobile"],
+      ["Category", it.category || "—"],
+      ["Resolution", `${it.resolution || "—"} (${it.width}×${it.height})`],
+      ["Style", d.art_style || "—"],
+      ["Mood", d.mood || "—"],
+    ];
+    if (d.series && d.series !== "unknown") infoRows.push(["Series", d.series]);
+    if (d.character_names && d.character_names.length) infoRows.push(["Character", d.character_names.join(", ")]);
+    $("modalInfo").innerHTML = infoRows
+      .map(([k, v]) => `<div class="info-cell"><div class="info-label">${k}</div><div class="info-val">${v}</div></div>`)
+      .join("");
+
+    const desc = $("modalDesc");
+    if (d.scene_description) { desc.textContent = d.scene_description; desc.hidden = false; } else desc.hidden = true;
+
+    const colorsSec = $("colorsSection");
+    const colorsEl = $("modalColors");
+    const pcols = (d.primary_colors || []).slice(0, 6);
+    if (pcols.length) {
+      colorsEl.innerHTML = "";
+      for (const c of pcols) {
+        const sw = document.createElement("button");
+        sw.type = "button"; sw.className = "swatch"; sw.title = `Filter by ${c}`;
+        sw.style.background = COLOR_HEX[String(c).toLowerCase()] || "#4b5563";
+        sw.addEventListener("click", () => { closeModal(); searchInput.value = c; activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        colorsEl.appendChild(sw);
+      }
+      colorsSec.hidden = false;
+    } else colorsSec.hidden = true;
+
+    const tagsSec = $("tagsSection");
+    const tagsEl = $("modalTags");
+    const tags = (d.tags || []).slice(0, 14);
+    if (tags.length) {
+      tagsEl.innerHTML = "";
+      for (const t of tags) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "tag-btn"; b.textContent = t;
+        b.addEventListener("click", () => { closeModal(); searchInput.value = t; activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        tagsEl.appendChild(b);
+      }
+      tagsSec.hidden = false;
+    } else tagsSec.hidden = true;
+
+    // Similar wallpapers strip
+    const simSec = $("similarSection");
+    const simGrid = $("similarGrid");
+    const sims = findSimilar(it);
+    if (sims.length) {
+      simGrid.innerHTML = "";
+      for (const s of sims) {
+        const sb = document.createElement("button");
+        sb.type = "button"; sb.className = "similar-item"; sb.title = s.file_name.replace(/-/g, " ");
+        const simg = document.createElement("img");
+        simg.loading = "lazy"; simg.alt = s.file_name;
+        simg.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
+        sb.appendChild(simg);
+        sb.addEventListener("click", () => {
+          let sIdx = filtered.findIndex((x) => itemKey(x) === itemKey(s));
+          if (sIdx >= 0) openModal(sIdx);
+          else {
+            pendingDeepLink = { c: s._src, w: s.file_name };
+            closeModal();
+            searchInput.value = "";
+            loadMode(s._src);
+          }
+        });
+        simGrid.appendChild(sb);
+      }
+      simSec.hidden = false;
+    } else simSec.hidden = true;
+
+    $("downloadBtn").onclick = () => downloadFile(mainUrl, it.file_main_name);
+    $("modalFavBtn").onclick = () => toggleFavorite(it, null, null);
+    $("shareBtn").onclick = async () => {
+      const shareUrl = `${location.origin}${location.pathname.replace(/admin\.html$/, "")}?c=${it._src}&w=${encodeURIComponent(it.file_name)}`;
+      try {
+        if (navigator.share) await navigator.share({ title: it.file_name, url: shareUrl });
+        else { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); }
+      } catch {
+        try { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); } catch {}
+      }
+    };
+
+    const url = new URL(location.href);
+    url.searchParams.set("c", it._src);
+    url.searchParams.set("w", it.file_name);
+    history.replaceState(null, "", url);
+
+    updateLockClock();
+    modalBackdrop.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeModal() {
+    stopSlideshow();
+    resetZoom();
+    applyPreviewMode(0);
+    modalBackdrop.classList.remove("open");
+    document.body.style.overflow = "";
+    activeModalIdx = -1;
+    const url = new URL(location.href);
+    url.searchParams.delete("w");
+    if (currentMode === "all") url.searchParams.delete("c");
+    else url.searchParams.set("c", currentMode);
+    history.replaceState(null, "", url);
+  }
+
+  async function downloadFile(url, filename) {
+    showToast("Downloading full-res…");
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error("fetch failed");
+      const blob = await resp.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch {
+      window.open(url, "_blank", "noopener");
+    }
+  }
+
+  // Autocomplete
+  function renderSuggestions() {
+    const q = searchInput.value.trim().toLowerCase();
+    if (q.length < 2) { suggestList.classList.remove("open"); suggestActive = -1; return; }
+    const hits = suggestTerms.filter((t) => t.lower.includes(q) && t.lower !== q).slice(0, 7);
+    if (!hits.length) { suggestList.classList.remove("open"); suggestActive = -1; return; }
+    suggestList.innerHTML = "";
+    hits.forEach((h, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = `suggest-item${i === suggestActive ? " active" : ""}`;
+      b.innerHTML = `<span>${h.term}</span><span>${h.count}</span>`;
+      b.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        searchInput.value = h.term;
+        suggestList.classList.remove("open");
+        applyFilters();
+      });
+      suggestList.appendChild(b);
+    });
+    suggestList.classList.add("open");
+  }
+
+  // Favorites Export / Import
+  $("exportFavsBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify([...favorites], null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "wallwidgy-favorites.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast(`Exported ${favorites.size} favorites`);
+  });
+
+  $("importFavsInput").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const list = JSON.parse(await file.text());
+      if (!Array.isArray(list)) throw new Error("Invalid format");
+      let added = 0;
+      for (const k of list) if (typeof k === "string" && !favorites.has(k)) { favorites.add(k); added++; }
+      saveFavs();
+      showToast(`Imported ${added} new favorites`);
+      if (currentMode === "favorites") loadMode("favorites");
+    } catch {
+      showToast("Invalid favorites JSON file");
+    }
+    e.target.value = "";
+  });
+
+  $("clearFavsBtn").addEventListener("click", () => {
+    if (!favorites.size) return;
+    if (confirm(`Remove all ${favorites.size} saved favorites from this device?`)) {
+      favorites.clear(); saveFavs();
+      if (currentMode === "favorites") { activeItems = []; brandSub.textContent = "0 favorites saved locally"; renderCategoryChips(); applyFilters(); }
+      showToast("Cleared favorites");
+    }
+  });
+
+  // Wire controls
+  for (const id of ["tabAll", "tabMobile", "tabPc", "tabFav", "tabRecent"]) {
+    $(id).addEventListener("click", () => { const m = $(id).dataset.mode; if (currentMode !== m) loadMode(m); });
+  }
+
+  let searchTimer;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    renderSuggestions();
+    searchTimer = setTimeout(applyFilters, 150);
+  });
+  searchInput.addEventListener("blur", () => setTimeout(() => suggestList.classList.remove("open"), 150));
+  clearSearch.addEventListener("click", () => { searchInput.value = ""; suggestList.classList.remove("open"); applyFilters(); searchInput.focus(); });
+
+  $("filtersToggleBtn").addEventListener("click", () => {
+    const on = extraFilters.classList.toggle("open");
+    $("filtersToggleBtn").classList.toggle("btn-primary", on);
+  });
+
+  for (const el of [resFilter, aspectFilter, moodFilter, styleFilter]) el.addEventListener("change", applyFilters);
+  sortSelect.addEventListener("change", () => {
+    if (sortSelect.value === "random") shuffleSeed = (Date.now() & 0xffffffff) >>> 0;
+    applyFilters();
+  });
+
+  $("surpriseBtn").addEventListener("click", () => { if (filtered.length) openModal(Math.floor(Math.random() * filtered.length)); });
+
+  $("copyJsonBtn").addEventListener("click", async () => {
+    const target = currentMode === "pc" ? "pc" : "mobile";
+    const link = `${baseRaw(target)}/index.json`;
+    try { await navigator.clipboard.writeText(link); showToast(`Copied ${SOURCES[target].label} Wallwidgy link!`); }
+    catch { prompt("Copy this Wallwidgy source URL:", link); }
+  });
+
+  // Lightbox controls
+  $("previewToggleBtn").addEventListener("click", () => { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); });
+  $("slideshowBtn").addEventListener("click", cycleSlideshow);
+  $("closeModal").addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
+  $("prevBtn").addEventListener("click", () => openModal((activeModalIdx - 1 + filtered.length) % filtered.length));
+  $("nextBtn").addEventListener("click", () => openModal((activeModalIdx + 1) % filtered.length));
+
+  // Click-to-zoom + drag pan
+  modalImg.addEventListener("click", () => {
+    if (zoomPan.dragging) return;
+    zoomPan.zoomed = !zoomPan.zoomed;
+    zoomPan.x = 0; zoomPan.y = 0;
+    modalImg.classList.toggle("zoomed", zoomPan.zoomed);
+    modalImg.style.transform = zoomPan.zoomed ? "scale(2) translate(0px, 0px)" : "";
+  });
+  modalImg.addEventListener("pointerdown", (e) => {
+    if (!zoomPan.zoomed) return;
+    zoomPan.sx = e.clientX - zoomPan.x; zoomPan.sy = e.clientY - zoomPan.y;
+    zoomPan.dragging = false;
+    const onMove = (ev) => {
+      zoomPan.dragging = true;
+      zoomPan.x = ev.clientX - zoomPan.sx; zoomPan.y = ev.clientY - zoomPan.sy;
+      modalImg.style.transform = `scale(2) translate(${zoomPan.x / 2}px, ${zoomPan.y / 2}px)`;
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      setTimeout(() => { zoomPan.dragging = false; }, 0);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  });
+
+  // Mobile swipe
+  let touchStartX = 0;
+  $("modalMedia").addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+  $("modalMedia").addEventListener("touchend", (e) => {
+    if (zoomPan.zoomed) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 55 && filtered.length > 1) {
+      openModal(dx < 0 ? (activeModalIdx + 1) % filtered.length : (activeModalIdx - 1 + filtered.length) % filtered.length);
+    }
+  }, { passive: true });
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (modalBackdrop.classList.contains("open")) {
+      if (e.key === "Escape") closeModal();
+      else if (e.key === "ArrowLeft") openModal((activeModalIdx - 1 + filtered.length) % filtered.length);
+      else if (e.key === "ArrowRight") openModal((activeModalIdx + 1) % filtered.length);
+      else if (e.key.toLowerCase() === "f") toggleFavorite(filtered[activeModalIdx], null, null);
+      else if (e.key.toLowerCase() === "d") {
+        const it = filtered[activeModalIdx];
+        downloadFile(`${baseRaw(it._src)}/main/${encodeURIComponent(it.file_main_name)}`, it.file_main_name);
+      } else if (e.key.toLowerCase() === "p") { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); }
+      else if (e.key.toLowerCase() === "z") modalImg.click();
+      else if (e.key === " ") { e.preventDefault(); cycleSlideshow(); }
+    } else if (e.key === "/" && document.activeElement !== searchInput) {
+      e.preventDefault(); searchInput.focus();
+    }
+  });
+
+  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) renderMore(); }, { rootMargin: "750px" });
+  io.observe(sentinel);
+  window.addEventListener("scroll", () => toTopBtn.classList.toggle("show", window.scrollY > 500), { passive: true });
+  toTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  // PWA Install + Service Worker
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; $("installBtn").hidden = false; });
+  $("installBtn").addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null; $("installBtn").hidden = true;
+  });
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+
+  saveFavs();
+  renderColorDots();
+  loadMode(currentMode);
+})();

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>WallwidgyCustom — Mobile &amp; PC Wallpapers</title>
+  <meta name="description" content="Installable wallpaper web app: browse, search, filter by color, favorite locally, and download 6,600+ curated mobile & PC wallpapers in full resolution." />
+  <meta name="theme-color" content="#0a0b0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wallwidgy" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark"><img src="./icon.svg" alt="" width="32" height="32" /></div>
+        <div class="brand-text">
+          <span class="brand-title">WallwidgyCustom</span>
+          <span class="brand-sub" id="brandSub">Loading collections…</span>
+        </div>
+      </div>
+
+      <div class="switcher" role="tablist" aria-label="Wallpaper collection">
+        <button id="tabAll" role="tab" aria-selected="true" class="active" data-mode="all">All</button>
+        <button id="tabMobile" role="tab" aria-selected="false" data-mode="mobile">Mobile</button>
+        <button id="tabPc" role="tab" aria-selected="false" data-mode="pc">PC</button>
+        <button id="tabFav" role="tab" aria-selected="false" data-mode="favorites">Favorites <span class="tab-badge" id="favBadge">0</span></button>
+        <button id="tabRecent" role="tab" aria-selected="false" data-mode="recent">Recent</button>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn icon-btn" id="surpriseBtn" title="Surprise me — random wallpaper" aria-label="Random wallpaper">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+        </button>
+        <button class="btn" id="copyJsonBtn" title="Copy Wallwidgy custom source URL">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span class="btn-label-hide-sm">Wallwidgy link</span>
+        </button>
+        <button class="btn btn-install" id="installBtn" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Install</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="Search and filters">
+    <div class="search-row">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" type="search" placeholder="Search anime, character, color, mood, style, tags…  (press /)" autocomplete="off" />
+        <button class="clear-search" id="clearSearch" aria-label="Clear search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="suggest-list" id="suggestList"></div>
+      </div>
+
+      <div class="select-group">
+        <button class="btn" id="filtersToggleBtn" style="height:41px">Filters</button>
+        <select class="filter-select" id="resFilter" aria-label="Filter by resolution">
+          <option value="ALL">All res</option>
+          <option value="8K">8K</option>
+          <option value="4K">4K</option>
+          <option value="2K">2K</option>
+          <option value="1080p">1080p</option>
+          <option value="720p">720p</option>
+          <option value="SD">SD</option>
+        </select>
+        <select class="filter-select" id="sortSelect" aria-label="Sort wallpapers">
+          <option value="newest">Newest</option>
+          <option value="random">Shuffle</option>
+          <option value="res">Highest res</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="extra-filters" id="extraFilters">
+      <select class="filter-select" id="aspectFilter" aria-label="Aspect ratio">
+        <option value="ALL">All aspect ratios</option>
+        <option value="ultrawide">Ultrawide (21:9+)</option>
+        <option value="wide">Widescreen (16:9 / 16:10)</option>
+        <option value="tall">Tall Phone</option>
+        <option value="square">Square / Near-square</option>
+      </select>
+      <select class="filter-select" id="moodFilter" aria-label="Mood"><option value="ALL">All moods</option></select>
+      <select class="filter-select" id="styleFilter" aria-label="Art style"><option value="ALL">All styles</option></select>
+    </div>
+
+    <div class="filter-strip">
+      <div class="chips-row" id="categoryChips" role="group" aria-label="Filter by category"></div>
+      <div class="color-row" id="colorRow" role="group" aria-label="Filter by color"></div>
+    </div>
+  </section>
+
+  <div class="meta-bar">
+    <span id="resultsCount">Preparing gallery…</span>
+    <span id="metaHint">Hover any card to favorite or download</span>
+    <span class="fav-tools" id="favTools" hidden>
+      <button class="btn btn-sm" id="exportFavsBtn">Export JSON</button>
+      <label class="btn btn-sm" style="cursor:pointer">Import JSON<input type="file" id="importFavsInput" accept="application/json" hidden /></label>
+      <button class="btn btn-sm" id="clearFavsBtn">Clear all</button>
+    </span>
+  </div>
+
+  <main>
+    <div id="stateBox" class="state-box"><div class="spinner"></div>Loading wallpapers…</div>
+    <div id="grid" class="grid mode-all" hidden></div>
+    <div id="sentinel" class="sentinel" hidden></div>
+  </main>
+
+  <footer>
+    Not made by me — curated for personal use. All rights belong to their respective creators and artists.<br />
+    On Android? Copy the Wallwidgy link above into <a href="https://github.com/not-ayan/Wallwidgy_Android/releases" target="_blank" rel="noopener noreferrer">Wallwidgy</a> for editing &amp; auto-rotation.
+  </footer>
+
+  <button class="to-top" id="toTopBtn" aria-label="Back to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-media" id="modalMedia">
+        <button class="nav-arrow nav-prev" id="prevBtn" aria-label="Previous wallpaper"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+        <img id="modalImg" src="" alt="" />
+        <div class="lock-overlay" id="lockOverlay">
+          <div class="lock-date" id="lockDate"></div>
+          <div class="lock-time" id="lockTime"></div>
+          <div class="lock-hint">Phone lockscreen preview</div>
+        </div>
+        <div class="desk-overlay" id="deskOverlay">
+          <div class="desk-icons"><div class="desk-icon"></div><div class="desk-icon"></div><div class="desk-icon"></div></div>
+          <div class="desk-taskbar"><div class="desk-pill"></div><div class="desk-pill"></div><div class="desk-pill"></div><div class="desk-pill"></div><div class="desk-pill"></div></div>
+        </div>
+        <button class="nav-arrow nav-next" id="nextBtn" aria-label="Next wallpaper"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <aside class="modal-side">
+        <div class="modal-head">
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <button class="close-btn" id="closeModal" aria-label="Close preview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="modal-primary-actions">
+          <button class="btn btn-primary" id="downloadBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download full-res</button>
+          <button class="btn btn-heart icon-btn" id="modalFavBtn" aria-label="Toggle favorite" title="Favorite (F)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
+        </div>
+        <div class="modal-secondary-actions">
+          <button class="btn" id="previewToggleBtn" title="Cycle phone / desktop preview (P)">Preview</button>
+          <button class="btn" id="slideshowBtn" title="Auto-advance slideshow (Space)">Play</button>
+          <button class="btn" id="shareBtn" title="Copy direct wallpaper link">Share</button>
+          <a class="btn" id="openRawBtn" target="_blank" rel="noopener noreferrer">Open</a>
+        </div>
+        <div class="info-grid" id="modalInfo"></div>
+        <p class="modal-desc" id="modalDesc" hidden></p>
+        <div id="colorsSection" hidden><div class="section-label">Colors</div><div class="swatch-row" id="modalColors"></div></div>
+        <div id="tagsSection" hidden><div class="section-label">Tags (click to filter)</div><div class="tag-list" id="modalTags"></div></div>
+        <div id="similarSection" hidden><div class="section-label">Similar wallpapers</div><div class="similar-grid" id="similarGrid"></div></div>
+        <div class="kbd-hint"><strong>← / →</strong> browse · <strong>F</strong> fav · <strong>D</strong> download · <strong>Z</strong> zoom · <strong>P</strong> preview · <strong>Space</strong> play · <strong>Esc</strong> close</div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

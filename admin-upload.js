@@ -1,0 +1,183 @@
+(() => {
+  const TOKEN_KEY = "wallwidgy_admin_gh_token_v1";
+  const SOURCES = window.WALLWIDGY_SOURCES || {
+    mobile: { label: "Mobile", repo: "Hurican9ja/WallwidgyCustom", branch: "main" },
+    pc: { label: "PC", repo: "Hurican9ja/WallwidgyCustomPC", branch: "main" },
+  };
+  const MAX_BYTES = 25 * 1024 * 1024;
+  const ALLOWED_EXT = new Set(["jpg", "jpeg", "png", "webp", "bmp", "heic", "heif", "avif"]);
+
+  const $ = (id) => document.getElementById(id);
+  const uploadBtn = $("uploadOpenBtn");
+  const backdrop = $("uploadBackdrop");
+  if (!uploadBtn || !backdrop) return;
+
+  let target = "mobile";
+  const closeBtn = $("closeUpload");
+  const tokenInput = $("ghTokenInput");
+  const saveTokenBtn = $("saveTokenBtn");
+  const clearTokenBtn = $("clearTokenBtn");
+  const tokenStatus = $("tokenStatus");
+  const dropzone = $("uploadDropzone");
+  const fileInput = $("uploadFileInput");
+  const listEl = $("uploadList");
+  const fallbackLink = $("githubFallbackLink");
+  const actionsLink = $("githubActionsLink");
+
+  function getToken() {
+    try { return (localStorage.getItem(TOKEN_KEY) || "").trim(); } catch { return ""; }
+  }
+
+  function refreshTokenUI() {
+    const t = getToken();
+    tokenInput.value = t ? "•••••••••••• (saved locally)" : "";
+    tokenInput.dataset.hasToken = t ? "1" : "0";
+    clearTokenBtn.hidden = !t;
+    tokenStatus.textContent = t
+      ? "Token saved locally in this browser only."
+      : "Optional: add a fine-grained GitHub token (Contents: Read & write on both wallpaper repos) to upload directly from here.";
+  }
+
+  function updateTargetUI(newTarget) {
+    target = newTarget;
+    $("targetMobile").classList.toggle("active", target === "mobile");
+    $("targetPc").classList.toggle("active", target === "pc");
+    const repo = SOURCES[target].repo;
+    fallbackLink.href = `https://github.com/${repo}/upload/main/new`;
+    fallbackLink.textContent = `Open ${SOURCES[target].label} GitHub upload`;
+    actionsLink.href = `https://github.com/${repo}/actions`;
+  }
+
+  function sanitizeFilename(name) {
+    const parts = name.split(".");
+    const ext = parts.length > 1 ? parts.pop().toLowerCase() : "jpg";
+    const safeExt = ALLOWED_EXT.has(ext) ? ext : "jpg";
+    const stem = parts.join(".").toLowerCase().replace(/[^a-z0-9\-_]+/g, "-").replace(/-{2,}/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "wall";
+    const stamp = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    return `${stem}-${stamp}.${safeExt}`;
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || "");
+        const idx = res.indexOf(",");
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = () => reject(reader.error || new Error("Read failed"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadFiles(files) {
+    const arr = [...files].filter((f) => f && f.size > 0);
+    if (!arr.length) return;
+    const token = getToken();
+    if (!token) {
+      window.wallwidgyToast?.("Save your GitHub token first (or use GitHub upload link below)");
+      tokenInput.focus();
+      return;
+    }
+
+    const repo = SOURCES[target].repo;
+    listEl.hidden = false;
+
+    for (const file of arr) {
+      const row = document.createElement("div");
+      row.className = "upload-row";
+      const nm = document.createElement("span");
+      nm.className = "upload-name";
+      nm.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)`;
+      const st = document.createElement("span");
+      st.className = "status-wait";
+      st.textContent = "Uploading…";
+      row.appendChild(nm);
+      row.appendChild(st);
+      listEl.prepend(row);
+
+      if (file.size > MAX_BYTES) {
+        st.className = "status-err";
+        st.textContent = "Too large (>25 MB)";
+        continue;
+      }
+
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!ALLOWED_EXT.has(ext) && !file.type.startsWith("image/")) {
+        st.className = "status-err";
+        st.textContent = "Unsupported file";
+        continue;
+      }
+
+      try {
+        const b64 = await fileToBase64(file);
+        const destName = sanitizeFilename(file.name);
+        const resp = await fetch(`https://api.github.com/repos/${repo}/contents/new/${encodeURIComponent(destName)}`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: `Upload ${SOURCES[target].label.toLowerCase()} wallpaper via Admin PWA`,
+            content: b64,
+          }),
+        });
+        if (!resp.ok) {
+          let errMsg = `HTTP ${resp.status}`;
+          try { const j = await resp.json(); if (j.message) errMsg = j.message; } catch {}
+          throw new Error(errMsg);
+        }
+        st.className = "status-ok";
+        st.textContent = "Queued ✓";
+      } catch (err) {
+        st.className = "status-err";
+        st.textContent = err.message.slice(0, 32);
+      }
+    }
+
+    window.wallwidgyToast?.(`Uploaded to ${SOURCES[target].label} — Actions will index in ~1 min`);
+  }
+
+  uploadBtn.addEventListener("click", () => {
+    refreshTokenUI();
+    updateTargetUI(target);
+    backdrop.classList.add("open");
+    document.body.style.overflow = "hidden";
+  });
+  const closeModal = () => { backdrop.classList.remove("open"); document.body.style.overflow = ""; };
+  closeBtn.addEventListener("click", closeModal);
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal(); });
+
+  $("targetMobile").addEventListener("click", () => updateTargetUI("mobile"));
+  $("targetPc").addEventListener("click", () => updateTargetUI("pc"));
+
+  tokenInput.addEventListener("focus", () => {
+    if (tokenInput.dataset.hasToken === "1") tokenInput.value = "";
+  });
+  saveTokenBtn.addEventListener("click", () => {
+    const val = tokenInput.value.trim();
+    if (!val || val.startsWith("•••")) return;
+    try { localStorage.setItem(TOKEN_KEY, val); } catch {}
+    refreshTokenUI();
+    window.wallwidgyToast?.("GitHub token saved locally");
+  });
+  clearTokenBtn.addEventListener("click", () => {
+    try { localStorage.removeItem(TOKEN_KEY); } catch {}
+    refreshTokenUI();
+    window.wallwidgyToast?.("Token cleared");
+  });
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => { uploadFiles(fileInput.files); fileInput.value = ""; });
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files);
+  });
+})();
