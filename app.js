@@ -184,6 +184,8 @@
   let activeHiRes = null;
   let suggestDirty = false;
   let suggestSourceRef = [];
+  let viewerHistoryPushed = false;
+  let settingsHistoryPushed = false;
 
   function populateDynamicFilters(items) {
     const moods = new Map();
@@ -764,7 +766,12 @@
     const url = new URL(location.href);
     url.searchParams.set("c", it._src);
     url.searchParams.set("w", it.file_name);
-    history.replaceState(null, "", url);
+    if (!viewerHistoryPushed) {
+      history.pushState({ mywallsOverlay: "viewer" }, "", url);
+      viewerHistoryPushed = true;
+    } else {
+      history.replaceState({ mywallsOverlay: "viewer" }, "", url);
+    }
 
     updateLockClock();
     if (!keepSlideshow && viewerScroll) viewerScroll.scrollTop = 0;
@@ -773,7 +780,7 @@
     document.body.style.overflow = "hidden";
   }
 
-  function closeModal() {
+  function closeModalUI() {
     stopSlideshow();
     resetZoom();
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
@@ -781,6 +788,15 @@
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
     document.body.style.overflow = "";
     activeModalIdx = -1;
+  }
+
+  function closeModal() {
+    if (viewerHistoryPushed) {
+      viewerHistoryPushed = false;
+      history.back();
+      return;
+    }
+    closeModalUI();
     const url = new URL(location.href);
     url.searchParams.delete("w");
     if (currentMode === "all") url.searchParams.delete("c");
@@ -826,16 +842,47 @@
     suggestList.classList.add("open");
   }
 
-  // Settings modal & Theme switcher
-  const closeSettings = () => { settingsBackdrop.classList.remove("open"); document.body.style.overflow = ""; };
+  // Settings modal & Theme switcher (with native Back gesture support)
+  const closeSettingsUI = () => { settingsBackdrop.classList.remove("open"); document.body.style.overflow = ""; };
+  const closeSettings = () => {
+    if (settingsHistoryPushed) {
+      settingsHistoryPushed = false;
+      history.back();
+      return;
+    }
+    closeSettingsUI();
+  };
   $("settingsBtn").addEventListener("click", () => {
     if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
+    if (!settingsHistoryPushed) {
+      history.pushState({ mywallsOverlay: "settings" }, "", location.href);
+      settingsHistoryPushed = true;
+    }
     settingsBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
   });
   $("closeSettings").addEventListener("click", closeSettings);
   settingsBackdrop.addEventListener("click", (e) => { if (e.target === settingsBackdrop) closeSettings(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && settingsBackdrop.classList.contains("open")) closeSettings(); });
+
+  // Intercept Android/browser Back gesture to close active overlay instead of exiting app
+  window.addEventListener("popstate", () => {
+    if (settingsBackdrop.classList.contains("open")) {
+      settingsHistoryPushed = false;
+      closeSettingsUI();
+      return;
+    }
+    const uploadBackdrop = $("uploadBackdrop");
+    if (uploadBackdrop && uploadBackdrop.classList.contains("open")) {
+      uploadBackdrop.classList.remove("open");
+      document.body.style.overflow = "";
+      return;
+    }
+    if (modalBackdrop.classList.contains("open")) {
+      viewerHistoryPushed = false;
+      closeModalUI();
+    }
+  });
   document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
     btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
   });

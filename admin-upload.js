@@ -141,13 +141,29 @@
     window.wallwidgyToast?.(`Uploaded to ${SOURCES[target].label} — Actions will index in ~1 min`);
   }
 
+  let uploadHistoryPushed = false;
   uploadBtn.addEventListener("click", () => {
     refreshTokenUI();
     updateTargetUI(target);
+    if (!uploadHistoryPushed) {
+      history.pushState({ mywallsOverlay: "upload" }, "", location.href);
+      uploadHistoryPushed = true;
+    }
     backdrop.classList.add("open");
     document.body.style.overflow = "hidden";
   });
-  const closeModal = () => { backdrop.classList.remove("open"); document.body.style.overflow = ""; };
+  const closeModal = () => {
+    if (uploadHistoryPushed) {
+      uploadHistoryPushed = false;
+      history.back();
+      return;
+    }
+    backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+  };
+  window.addEventListener("popstate", () => {
+    if (uploadHistoryPushed) uploadHistoryPushed = false;
+  });
   closeBtn.addEventListener("click", closeModal);
   backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal(); });
