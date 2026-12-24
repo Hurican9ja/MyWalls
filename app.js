@@ -35,7 +35,6 @@
   const FAV_KEY = "wallwidgy_custom_favs_v1";
   const RECENT_KEY = "wallwidgy_custom_recent_v1";
   const MAX_RECENT = 30;
-  const SLIDESHOW_STEPS = [0, 5, 10, 30];
 
   const params = new URLSearchParams(location.search);
   const paramC = params.get("c");
@@ -52,9 +51,6 @@
   let shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
   let pendingDeepLink = paramW ? { c: paramC || "all", w: paramW } : null;
   let deferredInstallPrompt = null;
-  let previewMode = 0; // 0=off, 1=phone lockscreen, 2=desktop taskbar
-  let slideshowIdx = 0;
-  let slideshowTimer = null;
   let suggestTerms = [];
   let suggestActive = -1;
   let zoomPan = { zoomed: false, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
@@ -91,8 +87,6 @@
   const modalBackdrop = $("modalBackdrop");
   const viewerScroll = $("viewerScroll");
   const modalImg = $("modalImg");
-  const lockOverlay = $("lockOverlay");
-  const deskOverlay = $("deskOverlay");
   const toast = $("toast");
   const favBadge = $("favBadge");
   const bnavFavBadge = $("bnavFavBadge");
@@ -662,53 +656,6 @@
     modalImg.style.transform = "";
   }
 
-  function applyPreviewMode(mode) {
-    previewMode = mode;
-    lockOverlay.classList.toggle("visible", mode === 1);
-    deskOverlay.classList.toggle("visible", mode === 2);
-    const btn = $("previewToggleBtn");
-    const lbl = $("previewLabel");
-    if (lbl) lbl.textContent = mode === 0 ? "Preview" : mode === 1 ? "Phone" : "Desktop";
-    btn.classList.toggle("active", mode > 0);
-  }
-
-  function stopSlideshow() {
-    clearInterval(slideshowTimer);
-    slideshowTimer = null;
-    slideshowIdx = 0;
-    const btn = $("slideshowBtn");
-    const lbl = $("slideshowLabel");
-    if (lbl) lbl.textContent = "Play";
-    btn.classList.remove("active");
-  }
-
-  function cycleSlideshow() {
-    slideshowIdx = (slideshowIdx + 1) % SLIDESHOW_STEPS.length;
-    const sec = SLIDESHOW_STEPS[slideshowIdx];
-    clearInterval(slideshowTimer);
-    slideshowTimer = null;
-    const btn = $("slideshowBtn");
-    const lbl = $("slideshowLabel");
-    if (!sec) {
-      if (lbl) lbl.textContent = "Play";
-      btn.classList.remove("active");
-      return;
-    }
-    if (lbl) lbl.textContent = `${sec}s`;
-    btn.classList.add("active");
-    slideshowTimer = setInterval(() => {
-      if (modalBackdrop.classList.contains("open") && filtered.length > 1) {
-        stepModal(1);
-      }
-    }, sec * 1000);
-  }
-
-  function updateLockClock() {
-    const now = new Date();
-    $("lockDate").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-    $("lockTime").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
-  }
-
   const SWIPE_GAP = 16;
   const SWIPE_EASE = "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
   const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -808,14 +755,11 @@
     }
   }
 
-  function openModal(idx, keepSlideshow = false) {
+  function openModal(idx, keepScroll = false) {
     if (idx < 0 || idx >= filtered.length) return;
     activeModalIdx = idx;
     resetZoom();
-    if (!keepSlideshow) {
-      clearSwipeGhosts();
-      stopSlideshow();
-    }
+    if (!keepScroll) clearSwipeGhosts();
     const it = filtered[idx];
     recordRecent(it);
 
@@ -945,22 +889,19 @@
       history.replaceState({ mywallsOverlay: "viewer" }, "", url);
     }
 
-    updateLockClock();
-    if (!keepSlideshow && viewerScroll) viewerScroll.scrollTop = 0;
+    if (!keepScroll && viewerScroll) viewerScroll.scrollTop = 0;
     modalBackdrop.classList.remove("chrome-hidden", "in-details");
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
   }
 
   function closeModalUI() {
-    stopSlideshow();
     resetZoom();
     clearSwipeGhosts();
     slideBusy = false;
     modalImg.style.transition = "";
     modalImg.style.transform = "";
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
-    applyPreviewMode(0);
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
     document.body.style.overflow = "";
     activeModalIdx = -1;
@@ -1165,8 +1106,6 @@
   if (copyPcBtn) copyPcBtn.addEventListener("click", () => copySourceLink("pc"));
 
   // Fullscreen Viewer controls
-  $("previewToggleBtn").addEventListener("click", () => { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); });
-  $("slideshowBtn").addEventListener("click", cycleSlideshow);
   $("closeModal").addEventListener("click", closeModal);
 
   const scrollToDetails = () => {
@@ -1338,9 +1277,7 @@
       else if (e.key.toLowerCase() === "d") {
         const it = filtered[activeModalIdx];
         downloadFile(`${baseRaw(it._src)}/main/${encodeURIComponent(it.file_main_name)}`, it.file_main_name);
-      } else if (e.key.toLowerCase() === "p") { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); }
-      else if (e.key.toLowerCase() === "z") toggleZoom();
-      else if (e.key === " ") { e.preventDefault(); cycleSlideshow(); }
+      } else if (e.key.toLowerCase() === "z") toggleZoom();
     } else if (e.key === "/" && document.activeElement !== searchInput) {
       e.preventDefault();
       setSearchDrawerOpen(true);

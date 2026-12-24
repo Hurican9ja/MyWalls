@@ -962,11 +962,11 @@ html[data-theme="light"] .card.img-ready { background: #e5e9f0; }
 
 .viewer-actions {
   width: 100%;
-  max-width: 520px;
+  max-width: 360px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .viewer-action {
@@ -989,33 +989,6 @@ html[data-theme="light"] .card.img-ready { background: #e5e9f0; }
 .viewer-action.active { color: #74a8ff; }
 .viewer-action.fav-active { color: var(--heart); }
 .viewer-action.fav-active svg { fill: var(--heart); stroke: var(--heart); }
-
-/* Lockscreen & Desktop Preview Overlays */
-.lock-overlay {
-  position: absolute; inset: 0; display: none; flex-direction: column;
-  align-items: center; justify-content: flex-start; padding-top: 12%;
-  pointer-events: none; text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
-}
-.lock-overlay.visible { display: flex; }
-.lock-date { font-size: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.92); }
-.lock-time { font-size: clamp(58px, 9vw, 96px); font-weight: 600; color: #fff; line-height: 1.04; letter-spacing: -0.03em; margin-top: 2px; }
-.lock-hint { position: absolute; bottom: 96px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.68); }
-
-.desk-overlay {
-  position: absolute; inset: 0; display: none; flex-direction: column; justify-content: space-between;
-  pointer-events: none; padding: 72px 18px 92px;
-}
-.desk-overlay.visible { display: flex; }
-.desk-icons { display: flex; flex-direction: column; gap: 14px; }
-.desk-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(12px); }
-.desk-taskbar {
-  align-self: center; padding: 7px 14px; border-radius: 16px;
-  background: rgba(18, 21, 28, 0.65); backdrop-filter: var(--blur-md);
-  -webkit-backdrop-filter: var(--blur-md);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex; align-items: center; gap: 10px;
-}
-.desk-pill { width: 28px; height: 28px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); }
 
 /* Coherent ColorOS Details Sheet below the fullscreen image */
 .viewer-details {
