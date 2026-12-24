@@ -81,6 +81,7 @@
   const resultsCount = $("resultsCount");
   const brandSub = $("brandSub");
   const modalBackdrop = $("modalBackdrop");
+  const viewerScroll = $("viewerScroll");
   const modalImg = $("modalImg");
   const lockOverlay = $("lockOverlay");
   const deskOverlay = $("deskOverlay");
@@ -418,7 +419,7 @@
     }
     if (activeModalIdx >= 0 && filtered[activeModalIdx] && itemKey(filtered[activeModalIdx]) === k) {
       const mBtn = $("modalFavBtn");
-      mBtn.classList.toggle("active", added);
+      mBtn.classList.toggle("fav-active", added);
       mBtn.classList.remove("heart-pop");
       void mBtn.offsetWidth;
       if (added) mBtn.classList.add("heart-pop");
@@ -541,8 +542,9 @@
     lockOverlay.classList.toggle("visible", mode === 1);
     deskOverlay.classList.toggle("visible", mode === 2);
     const btn = $("previewToggleBtn");
-    btn.textContent = mode === 0 ? "Preview" : mode === 1 ? "Phone" : "Desktop";
-    btn.classList.toggle("btn-primary", mode > 0);
+    const lbl = $("previewLabel");
+    if (lbl) lbl.textContent = mode === 0 ? "Preview" : mode === 1 ? "Phone" : "Desktop";
+    btn.classList.toggle("active", mode > 0);
   }
 
   function stopSlideshow() {
@@ -550,8 +552,9 @@
     slideshowTimer = null;
     slideshowIdx = 0;
     const btn = $("slideshowBtn");
-    btn.textContent = "Play";
-    btn.classList.remove("btn-primary");
+    const lbl = $("slideshowLabel");
+    if (lbl) lbl.textContent = "Play";
+    btn.classList.remove("active");
   }
 
   function cycleSlideshow() {
@@ -560,18 +563,46 @@
     clearInterval(slideshowTimer);
     slideshowTimer = null;
     const btn = $("slideshowBtn");
+    const lbl = $("slideshowLabel");
     if (!sec) {
-      btn.textContent = "Play";
-      btn.classList.remove("btn-primary");
+      if (lbl) lbl.textContent = "Play";
+      btn.classList.remove("active");
       return;
     }
-    btn.textContent = `${sec}s`;
-    btn.classList.add("btn-primary");
+    if (lbl) lbl.textContent = `${sec}s`;
+    btn.classList.add("active");
     slideshowTimer = setInterval(() => {
       if (modalBackdrop.classList.contains("open") && filtered.length > 1) {
         openModal((activeModalIdx + 1) % filtered.length, true);
       }
     }, sec * 1000);
+  }
+
+  function renderViewerStrip(activeIdx) {
+    const strip = $("viewerStrip");
+    if (!strip) return;
+    if (filtered.length <= 1) { strip.innerHTML = ""; return; }
+    const radius = 5;
+    const start = Math.max(0, activeIdx - radius);
+    const end = Math.min(filtered.length - 1, activeIdx + radius);
+    strip.innerHTML = "";
+    for (let i = start; i <= end; i++) {
+      const s = filtered[i];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `strip-thumb${i === activeIdx ? " active" : ""}`;
+      b.setAttribute("aria-label", `Jump to ${s.file_name}`);
+      const img = document.createElement("img");
+      img.loading = "eager";
+      img.alt = "";
+      img.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
+      b.appendChild(img);
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (i !== activeModalIdx) openModal(i, true);
+      });
+      strip.appendChild(b);
+    }
   }
 
   function updateLockClock() {
@@ -593,9 +624,12 @@
     const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
     const d = it.data || {};
 
-    $("modalTitle").textContent = it.file_name.replace(/-/g, " ");
+    const titleText = it.file_name.replace(/-/g, " ");
+    $("modalTitle").textContent = titleText;
+    $("viewerTopTitle").textContent = titleText;
+    $("modalSubtitle").textContent = `${it._src === "pc" ? "PC / Desktop" : "Mobile"}  |  ${it.category || "#wall"}  |  ${it.resolution || ""}`;
     $("openRawBtn").href = mainUrl;
-    $("modalFavBtn").classList.toggle("active", favorites.has(itemKey(it)));
+    $("modalFavBtn").classList.toggle("fav-active", favorites.has(itemKey(it)));
     modalImg.alt = d.scene_description || it.file_name;
 
     modalImg.classList.add("switching");
@@ -612,17 +646,33 @@
     };
     hi.src = mainUrl;
 
-    const infoRows = [
-      ["Collection", it._src === "pc" ? "PC / Desktop" : "Mobile"],
-      ["Category", it.category || "—"],
-      ["Resolution", `${it.resolution || "—"} (${it.width}×${it.height})`],
-      ["Style", d.art_style || "—"],
-      ["Mood", d.mood || "—"],
-    ];
-    if (d.series && d.series !== "unknown") infoRows.push(["Series", d.series]);
-    if (d.character_names && d.character_names.length) infoRows.push(["Character", d.character_names.join(", ")]);
-    $("modalInfo").innerHTML = infoRows
-      .map(([k, v]) => `<div class="info-cell"><div class="info-label">${k}</div><div class="info-val">${v}</div></div>`)
+    // Monospace spec card (Nothing Gallery style — omits unknown fields)
+    const fmtExt = (it.file_main_name.split(".").pop() || "img").toUpperCase();
+    const row1 = [
+      `${it.width} × ${it.height}`,
+      it._aspect ? it._aspect.toUpperCase() : null,
+      fmtExt,
+      it.orientation ? it.orientation.toUpperCase() : null,
+    ].filter(Boolean);
+    const row2 = [
+      d.art_style && d.art_style !== "unknown" ? d.art_style.toUpperCase() : null,
+      d.mood && d.mood !== "unknown" ? d.mood.toUpperCase() : null,
+      d.environment && d.environment !== "unknown" ? d.environment.toUpperCase() : null,
+    ].filter(Boolean);
+    const specParts = [`<div class="spec-row">${row1.map((x) => `<span>${x}</span>`).join("")}</div>`];
+    if (row2.length) specParts.push(`<div class="spec-row">${row2.map((x) => `<span>${x}</span>`).join("")}</div>`);
+    specParts.push(`<div class="spec-row spec-row-muted"><span>${it._src === "pc" ? "WALLWIDGYCUSTOMPC" : "WALLWIDGYCUSTOM"}</span><span class="spec-badge">${it.resolution || fmtExt}</span></div>`);
+    $("modalSpecCard").innerHTML = specParts.join("");
+
+    // Side-by-side detail cards (never show "unknown")
+    const pairItems = [];
+    if (d.series && d.series !== "unknown") pairItems.push(["Series", d.series]);
+    const chars = (d.character_names || []).filter((c) => c && c.toLowerCase() !== "unknown");
+    if (chars.length) pairItems.push(["Character", chars.join(", ")]);
+    if (pairItems.length < 2) pairItems.push(["Collection", it._src === "pc" ? "PC / Desktop / main" : "Mobile / main"]);
+    if (pairItems.length < 2) pairItems.push(["File name", it.file_main_name]);
+    $("modalPairGrid").innerHTML = pairItems.slice(0, 2)
+      .map(([k, v]) => `<div class="pair-card"><div class="pair-label">${k}</div><div class="pair-val">${v}</div></div>`)
       .join("");
 
     const desc = $("modalDesc");
@@ -703,6 +753,9 @@
     history.replaceState(null, "", url);
 
     updateLockClock();
+    renderViewerStrip(idx);
+    if (!keepSlideshow && viewerScroll) viewerScroll.scrollTop = 0;
+    modalBackdrop.classList.remove("chrome-hidden", "in-details");
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
   }
@@ -711,7 +764,7 @@
     stopSlideshow();
     resetZoom();
     applyPreviewMode(0);
-    modalBackdrop.classList.remove("open");
+    modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
     document.body.style.overflow = "";
     activeModalIdx = -1;
     const url = new URL(location.href);
@@ -851,21 +904,51 @@
   if (copyMobBtn) copyMobBtn.addEventListener("click", () => copySourceLink("mobile"));
   if (copyPcBtn) copyPcBtn.addEventListener("click", () => copySourceLink("pc"));
 
-  // Lightbox controls
+  // Fullscreen Viewer controls
   $("previewToggleBtn").addEventListener("click", () => { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); });
   $("slideshowBtn").addEventListener("click", cycleSlideshow);
   $("closeModal").addEventListener("click", closeModal);
-  modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
-  $("prevBtn").addEventListener("click", () => openModal((activeModalIdx - 1 + filtered.length) % filtered.length));
-  $("nextBtn").addEventListener("click", () => openModal((activeModalIdx + 1) % filtered.length));
 
-  // Click-to-zoom + drag pan
-  modalImg.addEventListener("click", () => {
-    if (zoomPan.dragging) return;
+  const scrollToDetails = () => {
+    if (!viewerScroll) return;
+    const atDetails = viewerScroll.scrollTop > 120;
+    viewerScroll.scrollTo({ top: atDetails ? 0 : window.innerHeight * 0.62, behavior: "smooth" });
+  };
+  $("detailsBtn").addEventListener("click", scrollToDetails);
+  $("swipeCue").addEventListener("click", scrollToDetails);
+
+  if (viewerScroll) {
+    viewerScroll.addEventListener("scroll", () => {
+      modalBackdrop.classList.toggle("in-details", viewerScroll.scrollTop > 80);
+    }, { passive: true });
+  }
+
+  // Single tap on wallpaper toggles chrome; double-tap toggles zoom
+  let tapTimer = null;
+  let lastTapAt = 0;
+  function toggleZoom() {
     zoomPan.zoomed = !zoomPan.zoomed;
     zoomPan.x = 0; zoomPan.y = 0;
     modalImg.classList.toggle("zoomed", zoomPan.zoomed);
     modalImg.style.transform = zoomPan.zoomed ? "scale(2) translate(0px, 0px)" : "";
+  }
+  modalImg.addEventListener("click", () => {
+    if (zoomPan.dragging) return;
+    const now = Date.now();
+    if (now - lastTapAt < 260) {
+      clearTimeout(tapTimer);
+      lastTapAt = 0;
+      toggleZoom();
+      return;
+    }
+    lastTapAt = now;
+    tapTimer = setTimeout(() => {
+      if (viewerScroll && viewerScroll.scrollTop > 80) {
+        viewerScroll.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        modalBackdrop.classList.toggle("chrome-hidden");
+      }
+    }, 240);
   });
   modalImg.addEventListener("pointerdown", (e) => {
     if (!zoomPan.zoomed) return;
@@ -885,13 +968,18 @@
     window.addEventListener("pointerup", onUp);
   });
 
-  // Mobile swipe
+  // Mobile horizontal swipe (vertical scroll handles details smoothly!)
   let touchStartX = 0;
-  $("modalMedia").addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+  let touchStartY = 0;
+  $("modalMedia").addEventListener("touchstart", (e) => {
+    touchStartX = e.changedTouches[0].clientX;
+    touchStartY = e.changedTouches[0].clientY;
+  }, { passive: true });
   $("modalMedia").addEventListener("touchend", (e) => {
     if (zoomPan.zoomed) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
-    if (Math.abs(dx) > 55 && filtered.length > 1) {
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4 && filtered.length > 1) {
       openModal(dx < 0 ? (activeModalIdx + 1) % filtered.length : (activeModalIdx - 1 + filtered.length) % filtered.length);
     }
   }, { passive: true });
@@ -903,11 +991,12 @@
       else if (e.key === "ArrowLeft") openModal((activeModalIdx - 1 + filtered.length) % filtered.length);
       else if (e.key === "ArrowRight") openModal((activeModalIdx + 1) % filtered.length);
       else if (e.key.toLowerCase() === "f") toggleFavorite(filtered[activeModalIdx], null, null);
+      else if (e.key.toLowerCase() === "i") scrollToDetails();
       else if (e.key.toLowerCase() === "d") {
         const it = filtered[activeModalIdx];
         downloadFile(`${baseRaw(it._src)}/main/${encodeURIComponent(it.file_main_name)}`, it.file_main_name);
       } else if (e.key.toLowerCase() === "p") { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); }
-      else if (e.key.toLowerCase() === "z") modalImg.click();
+      else if (e.key.toLowerCase() === "z") toggleZoom();
       else if (e.key === " ") { e.preventDefault(); cycleSlideshow(); }
     } else if (e.key === "/" && document.activeElement !== searchInput) {
       e.preventDefault(); searchInput.focus();
