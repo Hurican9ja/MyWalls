@@ -720,7 +720,7 @@ main { max-width: 1580px; margin: 0 auto; padding: 0 22px 84px; }
   border: 1px solid var(--border);
   border-radius: 24px;
   box-shadow: var(--shadow-float);
-  padding: 22px; display: flex; flex-direction: column; gap: 18px;
+  padding: 22px; display: flex; flex-direction: column; gap: 18px; max-height: 90vh; overflow-y: auto;
 }
 .settings-group { display: flex; flex-direction: column; gap: 8px; }
 .settings-row {

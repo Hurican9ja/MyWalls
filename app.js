@@ -802,12 +802,16 @@
 
   $("surpriseBtn").addEventListener("click", () => { if (filtered.length) openModal(Math.floor(Math.random() * filtered.length)); });
 
-  $("copyJsonBtn").addEventListener("click", async () => {
-    const target = currentMode === "pc" ? "pc" : "mobile";
+  async function copySourceLink(target) {
     const link = `${baseRaw(target)}/index.json`;
-    try { await navigator.clipboard.writeText(link); showToast(`Copied ${SOURCES[target].label} JSON link!`); }
-    catch { prompt("Copy this collection JSON URL:", link); }
-  });
+    const label = target === "pc" ? "PC" : "Mobile";
+    try { await navigator.clipboard.writeText(link); showToast(`Copied ${label} feed link!`); }
+    catch { prompt(`Copy ${label} feed URL:`, link); }
+  }
+  const copyMobBtn = $("copyMobileLinkBtn");
+  const copyPcBtn = $("copyPcLinkBtn");
+  if (copyMobBtn) copyMobBtn.addEventListener("click", () => copySourceLink("mobile"));
+  if (copyPcBtn) copyPcBtn.addEventListener("click", () => copySourceLink("pc"));
 
   // Lightbox controls
   $("previewToggleBtn").addEventListener("click", () => { updateLockClock(); applyPreviewMode((previewMode + 1) % 3); });
