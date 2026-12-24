@@ -573,36 +573,9 @@
     btn.classList.add("active");
     slideshowTimer = setInterval(() => {
       if (modalBackdrop.classList.contains("open") && filtered.length > 1) {
-        openModal((activeModalIdx + 1) % filtered.length, true);
+        stepModal(1);
       }
     }, sec * 1000);
-  }
-
-  function renderViewerStrip(activeIdx) {
-    const strip = $("viewerStrip");
-    if (!strip) return;
-    if (filtered.length <= 1) { strip.innerHTML = ""; return; }
-    const radius = 5;
-    const start = Math.max(0, activeIdx - radius);
-    const end = Math.min(filtered.length - 1, activeIdx + radius);
-    strip.innerHTML = "";
-    for (let i = start; i <= end; i++) {
-      const s = filtered[i];
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `strip-thumb${i === activeIdx ? " active" : ""}`;
-      b.setAttribute("aria-label", `Jump to ${s.file_name}`);
-      const img = document.createElement("img");
-      img.loading = "eager";
-      img.alt = "";
-      img.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
-      b.appendChild(img);
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (i !== activeModalIdx) openModal(i, true);
-      });
-      strip.appendChild(b);
-    }
   }
 
   function updateLockClock() {
@@ -611,7 +584,24 @@
     $("lockTime").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
   }
 
-  function openModal(idx, keepSlideshow = false) {
+  let slideBusy = false;
+  function stepModal(dir) {
+    if (slideBusy || filtered.length <= 1 || zoomPan.zoomed) return;
+    slideBusy = true;
+    const outCls = dir > 0 ? "slide-out-left" : "slide-out-right";
+    const inCls = dir > 0 ? "slide-in-right" : "slide-in-left";
+    modalImg.classList.remove("dragging", "slide-in-left", "slide-in-right");
+    modalImg.style.transform = "";
+    modalImg.classList.add(outCls);
+    setTimeout(() => {
+      modalImg.classList.remove(outCls);
+      const nextIdx = (activeModalIdx + dir + filtered.length) % filtered.length;
+      openModal(nextIdx, true, inCls);
+      setTimeout(() => { slideBusy = false; }, 160);
+    }, 150);
+  }
+
+  function openModal(idx, keepSlideshow = false, enterClass = "") {
     if (idx < 0 || idx >= filtered.length) return;
     activeModalIdx = idx;
     resetZoom();
@@ -627,52 +617,46 @@
     const titleText = it.file_name.replace(/-/g, " ");
     $("modalTitle").textContent = titleText;
     $("viewerTopTitle").textContent = titleText;
-    $("modalSubtitle").textContent = `${it._src === "pc" ? "PC / Desktop" : "Mobile"}  |  ${it.category || "#wall"}  |  ${it.resolution || ""}`;
+    $("modalSubtitle").textContent = `${it._src === "pc" ? "PC / Desktop" : "Mobile"} · ${it.category || "#wall"} · ${it.resolution || ""}`;
     $("openRawBtn").href = mainUrl;
     $("modalFavBtn").classList.toggle("fav-active", favorites.has(itemKey(it)));
     modalImg.alt = d.scene_description || it.file_name;
 
-    modalImg.classList.add("switching");
+    modalImg.classList.remove("slide-out-left", "slide-out-right", "slide-in-left", "slide-in-right");
+    if (enterClass) modalImg.classList.add(enterClass);
     modalImg.src = cacheUrl;
-    const reveal = () => requestAnimationFrame(() => modalImg.classList.remove("switching"));
+    const reveal = () => requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        modalImg.classList.remove("slide-in-left", "slide-in-right");
+      });
+    });
     modalImg.addEventListener("load", reveal, { once: true });
     if (modalImg.complete) reveal();
     const hi = new Image();
     hi.onload = () => {
       if (activeModalIdx === idx) {
         modalImg.src = mainUrl;
-        modalImg.classList.remove("switching");
+        modalImg.classList.remove("slide-in-left", "slide-in-right");
       }
     };
     hi.src = mainUrl;
 
-    // Monospace spec card (Nothing Gallery style — omits unknown fields)
+    // Coherent ColorOS details grid (clean normal font, skips unknown values)
     const fmtExt = (it.file_main_name.split(".").pop() || "img").toUpperCase();
-    const row1 = [
-      `${it.width} × ${it.height}`,
-      it._aspect ? it._aspect.toUpperCase() : null,
-      fmtExt,
-      it.orientation ? it.orientation.toUpperCase() : null,
-    ].filter(Boolean);
-    const row2 = [
-      d.art_style && d.art_style !== "unknown" ? d.art_style.toUpperCase() : null,
-      d.mood && d.mood !== "unknown" ? d.mood.toUpperCase() : null,
-      d.environment && d.environment !== "unknown" ? d.environment.toUpperCase() : null,
-    ].filter(Boolean);
-    const specParts = [`<div class="spec-row">${row1.map((x) => `<span>${x}</span>`).join("")}</div>`];
-    if (row2.length) specParts.push(`<div class="spec-row">${row2.map((x) => `<span>${x}</span>`).join("")}</div>`);
-    specParts.push(`<div class="spec-row spec-row-muted"><span>${it._src === "pc" ? "WALLWIDGYCUSTOMPC" : "WALLWIDGYCUSTOM"}</span><span class="spec-badge">${it.resolution || fmtExt}</span></div>`);
-    $("modalSpecCard").innerHTML = specParts.join("");
-
-    // Side-by-side detail cards (never show "unknown")
-    const pairItems = [];
-    if (d.series && d.series !== "unknown") pairItems.push(["Series", d.series]);
+    const tiles = [
+      ["Dimensions", `${it.width} × ${it.height}`, true],
+      ["Resolution", it.resolution || fmtExt, true],
+      ["Category", it.category || "—", true],
+      ["Format", fmtExt, true],
+    ];
+    if (d.art_style && d.art_style !== "unknown") tiles.push(["Style", d.art_style.replace(/-/g, " "), false]);
+    if (d.mood && d.mood !== "unknown") tiles.push(["Mood", d.mood.replace(/-/g, " "), false]);
+    if (d.environment && d.environment !== "unknown") tiles.push(["Environment", d.environment.replace(/-/g, " "), false]);
+    if (d.series && d.series !== "unknown") tiles.push(["Series", d.series, false]);
     const chars = (d.character_names || []).filter((c) => c && c.toLowerCase() !== "unknown");
-    if (chars.length) pairItems.push(["Character", chars.join(", ")]);
-    if (pairItems.length < 2) pairItems.push(["Collection", it._src === "pc" ? "PC / Desktop / main" : "Mobile / main"]);
-    if (pairItems.length < 2) pairItems.push(["File name", it.file_main_name]);
-    $("modalPairGrid").innerHTML = pairItems.slice(0, 2)
-      .map(([k, v]) => `<div class="pair-card"><div class="pair-label">${k}</div><div class="pair-val">${v}</div></div>`)
+    if (chars.length) tiles.push(["Character", chars.join(", "), false]);
+    $("modalDetailsGrid").innerHTML = tiles
+      .map(([k, v, noCap]) => `<div class="detail-tile"><div class="detail-label">${k}</div><div class="detail-val${noCap ? " no-cap" : ""}">${v}</div></div>`)
       .join("");
 
     const desc = $("modalDesc");
@@ -753,7 +737,6 @@
     history.replaceState(null, "", url);
 
     updateLockClock();
-    renderViewerStrip(idx);
     if (!keepSlideshow && viewerScroll) viewerScroll.scrollTop = 0;
     modalBackdrop.classList.remove("chrome-hidden", "in-details");
     modalBackdrop.classList.add("open");
@@ -968,28 +951,52 @@
     window.addEventListener("pointerup", onUp);
   });
 
-  // Mobile horizontal swipe (vertical scroll handles details smoothly!)
+  // Live horizontal drag-follow swipe (vertical scroll handles details smoothly!)
   let touchStartX = 0;
   let touchStartY = 0;
+  let touchDraggingX = false;
   $("modalMedia").addEventListener("touchstart", (e) => {
-    touchStartX = e.changedTouches[0].clientX;
-    touchStartY = e.changedTouches[0].clientY;
+    if (zoomPan.zoomed || e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchDraggingX = false;
+  }, { passive: true });
+  $("modalMedia").addEventListener("touchmove", (e) => {
+    if (zoomPan.zoomed || slideBusy || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (!touchDraggingX && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      touchDraggingX = true;
+      modalImg.classList.add("dragging");
+    }
+    if (touchDraggingX) {
+      const damp = dx * 0.85;
+      const op = Math.max(0.35, 1 - Math.abs(dx) / (window.innerWidth * 0.9));
+      modalImg.style.transform = `translateX(${damp}px)`;
+      modalImg.style.opacity = String(op);
+    }
   }, { passive: true });
   $("modalMedia").addEventListener("touchend", (e) => {
     if (zoomPan.zoomed) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4 && filtered.length > 1) {
-      openModal(dx < 0 ? (activeModalIdx + 1) % filtered.length : (activeModalIdx - 1 + filtered.length) % filtered.length);
+    modalImg.classList.remove("dragging");
+    modalImg.style.opacity = "";
+    if (touchDraggingX && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.1 && filtered.length > 1) {
+      modalImg.style.transform = "";
+      stepModal(dx < 0 ? 1 : -1);
+    } else {
+      modalImg.style.transform = "";
     }
+    touchDraggingX = false;
   }, { passive: true });
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
     if (modalBackdrop.classList.contains("open")) {
       if (e.key === "Escape") closeModal();
-      else if (e.key === "ArrowLeft") openModal((activeModalIdx - 1 + filtered.length) % filtered.length);
-      else if (e.key === "ArrowRight") openModal((activeModalIdx + 1) % filtered.length);
+      else if (e.key === "ArrowLeft") stepModal(-1);
+      else if (e.key === "ArrowRight") stepModal(1);
       else if (e.key.toLowerCase() === "f") toggleFavorite(filtered[activeModalIdx], null, null);
       else if (e.key.toLowerCase() === "i") scrollToDetails();
       else if (e.key.toLowerCase() === "d") {
