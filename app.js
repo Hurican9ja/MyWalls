@@ -119,17 +119,54 @@
     if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
   }
 
+  const THEMES = [
+    { id: "system", label: "System", meta: "", dots: ["#0c0e13", "#f3f5f9", "#74a8ff"] },
+    { id: "dark", label: "Midnight", meta: "#0c0e13", dots: ["#0c0e13", "#161922", "#74a8ff"] },
+    { id: "light", label: "Paper", meta: "#f3f5f9", dots: ["#f3f5f9", "#ffffff", "#2f74ff"] },
+    { id: "catppuccin-mocha", label: "Catppuccin", meta: "#1e1e2e", dots: ["#1e1e2e", "#313244", "#cba6f7"] },
+    { id: "catppuccin-latte", label: "Catppuccin Latte", meta: "#eff1f5", dots: ["#eff1f5", "#ffffff", "#8839ef"] },
+    { id: "dracula", label: "Dracula", meta: "#282a36", dots: ["#282a36", "#343746", "#bd93f9"] },
+    { id: "tokyo-night", label: "Tokyo Night", meta: "#1a1b26", dots: ["#1a1b26", "#24283b", "#7aa2f7"] },
+    { id: "nord", label: "Nord", meta: "#2e3440", dots: ["#2e3440", "#3b4252", "#88c0d0"] },
+    { id: "gruvbox", label: "Gruvbox", meta: "#282828", dots: ["#282828", "#3c3836", "#fabd2f"] },
+    { id: "rose-pine", label: "Rosé Pine", meta: "#191724", dots: ["#191724", "#26233a", "#ebbcba"] },
+    { id: "everforest", label: "Everforest", meta: "#2d353b", dots: ["#2d353b", "#343f44", "#a7c080"] },
+    { id: "solarized-dark", label: "Solarized", meta: "#002b36", dots: ["#002b36", "#073642", "#268bd2"] },
+    { id: "one-dark", label: "One Dark", meta: "#282c34", dots: ["#282c34", "#323842", "#61afef"] },
+  ];
+  const THEME_MAP = new Map(THEMES.map((t) => [t.id, t]));
+
+  function renderThemeGrid() {
+    const gridEl = $("themeGrid");
+    if (!gridEl) return;
+    const frag = document.createDocumentFragment();
+    for (const t of THEMES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "theme-card";
+      btn.dataset.themeChoice = t.id;
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = `<span class="theme-dots" aria-hidden="true">${t.dots.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="theme-name">${t.label}</span>`;
+      btn.addEventListener("click", () => applyTheme(t.id));
+      frag.appendChild(btn);
+    }
+    gridEl.innerHTML = "";
+    gridEl.appendChild(frag);
+  }
+
   function applyTheme(choice) {
-    const valid = ["dark", "light", "system"].includes(choice) ? choice : "dark";
+    const valid = THEME_MAP.has(choice) ? choice : "dark";
     try { localStorage.setItem(THEME_KEY, valid); } catch {}
     const effective = valid === "system"
       ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
       : valid;
     document.documentElement.dataset.theme = effective;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", effective === "light" ? "#f3f5f9" : "#0c0e13");
+    if (meta) meta.setAttribute("content", THEME_MAP.get(effective)?.meta || "#0c0e13");
     document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.themeChoice === valid);
+      const on = btn.dataset.themeChoice === valid;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
     });
   }
 
@@ -1000,9 +1037,6 @@
       closeModalUI();
     }
   });
-  document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
-  });
   window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
     let saved = "dark";
     try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
@@ -1309,6 +1343,7 @@
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 
   saveFavs();
+  renderThemeGrid();
   try { applyTheme(localStorage.getItem(THEME_KEY) || "dark"); } catch { applyTheme("dark"); }
   renderColorDots();
   loadMode(currentMode);

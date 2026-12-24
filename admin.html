@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
   <link rel="stylesheet" href="./app.css" />
   <script>
-    (function(){try{var t=localStorage.getItem("mywalls_theme_v1")||"dark";var e=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;document.documentElement.dataset.theme=e;document.querySelector('meta[name="theme-color"]').setAttribute("content",e==="light"?"#f3f5f9":"#0c0e13");}catch(x){}})();
+    (function(){try{var c={dark:"#0c0e13",light:"#f3f5f9","catppuccin-mocha":"#1e1e2e","catppuccin-latte":"#eff1f5",dracula:"#282a36","tokyo-night":"#1a1b26",nord:"#2e3440",gruvbox:"#282828","rose-pine":"#191724",everforest:"#2d353b","solarized-dark":"#002b36","one-dark":"#282c34"};var t=localStorage.getItem("mywalls_theme_v1")||"dark";var e=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):(c[t]?t:"dark");document.documentElement.dataset.theme=e;document.querySelector('meta[name="theme-color"]').setAttribute("content",c[e]||"#0c0e13");}catch(x){}})();
   </script>
 </head>
 <body>
@@ -271,12 +271,8 @@
       </div>
 
       <div class="settings-group">
-        <div class="section-label">Appearance</div>
-        <div class="theme-seg" role="group" aria-label="Theme preference">
-          <button type="button" data-theme-choice="dark">Dark</button>
-          <button type="button" data-theme-choice="light">Light</button>
-          <button type="button" data-theme-choice="system">System</button>
-        </div>
+        <div class="section-label">Theme</div>
+        <div class="theme-grid" id="themeGrid" role="group" aria-label="Theme preference"></div>
       </div>
 
       <div class="settings-group">
