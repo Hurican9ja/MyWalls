@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v12";
+const SHELL_CACHE = "mywalls-pwa-v13";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHELL_ASSETS = [
   "./",
@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Cache / uncache only favorite preview thumbnails (never full-res or all 6,623!)
+// Cache / uncache only favorite preview thumbnails (capped at 200)
 self.addEventListener("message", (event) => {
   const msg = event.data;
   if (!msg || !msg.url) return;
@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Stale-while-revalidate for index.json
+  // Stale-while-revalidate for index.json: instant load + background refresh
   if (url.hostname === "raw.githubusercontent.com" && url.pathname.endsWith("/index.json")) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Serve cached favorite preview offline if available
+  // Cache-first for hearted preview thumbnails
   if (url.hostname === "raw.githubusercontent.com" && url.pathname.includes("/cache/")) {
     event.respondWith(
       caches.open(FAV_CACHE).then(async (cache) => {
@@ -77,21 +77,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin app shell
+  // Network-first for same-origin app shell so updates always land on first refresh
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        const net = fetch(req)
-          .then((res) => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || net;
-      })
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
   }
 });

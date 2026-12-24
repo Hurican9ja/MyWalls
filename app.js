@@ -181,17 +181,16 @@
     return loadedSources[src];
   }
 
+  let activeHiRes = null;
+  let suggestDirty = false;
+  let suggestSourceRef = [];
+
   function populateDynamicFilters(items) {
     const moods = new Map();
     const styles = new Map();
-    const terms = new Map();
     for (const it of items) {
       if (it._mood) moods.set(it._mood, (moods.get(it._mood) || 0) + 1);
       if (it._style) styles.set(it._style, (styles.get(it._style) || 0) + 1);
-      const d = it.data || {};
-      if (d.series && d.series !== "unknown") terms.set(d.series, (terms.get(d.series) || 0) + 1);
-      for (const ch of (d.character_names || [])) if (ch) terms.set(ch, (terms.get(ch) || 0) + 1);
-      for (const tg of (d.tags || [])) if (tg && tg.length > 2) terms.set(tg, (terms.get(tg) || 0) + 1);
     }
     const prevMood = moodFilter.value;
     const prevStyle = styleFilter.value;
@@ -204,6 +203,21 @@
     moodFilter.value = moods.has(prevMood) ? prevMood : "ALL";
     styleFilter.value = styles.has(prevStyle) ? prevStyle : "ALL";
 
+    // Build autocomplete dictionary lazily on first search focus for faster startup
+    suggestSourceRef = items;
+    suggestDirty = true;
+  }
+
+  function ensureSuggestTerms() {
+    if (!suggestDirty) return;
+    suggestDirty = false;
+    const terms = new Map();
+    for (const it of suggestSourceRef) {
+      const d = it.data || {};
+      if (d.series && d.series !== "unknown") terms.set(d.series, (terms.get(d.series) || 0) + 1);
+      for (const ch of (d.character_names || [])) if (ch) terms.set(ch, (terms.get(ch) || 0) + 1);
+      for (const tg of (d.tags || [])) if (tg && tg.length > 2) terms.set(tg, (terms.get(tg) || 0) + 1);
+    }
     suggestTerms = [...terms.entries()].sort((a, b) => b[1] - a[1]).slice(0, 250).map(([t, c]) => ({ term: t, lower: t.toLowerCase(), count: c }));
   }
 
@@ -459,6 +473,7 @@
       const img = document.createElement("img");
       img.loading = "lazy";
       img.decoding = "async";
+      img.fetchPriority = i < 12 ? "high" : "low";
       img.alt = (it.data && it.data.scene_description) || it.file_name;
       const markReady = () => { img.classList.add("loaded"); card.classList.add("img-ready"); };
       img.addEventListener("load", markReady, { once: true });
@@ -601,6 +616,17 @@
     }, 150);
   }
 
+  function preloadAdjacent(idx) {
+    if (filtered.length <= 1) return;
+    for (const off of [-1, 1]) {
+      const nb = filtered[(idx + off + filtered.length) % filtered.length];
+      if (!nb) continue;
+      const p = new Image();
+      p.decoding = "async";
+      p.src = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
+    }
+  }
+
   function openModal(idx, keepSlideshow = false, enterClass = "") {
     if (idx < 0 || idx >= filtered.length) return;
     activeModalIdx = idx;
@@ -632,14 +658,18 @@
     });
     modalImg.addEventListener("load", reveal, { once: true });
     if (modalImg.complete) reveal();
+    if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
+    modalImg.fetchPriority = "high";
     const hi = new Image();
+    activeHiRes = hi;
     hi.onload = () => {
-      if (activeModalIdx === idx) {
+      if (activeModalIdx === idx && activeHiRes === hi) {
         modalImg.src = mainUrl;
         modalImg.classList.remove("slide-in-left", "slide-in-right");
       }
     };
     hi.src = mainUrl;
+    preloadAdjacent(idx);
 
     // Coherent ColorOS details grid (clean normal font, skips unknown values)
     const fmtExt = (it.file_main_name.split(".").pop() || "img").toUpperCase();
@@ -746,6 +776,7 @@
   function closeModal() {
     stopSlideshow();
     resetZoom();
+    if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     applyPreviewMode(0);
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
     document.body.style.overflow = "";
@@ -774,6 +805,7 @@
 
   // Autocomplete
   function renderSuggestions() {
+    ensureSuggestTerms();
     const q = searchInput.value.trim().toLowerCase();
     if (q.length < 2) { suggestList.classList.remove("open"); suggestActive = -1; return; }
     const hits = suggestTerms.filter((t) => t.lower.includes(q) && t.lower !== q).slice(0, 7);
@@ -901,8 +933,23 @@
   $("swipeCue").addEventListener("click", scrollToDetails);
 
   if (viewerScroll) {
+    let vsTick = false;
+    const modalMediaEl = $("modalMedia");
     viewerScroll.addEventListener("scroll", () => {
-      modalBackdrop.classList.toggle("in-details", viewerScroll.scrollTop > 80);
+      if (vsTick) return;
+      vsTick = true;
+      requestAnimationFrame(() => {
+        const y = viewerScroll.scrollTop;
+        modalBackdrop.classList.toggle("in-details", y > 80);
+        if (modalMediaEl) {
+          const py = Math.min(y * 0.24, 180);
+          modalImg.style.setProperty("--parallax-y", `${py}px`);
+          if (!zoomPan.zoomed && !touchDraggingX) {
+            modalImg.style.transform = y > 0 ? `translate3d(0, ${-py}px, 0)` : "";
+          }
+        }
+        vsTick = false;
+      });
     }, { passive: true });
   }
 
@@ -1012,7 +1059,15 @@
 
   const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) renderMore(); }, { rootMargin: "750px" });
   io.observe(sentinel);
-  window.addEventListener("scroll", () => toTopBtn.classList.toggle("show", window.scrollY > 500), { passive: true });
+  let scrollTick = false;
+  window.addEventListener("scroll", () => {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(() => {
+      toTopBtn.classList.toggle("show", window.scrollY > 500);
+      scrollTick = false;
+    });
+  }, { passive: true });
   toTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
   // PWA Install + Service Worker
