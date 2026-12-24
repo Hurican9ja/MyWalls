@@ -275,20 +275,20 @@
     try {
       if (mode === "mobile" || mode === "pc") {
         activeItems = await ensureSource(mode);
-        brandSub.textContent = `${activeItems.length.toLocaleString()} ${SOURCES[mode].label} wallpapers`;
+        brandSub.textContent = `${activeItems.length.toLocaleString()} walls`;
       } else {
         const [mob, pc] = await Promise.all([ensureSource("mobile"), ensureSource("pc")]);
         const combined = [...mob, ...pc];
         if (mode === "favorites") {
           activeItems = combined.filter((it) => favorites.has(itemKey(it)));
-          brandSub.textContent = `${activeItems.length.toLocaleString()} favorites saved locally`;
+          brandSub.textContent = `${activeItems.length.toLocaleString()} saved`;
         } else if (mode === "recent") {
           const map = new Map(combined.map((it) => [itemKey(it), it]));
           activeItems = recentKeys.map((k) => map.get(k)).filter(Boolean);
-          brandSub.textContent = `${activeItems.length} recently viewed`;
+          brandSub.textContent = `${activeItems.length} viewed`;
         } else {
           activeItems = combined;
-          brandSub.textContent = `${combined.length.toLocaleString()} total (${mob.length.toLocaleString()} mobile · ${pc.length.toLocaleString()} PC)`;
+          brandSub.textContent = `${combined.length.toLocaleString()} walls`;
         }
       }
       populateDynamicFilters(activeItems);
@@ -381,8 +381,13 @@
       }
     }
 
-    resultsCount.textContent = `Showing ${filtered.length.toLocaleString()} of ${activeItems.length.toLocaleString()} wallpapers`;
-    const isFav = currentMode === "favorites";
+    const hasActiveFilter = query.length > 0 || activeCategory !== "ALL" || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL";
+    const hasTrayFilter = activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "newest";
+    const dot = $("filterActiveDot");
+    if (dot) dot.hidden = !hasTrayFilter;
+    const metaBar = $("metaBar");
+    if (metaBar) metaBar.hidden = !hasActiveFilter;
+    resultsCount.textContent = `${filtered.length.toLocaleString()} result${filtered.length === 1 ? "" : "s"}`;
 
     grid.innerHTML = "";
     renderedCount = 0;
@@ -391,7 +396,7 @@
       grid.hidden = true;
       sentinel.hidden = true;
       stateBox.hidden = false;
-      if (isFav && favorites.size === 0) {
+      if (currentMode === "favorites" && favorites.size === 0) {
         stateBox.innerHTML = `<h3>No favorites yet</h3>Tap the heart icon on any wallpaper to save it locally on this device.<br /><br /><button class="btn btn-primary" id="browseNowBtn">Browse all wallpapers</button>`;
         $("browseNowBtn").addEventListener("click", () => loadMode("all"));
       } else if (currentMode === "recent" && recentKeys.length === 0) {

@@ -23,10 +23,10 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-mark"><img src="./icon.svg" alt="" width="32" height="32" /></div>
+        <div class="brand-mark"><img src="./icon.svg" alt="" width="30" height="30" /></div>
         <div class="brand-text">
           <span class="brand-title">MyWalls</span>
-          <span class="brand-sub" id="brandSub">Loading collections…</span>
+          <span class="brand-sub" id="brandSub">Loading…</span>
         </div>
       </div>
 
@@ -34,20 +34,19 @@
         <button id="tabAll" role="tab" aria-selected="true" class="active" data-mode="all">All</button>
         <button id="tabMobile" role="tab" aria-selected="false" data-mode="mobile">Mobile</button>
         <button id="tabPc" role="tab" aria-selected="false" data-mode="pc">PC</button>
-        <button id="tabFav" role="tab" aria-selected="false" data-mode="favorites">Favorites <span class="tab-badge" id="favBadge">0</span></button>
+        <button id="tabFav" role="tab" aria-selected="false" data-mode="favorites">Favs <span class="tab-badge" id="favBadge">0</span></button>
         <button id="tabRecent" role="tab" aria-selected="false" data-mode="recent">Recent</button>
       </div>
 
       <div class="header-actions">
-        <button class="btn icon-btn" id="surpriseBtn" title="Surprise me — random wallpaper" aria-label="Random wallpaper">
+        <button class="btn icon-btn" id="surpriseBtn" title="Random wallpaper" aria-label="Random wallpaper">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
         </button>
         <button class="btn icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1Z"/></svg>
         </button>
-        <button class="btn btn-install" id="installBtn" hidden>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          <span>Install</span>
+        <button class="btn icon-btn btn-install" id="installBtn" hidden title="Install MyWalls" aria-label="Install app">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
         </button>
       </div>
     </div>
@@ -57,44 +56,44 @@
     <div class="search-row">
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="searchInput" type="search" placeholder="Search anime, character, color, mood, style, tags…  (press /)" autocomplete="off" />
+        <input id="searchInput" type="search" placeholder="Search wallpapers, anime, mood, color…" autocomplete="off" />
         <button class="clear-search" id="clearSearch" aria-label="Clear search">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
         <div class="suggest-list" id="suggestList"></div>
       </div>
 
-      <div class="select-group">
-        <button class="btn" id="filtersToggleBtn" style="height:42px">Filters</button>
-        <select class="filter-select" id="sortSelect" aria-label="Sort wallpapers">
-          <option value="newest">Newest</option>
-          <option value="random">Shuffle</option>
-          <option value="name">Name A–Z</option>
-        </select>
-      </div>
+      <button class="btn icon-btn filters-btn" id="filtersToggleBtn" title="Filters &amp; Sort" aria-label="Toggle filters and sort">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span class="filter-active-dot" id="filterActiveDot" hidden></span>
+      </button>
     </div>
 
     <div class="extra-filters" id="extraFilters">
-      <select class="filter-select" id="aspectFilter" aria-label="Aspect ratio">
-        <option value="ALL">All aspect ratios</option>
-        <option value="ultrawide">Ultrawide (21:9+)</option>
-        <option value="wide">Widescreen (16:9 / 16:10)</option>
-        <option value="tall">Tall Phone</option>
-        <option value="square">Square / Near-square</option>
-      </select>
-      <select class="filter-select" id="moodFilter" aria-label="Mood"><option value="ALL">All moods</option></select>
-      <select class="filter-select" id="styleFilter" aria-label="Art style"><option value="ALL">All styles</option></select>
-    </div>
-
-    <div class="filter-strip">
-      <div class="chips-row" id="categoryChips" role="group" aria-label="Filter by category"></div>
+      <div class="extra-selects">
+        <select class="filter-select" id="sortSelect" aria-label="Sort wallpapers">
+          <option value="newest">Sort: Newest</option>
+          <option value="random">Sort: Shuffle</option>
+          <option value="name">Sort: A–Z</option>
+        </select>
+        <select class="filter-select" id="aspectFilter" aria-label="Aspect ratio">
+          <option value="ALL">All ratios</option>
+          <option value="ultrawide">Ultrawide (21:9+)</option>
+          <option value="wide">Widescreen (16:9)</option>
+          <option value="tall">Tall Phone</option>
+          <option value="square">Square</option>
+        </select>
+        <select class="filter-select" id="moodFilter" aria-label="Mood"><option value="ALL">All moods</option></select>
+        <select class="filter-select" id="styleFilter" aria-label="Art style"><option value="ALL">All styles</option></select>
+      </div>
       <div class="color-row" id="colorRow" role="group" aria-label="Filter by color"></div>
     </div>
+
+    <div class="chips-row" id="categoryChips" role="group" aria-label="Filter by category"></div>
   </section>
 
-  <div class="meta-bar">
-    <span id="resultsCount">Preparing gallery…</span>
-    <span id="metaHint">Hover any card to favorite or download</span>
+  <div class="meta-bar" id="metaBar" hidden>
+    <span id="resultsCount"></span>
   </div>
 
   <main>
