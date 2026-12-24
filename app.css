@@ -856,15 +856,19 @@ html[data-theme="light"] .card.img-ready { background: #e5e9f0; }
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
-  will-change: transform, opacity;
-  transition: transform 0.28s var(--ease), opacity 0.22s var(--ease);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.38s var(--ease);
 }
 .viewer-stage img.dragging { transition: none; }
-.viewer-stage img.slide-out-left { opacity: 0; transform: translateX(-48px) scale(0.985); }
-.viewer-stage img.slide-out-right { opacity: 0; transform: translateX(48px) scale(0.985); }
-.viewer-stage img.slide-in-right { opacity: 0; transform: translateX(48px) scale(0.985); transition: none; }
-.viewer-stage img.slide-in-left { opacity: 0; transform: translateX(-48px) scale(0.985); transition: none; }
-.viewer-stage img.zoomed { cursor: grab; transform: scale(2); }
+.viewer-stage img.swipe-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: #000000;
+}
+.viewer-stage img.zoomed { cursor: grab; transform: scale(2); z-index: 3; }
 .viewer-stage img.zoomed:active { cursor: grabbing; }
 
 .viewer-fade {

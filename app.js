@@ -707,21 +707,92 @@
     $("lockTime").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
   }
 
+  const SWIPE_GAP = 16;
+  const SWIPE_EASE = "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
+  const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let slideBusy = false;
-  function stepModal(dir) {
+  let dragGhost = null;
+  let dragGhostDir = 0;
+
+  function clearSwipeGhosts() {
+    const mediaEl = $("modalMedia");
+    if (mediaEl) mediaEl.querySelectorAll(".swipe-ghost").forEach((el) => el.remove());
+    dragGhost = null;
+    dragGhostDir = 0;
+  }
+
+  function stepModal(dir, startOffsetPx = 0) {
     if (slideBusy || filtered.length <= 1 || zoomPan.zoomed) return;
     slideBusy = true;
-    const outCls = dir > 0 ? "slide-out-left" : "slide-out-right";
-    const inCls = dir > 0 ? "slide-in-right" : "slide-in-left";
-    modalImg.classList.remove("dragging", "slide-in-left", "slide-in-right");
-    modalImg.style.transform = "";
-    modalImg.classList.add(outCls);
+    const nextIdx = (activeModalIdx + dir + filtered.length) % filtered.length;
+    const mediaEl = $("modalMedia");
+    if (!mediaEl || prefersReducedMotion()) {
+      clearSwipeGhosts();
+      modalImg.style.transition = "";
+      modalImg.style.transform = "";
+      openModal(nextIdx, true);
+      slideBusy = false;
+      return;
+    }
+
+    const width = mediaEl.clientWidth || window.innerWidth;
+    const travel = width + SWIPE_GAP;
+
+    // Preserve outgoing frame as a non-interactive layer so both slide gently at full opacity
+    const outGhost = document.createElement("img");
+    outGhost.className = "swipe-ghost dragging";
+    outGhost.alt = "";
+    outGhost.decoding = "sync";
+    outGhost.setAttribute("aria-hidden", "true");
+    outGhost.src = modalImg.currentSrc || modalImg.src;
+    outGhost.style.transform = `translate3d(${startOffsetPx}px, 0, 0)`;
+
+    const reusedInGhost = dragGhost && dragGhostDir === dir ? dragGhost : null;
+    if (!reusedInGhost) clearSwipeGhosts();
+    else {
+      // Remove any stray ghosts other than the live dragged neighbor
+      mediaEl.querySelectorAll(".swipe-ghost").forEach((el) => { if (el !== reusedInGhost) el.remove(); });
+      dragGhost = null;
+      dragGhostDir = 0;
+    }
+    mediaEl.insertBefore(outGhost, modalImg.nextSibling);
+
+    // Load next item first (resetZoom clears transform), then position it off-screen before gliding in
+    openModal(nextIdx, true);
+    modalImg.classList.add("dragging");
+    modalImg.style.transition = "none";
+    modalImg.style.transform = `translate3d(${startOffsetPx + dir * travel}px, 0, 0)`;
+
+    if (reusedInGhost) {
+      reusedInGhost.classList.add("dragging");
+      reusedInGhost.style.transition = "none";
+      reusedInGhost.style.transform = `translate3d(${startOffsetPx + dir * travel}px, 0, 0)`;
+    }
+
+    void outGhost.offsetWidth;
+    requestAnimationFrame(() => {
+      outGhost.classList.remove("dragging");
+      outGhost.style.transition = SWIPE_EASE;
+      outGhost.style.transform = `translate3d(${-dir * travel}px, 0, 0)`;
+
+      modalImg.classList.remove("dragging");
+      modalImg.style.transition = SWIPE_EASE;
+      modalImg.style.transform = "translate3d(0, 0, 0)";
+
+      if (reusedInGhost) {
+        reusedInGhost.classList.remove("dragging");
+        reusedInGhost.style.transition = SWIPE_EASE;
+        reusedInGhost.style.transform = "translate3d(0, 0, 0)";
+      }
+    });
+
     setTimeout(() => {
-      modalImg.classList.remove(outCls);
-      const nextIdx = (activeModalIdx + dir + filtered.length) % filtered.length;
-      openModal(nextIdx, true, inCls);
-      setTimeout(() => { slideBusy = false; }, 160);
-    }, 150);
+      outGhost.remove();
+      if (reusedInGhost) reusedInGhost.remove();
+      modalImg.style.transition = "";
+      modalImg.style.transform = "";
+      slideBusy = false;
+    }, 400);
   }
 
   function preloadAdjacent(idx) {
@@ -735,11 +806,14 @@
     }
   }
 
-  function openModal(idx, keepSlideshow = false, enterClass = "") {
+  function openModal(idx, keepSlideshow = false) {
     if (idx < 0 || idx >= filtered.length) return;
     activeModalIdx = idx;
     resetZoom();
-    if (!keepSlideshow) stopSlideshow();
+    if (!keepSlideshow) {
+      clearSwipeGhosts();
+      stopSlideshow();
+    }
     const it = filtered[idx];
     recordRecent(it);
 
@@ -756,16 +830,7 @@
     $("modalFavBtn").classList.toggle("fav-active", favorites.has(itemKey(it)));
     modalImg.alt = d.scene_description || it.file_name;
 
-    modalImg.classList.remove("slide-out-left", "slide-out-right", "slide-in-left", "slide-in-right");
-    if (enterClass) modalImg.classList.add(enterClass);
     modalImg.src = cacheUrl;
-    const reveal = () => requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        modalImg.classList.remove("slide-in-left", "slide-in-right");
-      });
-    });
-    modalImg.addEventListener("load", reveal, { once: true });
-    if (modalImg.complete) reveal();
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     modalImg.fetchPriority = "high";
     const hi = new Image();
@@ -773,7 +838,6 @@
     hi.onload = () => {
       if (activeModalIdx === idx && activeHiRes === hi) {
         modalImg.src = mainUrl;
-        modalImg.classList.remove("slide-in-left", "slide-in-right");
       }
     };
     hi.src = mainUrl;
@@ -889,6 +953,10 @@
   function closeModalUI() {
     stopSlideshow();
     resetZoom();
+    clearSwipeGhosts();
+    slideBusy = false;
+    modalImg.style.transition = "";
+    modalImg.style.transform = "";
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     applyPreviewMode(0);
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
@@ -1173,43 +1241,87 @@
     window.addEventListener("pointerup", onUp);
   });
 
-  // Live horizontal drag-follow swipe (vertical scroll handles details smoothly!)
+  // Live horizontal drag-follow swipe with full-opacity adjacent preview (no fade!)
   let touchStartX = 0;
   let touchStartY = 0;
   let touchDraggingX = false;
-  $("modalMedia").addEventListener("touchstart", (e) => {
-    if (zoomPan.zoomed || e.touches.length !== 1) return;
+  const mediaEl = $("modalMedia");
+
+  function ensureDragGhost(dir) {
+    if (filtered.length <= 1 || !mediaEl) return null;
+    if (dragGhost && dragGhostDir === dir) return dragGhost;
+    if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+    const nb = filtered[(activeModalIdx + dir + filtered.length) % filtered.length];
+    if (!nb) return null;
+    const g = document.createElement("img");
+    g.className = "swipe-ghost dragging";
+    g.alt = "";
+    g.setAttribute("aria-hidden", "true");
+    g.decoding = "async";
+    g.src = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
+    mediaEl.insertBefore(g, modalImg.nextSibling);
+    dragGhost = g;
+    dragGhostDir = dir;
+    return g;
+  }
+
+  mediaEl.addEventListener("touchstart", (e) => {
+    if (zoomPan.zoomed || slideBusy || e.touches.length !== 1) return;
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
     touchDraggingX = false;
   }, { passive: true });
-  $("modalMedia").addEventListener("touchmove", (e) => {
+  mediaEl.addEventListener("touchmove", (e) => {
     if (zoomPan.zoomed || slideBusy || e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - touchStartX;
     const dy = e.touches[0].clientY - touchStartY;
-    if (!touchDraggingX && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    if (!touchDraggingX && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       touchDraggingX = true;
       modalImg.classList.add("dragging");
+      modalImg.style.transition = "none";
     }
     if (touchDraggingX) {
-      const damp = dx * 0.85;
-      const op = Math.max(0.35, 1 - Math.abs(dx) / (window.innerWidth * 0.9));
-      modalImg.style.transform = `translateX(${damp}px)`;
-      modalImg.style.opacity = String(op);
+      const width = mediaEl.clientWidth || window.innerWidth;
+      const travel = width + SWIPE_GAP;
+      const dir = dx < 0 ? 1 : -1;
+      modalImg.style.transform = `translate3d(${dx}px, 0, 0)`;
+      const g = ensureDragGhost(dir);
+      if (g) g.style.transform = `translate3d(${dx + dir * travel}px, 0, 0)`;
     }
   }, { passive: true });
-  $("modalMedia").addEventListener("touchend", (e) => {
-    if (zoomPan.zoomed) return;
+  mediaEl.addEventListener("touchend", (e) => {
+    if (zoomPan.zoomed || slideBusy) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    modalImg.classList.remove("dragging");
-    modalImg.style.opacity = "";
-    if (touchDraggingX && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.1 && filtered.length > 1) {
-      modalImg.style.transform = "";
-      stepModal(dx < 0 ? 1 : -1);
-    } else {
-      modalImg.style.transform = "";
+    if (touchDraggingX && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.05 && filtered.length > 1) {
+      touchDraggingX = false;
+      stepModal(dx < 0 ? 1 : -1, dx);
+    } else if (touchDraggingX) {
+      const width = mediaEl.clientWidth || window.innerWidth;
+      const travel = width + SWIPE_GAP;
+      const g = dragGhost;
+      const gDir = dragGhostDir;
+      modalImg.classList.remove("dragging");
+      modalImg.style.transition = SWIPE_EASE;
+      modalImg.style.transform = "translate3d(0, 0, 0)";
+      if (g) {
+        g.classList.remove("dragging");
+        g.style.transition = SWIPE_EASE;
+        g.style.transform = `translate3d(${gDir * travel}px, 0, 0)`;
+        setTimeout(() => { g.remove(); }, 390);
+        dragGhost = null;
+        dragGhostDir = 0;
+      }
+      setTimeout(() => { if (!touchDraggingX && !slideBusy) modalImg.style.transition = ""; }, 390);
+      touchDraggingX = false;
     }
+  }, { passive: true });
+  mediaEl.addEventListener("touchcancel", () => {
+    if (!touchDraggingX) return;
+    modalImg.classList.remove("dragging");
+    modalImg.style.transition = SWIPE_EASE;
+    modalImg.style.transform = "translate3d(0, 0, 0)";
+    clearSwipeGhosts();
     touchDraggingX = false;
   }, { passive: true });
 
