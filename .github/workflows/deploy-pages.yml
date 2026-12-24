@@ -1,4 +1,4 @@
-name: Deploy Wallwidgy PWA
+name: Deploy MyWalls PWA
 
 on:
   push:

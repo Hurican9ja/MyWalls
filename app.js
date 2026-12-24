@@ -715,7 +715,7 @@
   $("exportFavsBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify([...favorites], null, 2)], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "wallwidgy-favorites.json";
+    a.href = URL.createObjectURL(blob); a.download = "mywalls-favorites.json";
     document.body.appendChild(a); a.click(); a.remove();
     showToast(`Exported ${favorites.size} favorites`);
   });
@@ -776,8 +776,8 @@
   $("copyJsonBtn").addEventListener("click", async () => {
     const target = currentMode === "pc" ? "pc" : "mobile";
     const link = `${baseRaw(target)}/index.json`;
-    try { await navigator.clipboard.writeText(link); showToast(`Copied ${SOURCES[target].label} Wallwidgy link!`); }
-    catch { prompt("Copy this Wallwidgy source URL:", link); }
+    try { await navigator.clipboard.writeText(link); showToast(`Copied ${SOURCES[target].label} JSON link!`); }
+    catch { prompt("Copy this collection JSON URL:", link); }
   });
 
   // Lightbox controls

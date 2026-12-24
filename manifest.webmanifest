@@ -1,13 +1,13 @@
 {
-  "name": "WallwidgyCustom",
-  "short_name": "Wallwidgy",
+  "name": "MyWalls",
+  "short_name": "MyWalls",
   "description": "Browse, search, favorite, and download 6,600+ curated mobile & PC wallpapers in full resolution.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a0b0e",
-  "theme_color": "#0a0b0e",
+  "background_color": "#07080c",
+  "theme_color": "#07080c",
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
