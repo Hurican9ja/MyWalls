@@ -206,6 +206,19 @@
     suggestTerms = [...terms.entries()].sort((a, b) => b[1] - a[1]).slice(0, 250).map(([t, c]) => ({ term: t, lower: t.toLowerCase(), count: c }));
   }
 
+  const switcherEl = document.querySelector(".switcher");
+  const tabThumb = document.createElement("div");
+  tabThumb.className = "tab-thumb";
+  if (switcherEl) switcherEl.prepend(tabThumb);
+
+  function moveTabThumb() {
+    if (!switcherEl) return;
+    const active = switcherEl.querySelector("button.active");
+    if (!active) return;
+    tabThumb.style.width = `${active.offsetWidth}px`;
+    tabThumb.style.transform = `translateX(${active.offsetLeft}px)`;
+  }
+
   function updateTabUI() {
     const map = { all: "tabAll", mobile: "tabMobile", pc: "tabPc", favorites: "tabFav", recent: "tabRecent" };
     for (const [m, id] of Object.entries(map)) {
@@ -216,7 +229,9 @@
       btn.setAttribute("aria-selected", String(on));
     }
     grid.className = `grid mode-${currentMode}`;
+    requestAnimationFrame(moveTabThumb);
   }
+  window.addEventListener("resize", () => requestAnimationFrame(moveTabThumb), { passive: true });
 
   async function loadMode(mode) {
     currentMode = mode;
@@ -395,9 +410,18 @@
     saveFavs();
 
     if (cardEl) cardEl.classList.toggle("is-fav", added);
-    if (btnEl) btnEl.classList.toggle("fav-active", added);
+    if (btnEl) {
+      btnEl.classList.toggle("fav-active", added);
+      btnEl.classList.remove("heart-pop");
+      void btnEl.offsetWidth;
+      if (added) btnEl.classList.add("heart-pop");
+    }
     if (activeModalIdx >= 0 && filtered[activeModalIdx] && itemKey(filtered[activeModalIdx]) === k) {
-      $("modalFavBtn").classList.toggle("active", added);
+      const mBtn = $("modalFavBtn");
+      mBtn.classList.toggle("active", added);
+      mBtn.classList.remove("heart-pop");
+      void mBtn.offsetWidth;
+      if (added) mBtn.classList.add("heart-pop");
     }
 
     showToast(added ? "Saved to Favorites (cached offline)" : "Removed from Favorites");
@@ -424,6 +448,7 @@
 
       const card = document.createElement("div");
       card.className = `card${isFav ? " is-fav" : ""}`;
+      card.style.animationDelay = `${Math.min((i - renderedCount) * 18, 220)}ms`;
 
       const openBtn = document.createElement("button");
       openBtn.className = "card-open";
@@ -434,7 +459,11 @@
       img.loading = "lazy";
       img.decoding = "async";
       img.alt = (it.data && it.data.scene_description) || it.file_name;
+      const markReady = () => { img.classList.add("loaded"); card.classList.add("img-ready"); };
+      img.addEventListener("load", markReady, { once: true });
+      img.addEventListener("error", markReady, { once: true });
       img.src = cacheUrl;
+      if (img.complete) markReady();
       openBtn.appendChild(img);
       openBtn.addEventListener("click", () => openModal(i));
       card.appendChild(openBtn);
@@ -569,9 +598,18 @@
     $("modalFavBtn").classList.toggle("active", favorites.has(itemKey(it)));
     modalImg.alt = d.scene_description || it.file_name;
 
+    modalImg.classList.add("switching");
     modalImg.src = cacheUrl;
+    const reveal = () => requestAnimationFrame(() => modalImg.classList.remove("switching"));
+    modalImg.addEventListener("load", reveal, { once: true });
+    if (modalImg.complete) reveal();
     const hi = new Image();
-    hi.onload = () => { if (activeModalIdx === idx) modalImg.src = mainUrl; };
+    hi.onload = () => {
+      if (activeModalIdx === idx) {
+        modalImg.src = mainUrl;
+        modalImg.classList.remove("switching");
+      }
+    };
     hi.src = mainUrl;
 
     const infoRows = [

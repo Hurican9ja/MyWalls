@@ -80,7 +80,6 @@ html[data-theme="light"] .ambient-bg {
 }
 html[data-theme="light"] .site-header { background: rgba(246, 248, 252, 0.74); }
 html[data-theme="light"] .switcher { background: rgba(15, 23, 42, 0.055); }
-html[data-theme="light"] .switcher button.active { background: #ffffff; color: #111827; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09); }
 html[data-theme="light"] .switcher button.active .tab-badge { background: rgba(47, 116, 255, 0.14); color: #1d4ed8; }
 html[data-theme="light"] .btn-primary { background: #111827; color: #ffffff; }
 html[data-theme="light"] .btn-primary:hover { background: #1f2937; }
@@ -191,8 +190,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .brand-sub { font-size: 11.5px; color: var(--text-muted); }
 
-/* Soft ColorOS Segmented Tabs */
+/* Soft ColorOS Segmented Tabs with Sliding Pill */
 .switcher {
+  position: relative;
   display: inline-flex;
   background: rgba(255, 255, 255, 0.045);
   border-radius: var(--radius-pill);
@@ -203,8 +203,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   scrollbar-width: none;
 }
 .switcher::-webkit-scrollbar { display: none; }
+.tab-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.13);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.3s var(--ease), width 0.3s var(--ease), opacity 0.2s ease;
+  will-change: transform, width;
+}
+html[data-theme="light"] .tab-thumb {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09);
+}
 
 .switcher button {
+  position: relative;
+  z-index: 1;
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -216,13 +234,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+  transition: color 0.2s var(--ease);
 }
 .switcher button:hover { color: var(--text); }
 .switcher button.active {
-  background: rgba(255, 255, 255, 0.13);
+  background: transparent;
   color: #fff;
   font-weight: 600;
+}
+html[data-theme="light"] .switcher button.active {
+  background: transparent;
+  color: #111827;
+  box-shadow: none;
 }
 
 .tab-badge {
@@ -375,15 +398,28 @@ select.filter-select {
 select.filter-select option { background: #161922; color: #f4f5f7; }
 
 .extra-filters {
-  display: none;
+  display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 11px 13px;
+  padding: 0 13px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
   background: rgba(255, 255, 255, 0.035);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
+  transform: translateY(-6px);
+  transition: max-height 0.28s var(--ease), opacity 0.22s var(--ease), padding 0.28s var(--ease), transform 0.28s var(--ease), border-color 0.22s ease;
 }
-.extra-filters.open { display: flex; }
+.extra-filters.open {
+  max-height: 180px;
+  opacity: 1;
+  padding: 11px 13px;
+  border-color: var(--border);
+  transform: translateY(0);
+  pointer-events: auto;
+}
 .extra-filters select { height: 35px; font-size: 12.5px; }
 
 .filter-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -447,14 +483,39 @@ main { max-width: 1580px; margin: 0 auto; padding: 0 22px 84px; }
 .grid.mode-pc { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .grid.mode-all, .grid.mode-favorites, .grid.mode-recent { grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); }
 
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28); }
+  65% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+.heart-pop { animation: heartPop 0.34s var(--ease); }
+
 .card {
   position: relative;
   border: 0;
   border-radius: var(--radius);
-  background: #141720;
+  background: linear-gradient(90deg, #141720 25%, #1c202c 50%, #141720 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite, cardIn 0.36s var(--ease) both;
   overflow: hidden;
   transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease);
 }
+.card.img-ready { animation: cardIn 0.36s var(--ease) both; background: #141720; }
+html[data-theme="light"] .card {
+  background: linear-gradient(90deg, #e5e9f0 25%, #eff2f7 50%, #e5e9f0 75%);
+  background-size: 200% 100%;
+}
+html[data-theme="light"] .card.img-ready { background: #e5e9f0; }
+
 .grid.mode-mobile .card { aspect-ratio: 9 / 19; }
 .grid.mode-pc .card { aspect-ratio: 16 / 10; }
 .grid.mode-all .card, .grid.mode-favorites .card, .grid.mode-recent .card { aspect-ratio: 4 / 5; }
@@ -466,10 +527,12 @@ main { max-width: 1580px; margin: 0 auto; padding: 0 22px 84px; }
 
 .card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; display: block; }
 .card img {
-  width: 100%; height: 100%; object-fit: cover; display: block; background: #141720;
-  transition: transform 0.35s var(--ease);
+  width: 100%; height: 100%; object-fit: cover; display: block; background: transparent;
+  opacity: 0;
+  transition: opacity 0.32s var(--ease), transform 0.38s var(--ease);
 }
-.card:hover img { transform: scale(1.025); }
+.card img.loaded { opacity: 1; }
+.card:hover img.loaded { transform: scale(1.03); }
 
 .card-top-actions {
   position: absolute; top: 9px; right: 9px; display: flex; gap: 6px; z-index: 3;
@@ -543,15 +606,35 @@ main { max-width: 1580px; margin: 0 auto; padding: 0 22px 84px; }
 .to-top.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .to-top:hover { background: var(--surface-hover); }
 
-/* Frosted ColorOS Lightbox */
+/* Frosted ColorOS Lightbox with smooth open/close */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 100;
   background: rgba(6, 8, 12, 0.74);
   backdrop-filter: blur(26px) saturate(140%);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
-  display: none; align-items: center; justify-content: center; padding: 18px;
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease), visibility 0.24s ease;
 }
-.modal-backdrop.open { display: flex; }
+.modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.modal, .upload-modal, .settings-modal {
+  transform: translateY(16px) scale(0.965);
+  opacity: 0;
+  transition: transform 0.3s var(--ease), opacity 0.24s var(--ease);
+}
+.modal-backdrop.open .modal,
+.modal-backdrop.open .upload-modal,
+.modal-backdrop.open .settings-modal {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
 
 .modal {
   width: 100%; max-width: 1340px; max-height: 92vh;
@@ -571,9 +654,11 @@ main { max-width: 1580px; margin: 0 auto; padding: 0 22px 84px; }
 }
 .modal-media img {
   max-width: 100%; max-height: 92vh; width: auto; height: auto; display: block;
-  object-fit: contain; cursor: zoom-in; transition: transform 0.22s var(--ease);
+  object-fit: contain; cursor: zoom-in;
+  transition: transform 0.24s var(--ease), opacity 0.2s var(--ease);
   user-select: none; -webkit-user-drag: none;
 }
+.modal-media img.switching { opacity: 0.2; transform: scale(0.985); }
 .modal-media img.zoomed { transform: scale(2); cursor: grab; }
 .modal-media img.zoomed:active { cursor: grabbing; }
 
