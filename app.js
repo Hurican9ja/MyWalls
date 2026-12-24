@@ -32,7 +32,6 @@
   };
 
   const PAGE_SIZE = 60;
-  const RES_RANK = { "8K": 6, "4K": 5, "2K": 4, "1080p": 3, "720p": 2, "SD": 1 };
   const FAV_KEY = "wallwidgy_custom_favs_v1";
   const RECENT_KEY = "wallwidgy_custom_recent_v1";
   const MAX_RECENT = 30;
@@ -72,7 +71,6 @@
   const searchInput = $("searchInput");
   const clearSearch = $("clearSearch");
   const suggestList = $("suggestList");
-  const resFilter = $("resFilter");
   const aspectFilter = $("aspectFilter");
   const moodFilter = $("moodFilter");
   const styleFilter = $("styleFilter");
@@ -305,7 +303,6 @@
   function applyFilters() {
     const query = searchInput.value.trim().toLowerCase();
     const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-    const res = resFilter.value;
     const aspect = aspectFilter.value;
     const mood = moodFilter.value;
     const style = styleFilter.value;
@@ -315,7 +312,6 @@
 
     filtered = activeItems.filter((it) => {
       if (activeCategory !== "ALL" && it.category !== activeCategory) return false;
-      if (res !== "ALL" && it.resolution !== res) return false;
       if (aspect !== "ALL" && it._aspect !== aspect) return false;
       if (mood !== "ALL" && it._mood !== mood) return false;
       if (style !== "ALL" && it._style !== style) return false;
@@ -331,7 +327,6 @@
     if (currentMode !== "recent" || sort !== "newest") {
       if (sort === "newest") filtered.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
       else if (sort === "name") filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
-      else if (sort === "res") filtered.sort((a, b) => (RES_RANK[b.resolution] || 0) - (RES_RANK[a.resolution] || 0) || (b.width * b.height) - (a.width * a.height));
       else if (sort === "random") {
         if (!shuffleSeed) shuffleSeed = (Date.now() & 0xffffffff) >>> 0;
         filtered.sort((a, b) => seededHash(itemKey(a), shuffleSeed) - seededHash(itemKey(b), shuffleSeed));
@@ -359,7 +354,7 @@
       } else {
         stateBox.innerHTML = `No wallpapers match your filters.<br /><br /><button class="btn" id="resetFiltersBtn">Reset filters</button>`;
         $("resetFiltersBtn").addEventListener("click", () => {
-          searchInput.value = ""; resFilter.value = "ALL"; aspectFilter.value = "ALL";
+          searchInput.value = ""; aspectFilter.value = "ALL";
           moodFilter.value = "ALL"; styleFilter.value = "ALL"; activeCategory = "ALL"; activeColor = "ALL";
           renderColorDots(); renderCategoryChips(); applyFilters();
         });
@@ -765,7 +760,7 @@
     $("filtersToggleBtn").classList.toggle("btn-primary", on);
   });
 
-  for (const el of [resFilter, aspectFilter, moodFilter, styleFilter]) el.addEventListener("change", applyFilters);
+  for (const el of [aspectFilter, moodFilter, styleFilter]) el.addEventListener("change", applyFilters);
   sortSelect.addEventListener("change", () => {
     if (sortSelect.value === "random") shuffleSeed = (Date.now() & 0xffffffff) >>> 0;
     applyFilters();
