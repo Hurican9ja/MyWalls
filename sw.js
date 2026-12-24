@@ -1,4 +1,4 @@
-const SHELL_CACHE = "wallwidgy-pwa-v2";
+const SHELL_CACHE = "wallwidgy-pwa-v3";
 const FAV_CACHE = "wallwidgy-favs-v2";
 const SHELL_ASSETS = [
   "./",
