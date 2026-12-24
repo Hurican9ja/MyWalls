@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v21";
+const SHELL_CACHE = "mywalls-pwa-v22";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHELL_ASSETS = [
   "./",
@@ -11,7 +11,8 @@ const SHELL_ASSETS = [
   "./manifest-admin.webmanifest",
   "./icon.svg",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (event) => {

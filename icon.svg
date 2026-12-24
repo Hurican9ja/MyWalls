@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0d0f14"/>
-  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="6"/>
-  <path d="M134 362V150H186L256 266L326 150H378V362H330V232L272 326H240L182 232V362H134Z" fill="#f3f4f6"/>
-  <circle cx="384" cy="144" r="18" fill="#64b5ff"/>
+  <defs>
+    <radialGradient id="g" cx="50%" cy="44%" r="62%">
+      <stop offset="0%" stop-color="#1e2a42"/>
+      <stop offset="100%" stop-color="#0c0e13"/>
+    </radialGradient>
+    <radialGradient id="d" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#74b2ff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#74b2ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <circle cx="388" cy="148" r="54" fill="url(#d)"/>
+  <path d="M146 352V170H192L256 274L320 170H366V352H322V246L271 328H241L190 246V352H146Z" fill="#f4f6fa"/>
+  <circle cx="388" cy="148" r="18" fill="#74b2ff"/>
 </svg>
