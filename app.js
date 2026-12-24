@@ -86,8 +86,9 @@
   const deskOverlay = $("deskOverlay");
   const toast = $("toast");
   const favBadge = $("favBadge");
-  const favTools = $("favTools");
-  const metaHint = $("metaHint");
+  const settingsFavCount = $("settingsFavCount");
+  const settingsBackdrop = $("settingsBackdrop");
+  const THEME_KEY = "mywalls_theme_v1";
   const toTopBtn = $("toTopBtn");
 
   const baseRaw = (src) => `https://raw.githubusercontent.com/${SOURCES[src].repo}/refs/heads/${SOURCES[src].branch}`;
@@ -104,6 +105,21 @@
   function saveFavs() {
     try { localStorage.setItem(FAV_KEY, JSON.stringify([...favorites])); } catch {}
     favBadge.textContent = String(favorites.size);
+    if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
+  }
+
+  function applyTheme(choice) {
+    const valid = ["dark", "light", "system"].includes(choice) ? choice : "dark";
+    try { localStorage.setItem(THEME_KEY, valid); } catch {}
+    const effective = valid === "system"
+      ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+      : valid;
+    document.documentElement.dataset.theme = effective;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", effective === "light" ? "#f3f5f9" : "#0c0e13");
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeChoice === valid);
+    });
   }
 
   function recordRecent(it) {
@@ -335,8 +351,6 @@
 
     resultsCount.textContent = `Showing ${filtered.length.toLocaleString()} of ${activeItems.length.toLocaleString()} wallpapers`;
     const isFav = currentMode === "favorites";
-    favTools.hidden = !isFav;
-    metaHint.hidden = isFav;
 
     grid.innerHTML = "";
     renderedCount = 0;
@@ -706,13 +720,33 @@
     suggestList.classList.add("open");
   }
 
-  // Favorites Export / Import
+  // Settings modal & Theme switcher
+  const closeSettings = () => { settingsBackdrop.classList.remove("open"); document.body.style.overflow = ""; };
+  $("settingsBtn").addEventListener("click", () => {
+    if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
+    settingsBackdrop.classList.add("open");
+    document.body.style.overflow = "hidden";
+  });
+  $("closeSettings").addEventListener("click", closeSettings);
+  settingsBackdrop.addEventListener("click", (e) => { if (e.target === settingsBackdrop) closeSettings(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && settingsBackdrop.classList.contains("open")) closeSettings(); });
+  document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice));
+  });
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    let saved = "dark";
+    try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
+    if (saved === "system") applyTheme("system");
+  });
+
+  // Favorites Backup / Restore
   $("exportFavsBtn").addEventListener("click", () => {
+    if (!favorites.size) { showToast("No favorites to back up yet"); return; }
     const blob = new Blob([JSON.stringify([...favorites], null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "mywalls-favorites.json";
     document.body.appendChild(a); a.click(); a.remove();
-    showToast(`Exported ${favorites.size} favorites`);
+    showToast(`Backed up ${favorites.size} favorites`);
   });
 
   $("importFavsInput").addEventListener("change", async (e) => {
@@ -724,10 +758,10 @@
       let added = 0;
       for (const k of list) if (typeof k === "string" && !favorites.has(k)) { favorites.add(k); added++; }
       saveFavs();
-      showToast(`Imported ${added} new favorites`);
+      showToast(`Restored ${added} new favorites`);
       if (currentMode === "favorites") loadMode("favorites");
     } catch {
-      showToast("Invalid favorites JSON file");
+      showToast("Couldn't read that backup file");
     }
     e.target.value = "";
   });
@@ -853,6 +887,7 @@
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 
   saveFavs();
+  try { applyTheme(localStorage.getItem(THEME_KEY) || "dark"); } catch { applyTheme("dark"); }
   renderColorDots();
   loadMode(currentMode);
 })();
