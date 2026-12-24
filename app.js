@@ -49,7 +49,7 @@
   let activeCategory = "ALL";
   let activeColor = "ALL";
   let activeModalIdx = -1;
-  let shuffleSeed = 0;
+  let shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
   let pendingDeepLink = paramW ? { c: paramC || "all", w: paramW } : null;
   let deferredInstallPrompt = null;
   let previewMode = 0; // 0=off, 1=phone lockscreen, 2=desktop taskbar
@@ -344,7 +344,7 @@
     aspectFilter.value = "ALL";
     moodFilter.value = "ALL";
     styleFilter.value = "ALL";
-    sortSelect.value = "newest";
+    sortSelect.value = "random";
     activeCategory = "ALL";
     activeColor = "ALL";
     renderColorDots();
@@ -476,17 +476,19 @@
       return true;
     });
 
-    if (currentMode !== "recent" || sort !== "newest") {
+    if (currentMode !== "recent") {
       if (sort === "newest") filtered.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
       else if (sort === "name") filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
       else if (sort === "random") {
-        if (!shuffleSeed) shuffleSeed = (Date.now() & 0xffffffff) >>> 0;
+        if (!shuffleSeed) shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
         filtered.sort((a, b) => seededHash(itemKey(a), shuffleSeed) - seededHash(itemKey(b), shuffleSeed));
       }
+    } else if (sort === "name") {
+      filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
     }
 
     const hasActiveFilter = query.length > 0 || activeCategory !== "ALL" || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL";
-    const hasTrayFilter = query.length > 0 || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "newest";
+    const hasTrayFilter = query.length > 0 || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "random";
     const dot = $("filterActiveDot");
     if (dot) dot.hidden = !hasTrayFilter;
     if (metaBar) metaBar.hidden = !hasActiveFilter;
@@ -1145,7 +1147,7 @@
 
   for (const el of [aspectFilter, moodFilter, styleFilter]) el.addEventListener("change", applyFilters);
   sortSelect.addEventListener("change", () => {
-    if (sortSelect.value === "random") shuffleSeed = (Date.now() & 0xffffffff) >>> 0;
+    if (sortSelect.value === "random") shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
     applyFilters();
   });
 
