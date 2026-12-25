@@ -135,7 +135,7 @@
   // Includes all 30 WCAG AA PWA themes (Kanagawa & Nordic muted bumped slightly to pass 4.5:1 on surface) + core & popular extras.
   const THEME_DEFS = [
     ["dark", "Midnight", "muted", "dark", "#0c0e13", "#0c0e13", "#161922", "#262b38", "#f4f5f7", "#9da4b2", "#74a8ff", "#0c0e13"],
-    ["light", "Paper", "light", "light", "#e9edf4", "#f3f5f9", "#ffffff", "#d5dbe6", "#111827", "#525d70", "#2f74ff", "#ffffff"],
+    ["light", "Paper", "light", "light", "#e9edf4", "#f3f5f9", "#ffffff", "#d5dbe6", "#111827", "#525d70", "#1d64e8", "#ffffff"],
     ["papercolor", "PaperColor", "light", "light", "#e4e4e4", "#eeeeee", "#ffffff", "#c8c8c8", "#444444", "#5f5f5f", "#005f87", "#ffffff"],
     ["catppuccin-latte", "Catppuccin Latte", "light", "light", "#e6e9ef", "#eff1f5", "#ffffff", "#ccd0da", "#4c4f69", "#5c5f77", "#8839ef", "#ffffff"],
     ["gruvbox", "Gruvbox", "classic", "dark", "#1d2021", "#282828", "#3c3836", "#504945", "#ebdbb2", "#bdae93", "#fe8019", "#1d2021"],
