@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=47" />
+  <link rel="stylesheet" href="./app.css?v=48" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}}catch(x){}})();
   </script>
@@ -128,6 +128,12 @@
     </div>
     <div class="hero-top-vignette" aria-hidden="true"></div>
     <div class="hero-bottom-fade" aria-hidden="true"></div>
+    <button type="button" class="hero-nav-btn hero-prev" id="heroPrevBtn" aria-label="Previous featured wallpaper" title="Previous slide">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button type="button" class="hero-nav-btn hero-next" id="heroNextBtn" aria-label="Next featured wallpaper" title="Next slide">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
     <div class="hero-footer">
       <div class="hero-dots" id="heroDots" role="tablist" aria-label="Featured slides"></div>
       <span class="hero-cat-pill" id="heroCatPill"></span>
@@ -497,7 +503,7 @@
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=47"></script>
-  <script src="./admin-upload.js?v=47"></script>
+  <script src="./app.js?v=48"></script>
+  <script src="./admin-upload.js?v=48"></script>
 </body>
 </html>

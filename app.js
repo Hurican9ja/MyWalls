@@ -831,8 +831,9 @@
 
   function renderHero(show) {
     if (!heroCard || !heroImg) return;
-    if (!show || !filtered.length || currentMode === "favorites" || currentMode === "recent") {
+    if (!show || !filtered.length || currentMode !== "all") {
       stopHeroTimer();
+      resetHeroParallax();
       heroCard.hidden = true;
       heroItem = null;
       heroItems = [];
@@ -840,10 +841,20 @@
       syncHeaderSolid();
       return;
     }
-    const pool = currentMode === "all"
-      ? filtered.filter((it) => it._src === "pc" && (it._aspect === "wide" || it._aspect === "ultrawide"))
-      : filtered;
-    const candidates = pool.length ? pool : filtered;
+    // Always show PC wallpapers only in the Home hero carousel
+    const pcWide = filtered.filter((it) => it._src === "pc" && (it._aspect === "wide" || it._aspect === "ultrawide"));
+    const pcAny = filtered.filter((it) => it._src === "pc");
+    const candidates = pcWide.length ? pcWide : pcAny;
+    if (!candidates.length) {
+      stopHeroTimer();
+      resetHeroParallax();
+      heroCard.hidden = true;
+      heroItem = null;
+      heroItems = [];
+      document.body.classList.add("no-hero");
+      syncHeaderSolid();
+      return;
+    }
     const now = new Date();
     const daySeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
     const picked = [];
@@ -2632,8 +2643,28 @@
     });
   });
 
-  // Hero click + touch swipe carousel
+  // Hero click + arrow buttons + touch swipe carousel
   if (heroCard) {
+    const heroPrevBtn = $("heroPrevBtn");
+    const heroNextBtn = $("heroNextBtn");
+    if (heroPrevBtn) {
+      heroPrevBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (heroItems.length > 1) {
+          showHeroSlide(heroSlideIdx - 1, -1);
+          startHeroTimer();
+        }
+      });
+    }
+    if (heroNextBtn) {
+      heroNextBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (heroItems.length > 1) {
+          showHeroSlide(heroSlideIdx + 1, 1);
+          startHeroTimer();
+        }
+      });
+    }
     let hStartX = 0;
     let hStartY = 0;
     let hSwiped = false;
@@ -2670,7 +2701,7 @@
       }
     });
     heroCard.addEventListener("click", (e) => {
-      if (hSwiped || e.target.closest(".hero-dot")) { hSwiped = false; return; }
+      if (hSwiped || e.target.closest(".hero-dot, .hero-nav-btn")) { hSwiped = false; return; }
       if (!heroItem) return;
       const idx = filtered.findIndex((it) => itemKey(it) === itemKey(heroItem));
       if (idx >= 0) openModal(idx);
