@@ -217,51 +217,82 @@
   function deriveThemeVars(def) {
     const [, , , scheme, tc, bg, surf, bdr, txt, mut, acc, onAcc] = def;
     const isLight = scheme === "light";
+    // M3E Tonal Surface Container Scale (solid opaque hierarchy, zero muddy blur)
+    const surfLowest = isLight ? "#ffffff" : mixHex(tc, "#000000", 0.30);
+    const surfLow = isLight ? mixHex(bg, surf, 0.45) : mixHex(bg, surf, 0.35);
+    const surfCont = isLight ? mixHex(bg, surf, 0.72) : mixHex(bg, surf, 0.78);
+    const surfHigh = isLight ? mixHex(bg, bdr, 0.28) : mixHex(surf, txt, 0.06);
+    const surfHighest = isLight ? mixHex(bg, bdr, 0.50) : mixHex(surf, txt, 0.12);
+    // M3E Expressive Container Roles with guaranteed WCAG AA foregrounds
+    const primaryCont = isLight ? mixHex(surf, acc, 0.18) : mixHex(bg, acc, 0.28);
+    const onPrimaryCont = ensureAA(isLight ? mixHex(acc, txt, 0.45) : mixHex(acc, "#ffffff", 0.72), [primaryCont], isLight ? "#0b0e14" : "#ffffff");
+    const secondaryCont = isLight ? mixHex(bg, bdr, 0.38) : mixHex(surf, txt, 0.09);
+    const onSecondaryCont = ensureAA(txt, [secondaryCont], isLight ? "#000000" : "#ffffff");
+    const tertiaryCont = isLight ? "#ffd9e3" : "#4a2335";
+    const onTertiaryCont = isLight ? "#3e001f" : "#ffd8e4";
+    const invSurf = txt;
+    const invOnSurf = ensureAA(bg, [invSurf], isLight ? "#ffffff" : "#000000");
+
     const softAlpha = isLight ? 0.14 : 0.17;
     const accSoftBg = mixHex(bg, acc, softAlpha);
     const accSoftSurf = mixHex(surf, acc, softAlpha);
-    const textDim = ensureAA(mut, [bg, surf], txt);
-    const accentFg = ensureAA(acc, [bg, surf, accSoftBg, accSoftSurf], txt);
+    const textDim = ensureAA(mut, [bg, surf, surfCont, surfHigh], txt);
+    const accentFg = ensureAA(acc, [bg, surf, surfCont, surfLow, accSoftBg, accSoftSurf], txt);
+
     return {
       "--bg": bg,
-      "--surface": rgba(surf, isLight ? 0.80 : 0.78),
+      "--surface": surfCont,
       "--surface-solid": surf,
-      "--surface-hover": rgba(surf, isLight ? 0.96 : 0.92),
-      "--surface-subtle": isLight ? rgba(txt, 0.055) : rgba(txt, 0.065),
-      "--border": rgba(bdr, isLight ? 0.65 : 0.58),
-      "--border-hover": rgba(acc, isLight ? 0.42 : 0.40),
+      "--surface-hover": surfHighest,
+      "--surface-subtle": surfHigh,
+      "--border": bdr,
+      "--border-hover": mixHex(bdr, acc, 0.45),
       "--text": txt,
       "--text-muted": mut,
       "--text-dim": textDim,
       "--accent": acc,
-      "--accent-soft": rgba(acc, softAlpha),
+      "--accent-soft": primaryCont,
       "--accent-ink": onAcc,
       "--accent-fg": accentFg,
-      "--header-bg": rgba(tc, isLight ? 0.84 : 0.80),
-      "--drawer-bg": rgba(tc, isLight ? 0.94 : 0.92),
-      "--nav-bg": rgba(surf, isLight ? 0.88 : 0.84),
-      "--modal-bg": rgba(bg, isLight ? 0.94 : 0.93),
-      "--modal-backdrop": isLight ? "rgba(15, 23, 42, 0.40)" : "rgba(5, 7, 11, 0.72)",
-      "--suggest-bg": rgba(surf, isLight ? 0.98 : 0.96),
-      "--toast-bg": isLight ? rgba(txt, 0.94) : rgba(surf, 0.95),
-      "--toast-ink": isLight ? "#ffffff" : txt,
-      "--input-bg": isLight ? rgba(txt, 0.05) : rgba(txt, 0.06),
-      "--input-focus-bg": isLight ? "#ffffff" : rgba(txt, 0.095),
-      "--chip-bg": isLight ? rgba(txt, 0.06) : rgba(txt, 0.065),
-      "--chip-hover-bg": isLight ? rgba(txt, 0.11) : rgba(txt, 0.12),
-      "--chip-active-bg": acc,
-      "--chip-active-ink": onAcc,
+      "--md-surface-lowest": surfLowest,
+      "--md-surface-low": surfLow,
+      "--md-surface-container": surfCont,
+      "--md-surface-high": surfHigh,
+      "--md-surface-highest": surfHighest,
+      "--md-primary-container": primaryCont,
+      "--md-on-primary-container": onPrimaryCont,
+      "--md-secondary-container": secondaryCont,
+      "--md-on-secondary-container": onSecondaryCont,
+      "--md-tertiary-container": tertiaryCont,
+      "--md-on-tertiary-container": onTertiaryCont,
+      "--md-outline-variant": rgba(txt, isLight ? 0.12 : 0.11),
+      "--md-inverse-surface": invSurf,
+      "--md-inverse-on-surface": invOnSurf,
+      "--header-bg": rgba(surfLow, isLight ? 0.94 : 0.94),
+      "--drawer-bg": surfLow,
+      "--nav-bg": surfCont,
+      "--modal-bg": surfLow,
+      "--modal-backdrop": isLight ? "rgba(15, 23, 42, 0.42)" : "rgba(4, 6, 10, 0.68)",
+      "--suggest-bg": surfHigh,
+      "--toast-bg": invSurf,
+      "--toast-ink": invOnSurf,
+      "--input-bg": surfHigh,
+      "--input-focus-bg": surfHighest,
+      "--chip-bg": surfCont,
+      "--chip-hover-bg": surfHighest,
+      "--chip-active-bg": primaryCont,
+      "--chip-active-ink": onPrimaryCont,
       "--btn-primary-bg": acc,
-      "--btn-primary-hover": acc,
+      "--btn-primary-hover": isLight ? mixHex(acc, "#000000", 0.08) : mixHex(acc, "#ffffff", 0.12),
       "--btn-primary-ink": onAcc,
-      "--tab-thumb-bg": isLight ? "#ffffff" : rgba(txt, 0.13),
-      "--card-bg": tc,
-      "--card-shimmer": surf,
-      "--ambient-a": rgba(acc, isLight ? 0.10 : 0.11),
-      "--ambient-b": rgba(mut, isLight ? 0.06 : 0.06),
-      "--ambient-top": tc,
+      "--tab-thumb-bg": primaryCont,
+      "--card-bg": surfLowest,
+      "--card-shimmer": surfHigh,
+      "--ambient-a": "transparent",
+      "--ambient-b": "transparent",
+      "--ambient-top": bg,
       "--ambient-bot": bg,
-      "--dot-ring": isLight ? rgba(txt, 0.22) : rgba(txt, 0.20),
+      "--dot-ring": rgba(txt, isLight ? 0.25 : 0.24),
       "--dot-active": txt,
     };
   }
@@ -707,7 +738,8 @@
     if (heroCard) heroCard.hidden = true;
     if (metaBar) metaBar.hidden = true;
     stateBox.hidden = false;
-    stateBox.innerHTML = `<div class="spinner"></div>Loading ${mode === "all" ? "all" : mode} wallpapers…`;
+    const M3E_LOADER = `<div class="m3e-loader-wrap" aria-hidden="true"><svg class="m3e-loader-svg" viewBox="0 0 48 48"><path class="m3e-loader-shape" d="M24 4c2.8 0 4.8 3.2 7.4 4.3 2.6 1.1 6.3-.1 8.3 1.9 2 2 .8 5.7 1.9 8.3 1.1 2.6 4.4 4.6 4.4 7.5 0 2.8-3.3 4.8-4.4 7.4-1.1 2.6.1 6.3-1.9 8.3-2 2-5.7.8-8.3 1.9-2.6 1.1-4.6 4.4-7.4 4.4-2.8 0-4.8-3.3-7.4-4.4-2.6-1.1-6.3.1-8.3-1.9-2-2-.8-5.7-1.9-8.3C5.3 30.8 2 28.8 2 26c0-2.9 3.3-4.9 4.4-7.5 1.1-2.6-.1-6.3 1.9-8.3 2-2 5.7-.8 8.3-1.9C19.2 7.2 21.2 4 24 4Z" transform="translate(0 -1)"/></svg></div>`;
+    stateBox.innerHTML = `${M3E_LOADER}Loading ${mode === "all" ? "all" : mode} wallpapers…`;
 
     try {
       if (mode === "mobile" || mode === "pc") {
@@ -2088,6 +2120,25 @@
     deferredInstallPrompt = null; $("installBtn").hidden = true;
   });
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+
+  // Lightweight M3E GPU ink ripple (transform + opacity only, honors reduced motion)
+  document.addEventListener("pointerdown", (e) => {
+    if (prefersReducedMotion()) return;
+    const host = e.target.closest(".icon-action, .chip, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset");
+    if (!host || host.disabled) return;
+    const rect = host.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2.1;
+    const rip = document.createElement("span");
+    rip.className = "m3e-ripple";
+    rip.style.width = `${size}px`;
+    rip.style.height = `${size}px`;
+    rip.style.left = `${e.clientX - rect.left - size / 2}px`;
+    rip.style.top = `${e.clientY - rect.top - size / 2}px`;
+    if (getComputedStyle(host).position === "static") host.classList.add("m3e-ripple-rel");
+    host.classList.add("m3e-ripple-host");
+    host.appendChild(rip);
+    setTimeout(() => rip.remove(), 540);
+  }, { passive: true });
 
   saveFavs();
   renderThemeGrid();
