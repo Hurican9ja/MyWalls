@@ -277,7 +277,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   gap: 3px;
   flex-shrink: 0;
 }
-.tab-thumb { display: none; }
 .desk-nav button {
   position: relative; z-index: 1; border: 0;
   background: var(--md-surface-container);
@@ -1516,6 +1515,7 @@ main {
 .settings-row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 14px 16px;
+  contain: layout style;
   background: var(--md-surface-container);
   border-radius: 6px; min-width: 0;
 }
@@ -1588,6 +1588,7 @@ main {
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .theme-card {
   border: 0; background: var(--md-surface-container); color: var(--text); touch-action: manipulation;
+  contain: layout style;
   border-radius: 14px; padding: 11px 12px;
   display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left;
   transition:
@@ -2153,9 +2154,9 @@ html[data-theme="frosted-glass"] {
   --fg-glass-border-hi: rgba(255, 255, 255, 0.32);
   --fg-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --fg-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.30);
-  --fg-blur-sm: blur(22px) saturate(1.75) brightness(1.06);
-  --fg-blur-md: blur(34px) saturate(1.75) brightness(1.06);
-  --fg-blur-lg: blur(42px) saturate(1.8) brightness(1.06);
+  --fg-blur-sm: blur(14px) saturate(1.75) brightness(1.06);
+  --fg-blur-md: blur(24px) saturate(1.75) brightness(1.06);
+  --fg-blur-lg: blur(38px) saturate(1.8) brightness(1.06);
   --modal-backdrop: rgba(6, 6, 8, 0.42);
 }
 
@@ -2476,8 +2477,6 @@ html[data-theme="frosted-glass"] .dropzone.dragover {
 html[data-theme="frosted-glass"] .ts-footer {
   background: rgba(18, 18, 20, 0.36);
   border-top: 1px solid var(--fg-glass-border);
-  -webkit-backdrop-filter: var(--fg-blur-sm);
-  backdrop-filter: var(--fg-blur-sm);
 }
 html[data-theme="frosted-glass"] .upload-actions-status {
   background: rgba(255, 255, 255, 0.10);
@@ -2640,7 +2639,7 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn:ho
 .theme-preview-stage[data-preview-theme="frosted-glass"] .tp-chip.active,
 .theme-preview-stage[data-preview-theme="frosted-glass"] .tp-mode-pill span.active,
 .theme-preview-stage[data-preview-theme="frosted-glass"] .tp-nav.active {
-  background: rgba(255, 255, 255, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(24, 24, 28, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.42);
   color: #ffffff;
 }

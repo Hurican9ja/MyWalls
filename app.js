@@ -427,6 +427,11 @@
     return `<i style="background:${bg}"></i><i style="background:${surf}"></i><i style="background:${acc}"></i>`;
   }
 
+  const mqLightScheme = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  const mqDesktopPointer = window.matchMedia ? window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px)") : null;
+  const mqReducedMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  let lastAppliedMeta = "";
   let draftThemeId = null;
   let tpRaf = 0;
   let tpMediaReady = false;
@@ -438,7 +443,7 @@
   function getEffectiveThemeId(choice) {
     if (choice === "system") {
       const { darkId, lightId } = getSysPair();
-      return window.matchMedia("(prefers-color-scheme: light)").matches ? lightId : darkId;
+      return mqLightScheme && mqLightScheme.matches ? lightId : darkId;
     }
     return THEME_MAP.has(choice) ? choice : "dark";
   }
@@ -608,7 +613,7 @@
     try { localStorage.setItem(THEME_KEY, valid); } catch {}
     const { darkId, lightId } = getSysPair();
     const effective = valid === "system"
-      ? (window.matchMedia("(prefers-color-scheme: light)").matches ? lightId : darkId)
+      ? (mqLightScheme && mqLightScheme.matches ? lightId : darkId)
       : valid;
     const def = THEME_MAP.get(effective) || THEME_MAP.get("dark");
     const [, label, , scheme, tc, bg, surf, , , , acc] = def;
@@ -777,28 +782,16 @@
   }
 
   const deskNavEl = document.querySelector(".desk-nav");
-  const tabThumb = document.createElement("div");
-  tabThumb.className = "tab-thumb";
-  if (deskNavEl) deskNavEl.prepend(tabThumb);
-
-  function moveTabThumb() {
-    if (!deskNavEl) return;
-    const active = deskNavEl.querySelector("button.active");
-    if (!active) return;
-    tabThumb.style.width = `${active.offsetWidth}px`;
-    tabThumb.style.transform = `translateX(${active.offsetLeft}px)`;
-  }
-
   let currentThemeMeta = "#0c0e13";
   function syncStatusBarMeta() {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) return;
+    if (!themeColorMeta) return;
     const isSolid = document.body.classList.contains("header-solid");
     const isMobile = window.innerWidth <= 760;
     const isViewerOpen = modalBackdrop && modalBackdrop.classList.contains("open");
-    if (isViewerOpen) meta.setAttribute("content", "#000000");
-    else if (isMobile && !isSolid) meta.setAttribute("content", "#000000");
-    else meta.setAttribute("content", currentThemeMeta);
+    const nextMeta = (isViewerOpen || (isMobile && !isSolid)) ? "#000000" : currentThemeMeta;
+    if (nextMeta === lastAppliedMeta) return;
+    lastAppliedMeta = nextMeta;
+    themeColorMeta.setAttribute("content", nextMeta);
   }
 
   function syncHeaderSolid() {
@@ -831,7 +824,6 @@
       else btn.removeAttribute("aria-current");
     });
     grid.className = `grid ${isDesktopJustified() ? "is-justified" : "is-masonry"} mode-${currentMode}`;
-    requestAnimationFrame(moveTabThumb);
   }
   let heroCardHeight = 0;
   const heroFooterEl = heroCard ? heroCard.querySelector(".hero-footer") : null;
@@ -865,7 +857,6 @@
     if (resizeRaf) return;
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
-      moveTabThumb();
       syncStatusBarMeta();
       refreshHeroHeight();
       updateHeroParallax();
@@ -2097,7 +2088,7 @@
     modalImg.style.transform = "";
   }
 
-  const isDesktopPointer = () => Boolean(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px)").matches);
+  const isDesktopPointer = () => Boolean(mqDesktopPointer && mqDesktopPointer.matches);
 
   function syncFullscreenBtn() {
     const btn = $("deskFullscreenBtn");
@@ -2144,7 +2135,7 @@
 
   const SWIPE_GAP = 16;
   const SWIPE_EASE = "transform 0.42s cubic-bezier(0.32, 0.72, 0, 1)";
-  const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prefersReducedMotion = () => Boolean(mqReducedMotion && mqReducedMotion.matches);
   let slideBusy = false;
   let dragGhost = null;
   let dragGhostDir = 0;
@@ -3016,7 +3007,7 @@
       switchMode(nextMode, { fromPopstate: true });
     }
   });
-  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+  if (mqLightScheme) mqLightScheme.addEventListener("change", () => {
     let saved = "dark";
     try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
     if (saved === "system") applyTheme("system");

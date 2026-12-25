@@ -1,6 +1,8 @@
-const SHELL_CACHE = "mywalls-pwa-v69";
+const SHELL_CACHE = "mywalls-pwa-v70";
 const DATA_CACHE = "mywalls-data-v1";
 const FAV_CACHE = "mywalls-favs-v2";
+const _cachePromises = Object.create(null);
+const openCache = (name) => _cachePromises[name] || (_cachePromises[name] = caches.open(name));
 const SHARE_DB = "mywalls-share";
 const SHARE_STORE = "files";
 const THUMB_HOSTS = new Set([
@@ -12,9 +14,9 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=69",
-  "./app.js?v=69",
-  "./admin-upload.js?v=69",
+  "./app.css?v=70",
+  "./app.js?v=70",
+  "./admin-upload.js?v=70",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -44,7 +46,7 @@ function saveSharedFiles(files) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL_ASSETS))
+    openCache(SHELL_CACHE).then((c) => c.addAll(SHELL_ASSETS))
   );
 });
 
@@ -52,7 +54,12 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== DATA_CACHE && k !== FAV_CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then(() => {
+        for (const k of Object.keys(_cachePromises)) {
+          if (k !== SHELL_CACHE && k !== DATA_CACHE && k !== FAV_CACHE) delete _cachePromises[k];
+        }
+        return self.clients.claim();
+      })
   );
 });
 
@@ -65,23 +72,26 @@ self.addEventListener("message", (event) => {
     return;
   }
   if (msg.type === "CLEAR_FAVS") {
-    caches.delete(FAV_CACHE).catch(() => {});
+    delete _cachePromises[FAV_CACHE];
+    event.waitUntil(caches.delete(FAV_CACHE).catch(() => {}));
     return;
   }
   if (!msg.url) return;
   if (msg.type === "CACHE_FAV") {
-    caches.open(FAV_CACHE).then(async (cache) => {
-      const existing = await cache.match(msg.url);
-      if (existing) return;
-      const keys = await cache.keys();
-      if (keys.length >= 200) await cache.delete(keys[0]);
-      try {
-        const res = await fetch(msg.url, { mode: "cors" });
-        if (res && res.ok) await cache.put(msg.url, res);
-      } catch {}
-    });
+    event.waitUntil(
+      openCache(FAV_CACHE).then(async (cache) => {
+        const existing = await cache.match(msg.url);
+        if (existing) return;
+        const keys = await cache.keys();
+        if (keys.length >= 200) await cache.delete(keys[0]);
+        try {
+          const res = await fetch(msg.url, { mode: "cors" });
+          if (res && res.ok) await cache.put(msg.url, res);
+        } catch {}
+      })
+    );
   } else if (msg.type === "UNCACHE_FAV") {
-    caches.open(FAV_CACHE).then((cache) => cache.delete(msg.url)).catch(() => {});
+    event.waitUntil(openCache(FAV_CACHE).then((cache) => cache.delete(msg.url)).catch(() => {}));
   }
 });
 
@@ -108,14 +118,14 @@ self.addEventListener("fetch", (event) => {
 
   // Stale-while-revalidate for index-lite.json / index.json in persistent DATA_CACHE
   if (isThumbHost && (url.pathname.endsWith("/index-lite.json") || url.pathname.endsWith("/index.json"))) {
-    const netPromise = caches.open(DATA_CACHE).then((cache) =>
+    const netPromise = openCache(DATA_CACHE).then((cache) =>
       fetch(req)
         .then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; })
         .catch(() => null)
     );
     event.waitUntil(netPromise);
     event.respondWith(
-      caches.open(DATA_CACHE).then(async (cache) => {
+      openCache(DATA_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
         if (cached) return cached;
         return (await netPromise) || Response.error();
@@ -127,7 +137,7 @@ self.addEventListener("fetch", (event) => {
   // Cache-first for hearted preview thumbnails (Cloudflare Pages CDN + GitHub Raw fallback)
   if (isThumbHost && url.pathname.includes("/cache/")) {
     event.respondWith(
-      caches.open(FAV_CACHE).then(async (cache) => {
+      openCache(FAV_CACHE).then(async (cache) => {
         const hit = await cache.match(req);
         if (hit) return hit;
         return fetch(req);
@@ -146,7 +156,7 @@ self.addEventListener("fetch", (event) => {
       /\.(svg|png|webp|ico)$/.test(url.pathname);
     if (isImmutableShell && !isNav) {
       event.respondWith(
-        caches.open(SHELL_CACHE).then(async (cache) => {
+        openCache(SHELL_CACHE).then(async (cache) => {
           const hit = await cache.match(req);
           if (hit) return hit;
           const res = await fetch(req);
@@ -162,7 +172,7 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy)));
+            event.waitUntil(openCache(SHELL_CACHE).then((c) => c.put(cacheKey, copy)));
           }
           return res;
         })
