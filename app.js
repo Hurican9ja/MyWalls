@@ -1,7 +1,7 @@
 (() => {
   const SOURCES = {
-    mobile: { label: "Mobile", repo: "Hurican9ja/WallwidgyCustom", branch: "main" },
-    pc: { label: "PC", repo: "Hurican9ja/WallwidgyCustomPC", branch: "main" },
+    mobile: { label: "Mobile", repo: "Hurican9ja/WallwidgyCustom", branch: "main", cdn: "https://mywalls-thumbs-mobile.pages.dev" },
+    pc: { label: "PC", repo: "Hurican9ja/WallwidgyCustomPC", branch: "main", cdn: "https://mywalls-thumbs-pc.pages.dev" },
   };
   window.WALLWIDGY_SOURCES = SOURCES;
 
@@ -151,6 +151,9 @@
   let drawerOverflowTimer = null;
 
   const baseRaw = (src) => `https://raw.githubusercontent.com/${SOURCES[src].repo}/refs/heads/${SOURCES[src].branch}`;
+  const baseCdn = (src) => SOURCES[src].cdn || baseRaw(src);
+  const thumbUrl = (it) => `${baseCdn(it._src)}/cache/${encodeURIComponent(it.file_cache_name)}`;
+  const thumbFallbackUrl = (it) => `${baseRaw(it._src)}/cache/${encodeURIComponent(it.file_cache_name)}`;
   const itemKey = (it) => `${it._src}:${it.file_name}`;
 
   function showToast(msg) {
@@ -535,12 +538,19 @@
   }
 
   async function fetchIndexJson(src) {
-    const base = baseRaw(src);
+    const raw = baseRaw(src);
+    const cdn = baseCdn(src);
+    if (cdn !== raw) {
+      try {
+        const edge = await fetch(`${cdn}/index-lite.json`);
+        if (edge.ok) return await edge.json();
+      } catch {}
+    }
     try {
-      const lite = await fetch(`${base}/index-lite.json`);
+      const lite = await fetch(`${raw}/index-lite.json`);
       if (lite.ok) return await lite.json();
     } catch {}
-    const full = await fetch(`${base}/index.json`);
+    const full = await fetch(`${raw}/index.json`);
     if (!full.ok) throw new Error(`HTTP ${full.status}`);
     return await full.json();
   }
@@ -716,8 +726,8 @@
     const pick = heroItems[targetIdx];
     if (!pick) return;
 
-    const raw = baseRaw(pick._src);
-    const cacheUrl = `${raw}/cache/${encodeURIComponent(pick.file_cache_name)}`;
+    const cacheUrl = thumbUrl(pick);
+    const fallbackUrl = thumbFallbackUrl(pick);
     const doAnimate = dir !== 0 && heroItem && heroItem !== pick && !prefersReducedMotion();
 
     heroSlideIdx = targetIdx;
@@ -736,7 +746,8 @@
     const applyNewSrc = () => {
       heroImg.style.objectPosition = pick._src === "mobile" ? "center 22%" : "center 28%";
       heroImg.alt = (pick.data && pick.data.scene_description) || pick.file_name;
-      // Use lightweight cache/ thumbnail for hero (only load full main/ inside fullscreen viewer)
+      // Use lightweight Cloudflare CDN cache/ thumbnail for hero (only load full main/ inside fullscreen viewer)
+      heroImg.onerror = fallbackUrl !== cacheUrl ? () => { heroImg.onerror = null; heroImg.src = fallbackUrl; } : null;
       heroImg.src = cacheUrl;
       if (heroHiRes) { heroHiRes.onload = null; heroHiRes = null; }
       // Preload next hero slide silently so auto-advance & swipes feel instant
@@ -745,7 +756,7 @@
         if (nextPick) {
           const p = new Image();
           p.decoding = "async";
-          p.src = `${baseRaw(nextPick._src)}/cache/${encodeURIComponent(nextPick.file_cache_name)}`;
+          p.src = thumbUrl(nextPick);
         }
       }
     };
@@ -1256,7 +1267,7 @@
   function toggleFavorite(it, cardEl, btnEl) {
     const k = itemKey(it);
     const added = !favorites.has(k);
-    const cacheUrl = `${baseRaw(it._src)}/cache/${encodeURIComponent(it.file_cache_name)}`;
+    const cacheUrl = thumbUrl(it);
     if (added) {
       favorites.add(k);
       notifySW("CACHE_FAV", cacheUrl);
@@ -1482,7 +1493,8 @@
     for (let i = renderedCount; i < end; i++) {
       const it = filtered[i];
       const raw = baseRaw(it._src);
-      const cacheUrl = `${raw}/cache/${encodeURIComponent(it.file_cache_name)}`;
+      const cacheUrl = thumbUrl(it);
+      const rawCacheUrl = thumbFallbackUrl(it);
       const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
       const isFav = favorites.has(itemKey(it));
       const ratio = getCardRatio(it, false);
@@ -1537,8 +1549,19 @@
         });
         card.appendChild(retryBtn);
       };
+      let fellBackToRaw = false;
+      const onImgError = () => {
+        if (!fellBackToRaw && rawCacheUrl !== cacheUrl) {
+          fellBackToRaw = true;
+          img.addEventListener("load", markReady, { once: true });
+          img.addEventListener("error", showRetry, { once: true });
+          img.src = rawCacheUrl;
+          return;
+        }
+        showRetry();
+      };
       img.addEventListener("load", markReady, { once: true });
-      img.addEventListener("error", showRetry, { once: true });
+      img.addEventListener("error", onImgError, { once: true });
       img.src = cacheUrl;
       if (img.complete && img.naturalWidth > 0) markReady();
       openBtn.appendChild(img);
@@ -1795,7 +1818,7 @@
     for (const off of [-1, 1]) {
       const nb = filtered[(idx + off + filtered.length) % filtered.length];
       if (!nb) continue;
-      const u = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
+      const u = thumbUrl(nb);
       if (preloadedCacheUrls.has(u)) continue;
       if (preloadedCacheUrls.size > 80) preloadedCacheUrls.clear();
       preloadedCacheUrls.add(u);
@@ -1883,7 +1906,10 @@
         sb.type = "button"; sb.className = "similar-item"; sb.title = s._title;
         const simg = document.createElement("img");
         simg.loading = "lazy"; simg.decoding = "async"; simg.alt = s.file_name;
-        simg.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
+        const sCdn = thumbUrl(s);
+        const sRaw = thumbFallbackUrl(s);
+        if (sRaw !== sCdn) simg.addEventListener("error", () => { simg.src = sRaw; }, { once: true });
+        simg.src = sCdn;
         sb.appendChild(simg);
         sb.addEventListener("click", () => {
           let sIdx = filtered.findIndex((x) => itemKey(x) === itemKey(s));
@@ -1926,7 +1952,8 @@
     recordRecent(it);
 
     const raw = baseRaw(it._src);
-    const cacheUrl = `${raw}/cache/${encodeURIComponent(it.file_cache_name)}`;
+    const cacheUrl = thumbUrl(it);
+    const rawCacheUrl = thumbFallbackUrl(it);
     const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
     const d = it.data || {};
 
@@ -1955,6 +1982,7 @@
     $("modalFavBtn").setAttribute("aria-pressed", String(isFavNow));
     modalImg.alt = d.scene_description || it.file_name;
 
+    modalImg.onerror = rawCacheUrl !== cacheUrl ? () => { modalImg.onerror = null; modalImg.src = rawCacheUrl; } : null;
     modalImg.src = cacheUrl;
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     modalImg.fetchPriority = "high";
@@ -2684,7 +2712,10 @@
     g.alt = "";
     g.setAttribute("aria-hidden", "true");
     g.decoding = "sync";
-    g.src = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
+    const gCdn = thumbUrl(nb);
+    const gRaw = thumbFallbackUrl(nb);
+    if (gRaw !== gCdn) g.addEventListener("error", () => { g.src = gRaw; }, { once: true });
+    g.src = gCdn;
     mediaEl.insertBefore(g, modalImg.nextSibling);
     dragGhost = g;
     dragGhostDir = dir;
@@ -2932,7 +2963,7 @@
       else if (!inField && low === "i") scrollToDetails();
       else if (!inField && cur && low === "c") {
         const raw = baseRaw(cur._src);
-        copyViewerImage(cur, `${raw}/main/${encodeURIComponent(cur.file_main_name)}`, `${raw}/cache/${encodeURIComponent(cur.file_cache_name)}`);
+        copyViewerImage(cur, `${raw}/main/${encodeURIComponent(cur.file_main_name)}`, thumbUrl(cur));
       }
       else if (!inField && cur && low === "s") shareViewerItem(cur);
       else if (!inField && cur && low === "d") {

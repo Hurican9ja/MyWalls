@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v40";
+const SHELL_CACHE = "mywalls-pwa-v41";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHARE_DB = "mywalls-share";
 const SHARE_STORE = "files";
@@ -6,9 +6,9 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=40",
-  "./app.js?v=40",
-  "./admin-upload.js?v=40",
+  "./app.css?v=41",
+  "./app.js?v=41",
+  "./admin-upload.js?v=41",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -98,8 +98,10 @@ self.addEventListener("fetch", (event) => {
 
   if (req.method !== "GET") return;
 
+  const isThumbHost = url.hostname === "raw.githubusercontent.com" || url.hostname.endsWith(".pages.dev");
+
   // Stale-while-revalidate for index-lite.json / index.json: instant load + background refresh
-  if (url.hostname === "raw.githubusercontent.com" && (url.pathname.endsWith("/index-lite.json") || url.pathname.endsWith("/index.json"))) {
+  if (isThumbHost && (url.pathname.endsWith("/index-lite.json") || url.pathname.endsWith("/index.json"))) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
@@ -112,8 +114,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for hearted preview thumbnails
-  if (url.hostname === "raw.githubusercontent.com" && url.pathname.includes("/cache/")) {
+  // Cache-first for hearted preview thumbnails (Cloudflare Pages CDN + GitHub Raw fallback)
+  if (isThumbHost && url.pathname.includes("/cache/")) {
     event.respondWith(
       caches.open(FAV_CACHE).then(async (cache) => {
         const hit = await cache.match(req);
