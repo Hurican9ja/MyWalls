@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v26";
+const SHELL_CACHE = "mywalls-pwa-v27";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHELL_ASSETS = [
   "./",

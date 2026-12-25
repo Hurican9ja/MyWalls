@@ -54,13 +54,15 @@
   --dot-active: #ffffff;
   --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.30);
   --shadow-float: 0 18px 46px rgba(0, 0, 0, 0.44);
-  --blur-lg: blur(26px) saturate(155%);
-  --blur-md: blur(16px) saturate(145%);
+  --blur-lg: blur(18px) saturate(165%);
+  --blur-md: blur(12px) saturate(150%);
   --radius: 18px;
   --radius-md: 14px;
   --radius-pill: 999px;
   --page-pad: 20px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.32, 0, 0.67, 0);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
@@ -96,7 +98,16 @@ html, body {
 
 a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
-button { font-family: inherit; cursor: pointer; }
+button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+a { touch-action: manipulation; }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(
+      0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.3%,
+      1.051 22%, 1.049 25.1%, 1.016 32.8%, 0.998 40.5%, 1.001 57%, 1 100%
+    );
+  }
+}
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -113,7 +124,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   backdrop-filter: var(--blur-lg);
   -webkit-backdrop-filter: var(--blur-lg);
   border-bottom: 1px solid var(--border);
-  transition: background 0.25s var(--ease), border-color 0.25s var(--ease);
+  transform: translateZ(0);
+  transition: background 0.28s var(--ease), border-color 0.28s var(--ease);
 }
 
 .header-inner {
@@ -149,9 +161,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   align-items: center;
   padding: 3px;
   border-radius: var(--radius-pill);
-  background: rgba(14, 16, 22, 0.56);
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  background: rgba(12, 14, 19, 0.62);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   gap: 2px;
   flex-shrink: 0;
@@ -228,7 +240,7 @@ html[data-scheme="light"] .mode-pill-btn.active {
   position: relative; width: 38px; height: 38px; border-radius: 50%;
   border: 0; background: transparent; color: var(--text);
   display: grid; place-items: center; padding: 0; flex-shrink: 0;
-  transition: background 0.16s var(--ease), color 0.16s var(--ease), transform 0.14s var(--ease);
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.34s var(--spring);
 }
 .icon-action:hover { background: var(--surface-subtle); }
 .icon-action:active { transform: scale(0.91); }
@@ -345,7 +357,7 @@ select.filter-select option { background: var(--surface-solid); color: var(--tex
   font-weight: 550;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.12s var(--ease);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.32s var(--spring);
 }
 .chip:hover { color: var(--text); background: var(--chip-hover-bg); }
 .chip:active { transform: scale(0.95); }
@@ -460,7 +472,7 @@ select.filter-select option { background: var(--surface-solid); color: var(--tex
   padding: 0;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.42);
-  transition: width 0.28s var(--ease), background 0.24s ease;
+  transition: width 0.36s var(--spring), background 0.22s ease;
 }
 .hero-dot.active { width: 20px; background: #ffffff; }
 .hero-cat-pill {
@@ -513,11 +525,17 @@ main {
 }
 @keyframes heartPop {
   0% { transform: scale(1); }
-  35% { transform: scale(1.28); }
-  65% { transform: scale(0.92); }
+  30% { transform: scale(1.32); }
+  58% { transform: scale(0.90); }
+  82% { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
-.heart-pop { animation: heartPop 0.34s var(--ease); }
+.heart-pop { animation: heartPop 0.46s var(--ease); }
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.settings-view:not([hidden]) { animation: sheetIn 0.28s var(--ease) both; }
 
 .card {
   position: relative;
@@ -528,14 +546,14 @@ main {
   animation: shimmer 1.5s linear infinite, cardIn 0.34s var(--ease) both;
   overflow: hidden;
   content-visibility: auto;
-  contain-intrinsic-size: 220px 320px;
+  contain-intrinsic-size: auto 220px auto 320px;
   contain: layout style paint;
   transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease);
 }
 .card.img-ready { animation: cardIn 0.36s var(--ease) both; background: var(--card-bg); }
-.grid.mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: 185px 390px; }
-.grid.mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: 300px 188px; }
-.grid.mode-all .card, .grid.mode-favorites .card, .grid.mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: 225px 315px; }
+.grid.mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
+.grid.mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }
+.grid.mode-all .card, .grid.mode-favorites .card, .grid.mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: auto 225px auto 315px; }
 .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-float); }
 
 .card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; display: block; }
@@ -546,7 +564,7 @@ main {
 .card img.loaded { opacity: 1; }
 .card:hover img.loaded { transform: scale(1.03); }
 
-/* Bottom-right quick heart pill (always subtle on touch, full actions on desktop hover) */
+/* Bottom-right quick heart pill (no per-card GPU blur = locked 120fps scrolling) */
 .card-fav-btn {
   position: absolute;
   right: 9px;
@@ -555,15 +573,13 @@ main {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(12, 14, 19, 0.56);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 12, 17, 0.68);
+  color: rgba(255, 255, 255, 0.94);
   display: grid;
   place-items: center;
   padding: 0;
-  transition: transform 0.15s var(--ease), background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.38s var(--spring), background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 .card-fav-btn:hover { background: rgba(18, 21, 29, 0.80); transform: scale(1.06); }
 .card-fav-btn:active { transform: scale(0.88); }
@@ -577,8 +593,7 @@ main {
 .card-dl-btn {
   position: absolute; top: 9px; right: 9px; z-index: 3;
   width: 32px; height: 32px; border-radius: 50%; border: 0;
-  background: rgba(14, 16, 22, 0.58);
-  backdrop-filter: var(--blur-md); -webkit-backdrop-filter: var(--blur-md);
+  background: rgba(10, 12, 17, 0.72);
   color: #fff; display: grid; place-items: center; padding: 0;
   opacity: 0; transition: opacity 0.18s var(--ease), transform 0.15s var(--ease);
 }
@@ -589,8 +604,7 @@ main {
   position: absolute; top: 9px; left: 9px;
   font-size: 9.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
   color: rgba(255, 255, 255, 0.94);
-  background: rgba(14, 16, 22, 0.56);
-  backdrop-filter: var(--blur-md); -webkit-backdrop-filter: var(--blur-md);
+  background: rgba(10, 12, 17, 0.68);
   padding: 3px 8px; border-radius: var(--radius-pill); pointer-events: none;
 }
 
@@ -646,10 +660,11 @@ main {
   padding: 5px;
   border-radius: 30px;
   background: var(--nav-bg);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-float);
+  transform: translateZ(0);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -671,7 +686,7 @@ main {
   gap: 7px;
   font-size: 13px;
   font-weight: 600;
-  transition: flex 0.28s var(--ease), background 0.22s var(--ease), color 0.2s ease, transform 0.12s var(--ease);
+  transition: flex 0.36s var(--spring), background 0.22s var(--ease), color 0.2s ease, transform 0.32s var(--spring);
 }
 .bnav-btn span:not(.bnav-dot) { display: none; white-space: nowrap; }
 .bnav-btn:active { transform: scale(0.94); }
@@ -707,9 +722,10 @@ main {
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--nav-bg);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
   box-shadow: var(--shadow-float);
+  transform: translateZ(0);
   color: var(--text);
   display: grid;
   place-items: center;
@@ -727,10 +743,13 @@ main {
   position: fixed; inset: 0; z-index: 120;
   background: #000000; color: var(--text);
   opacity: 0; visibility: hidden; pointer-events: none;
-  transform: scale(0.97);
-  transition: opacity 0.24s var(--ease), transform 0.28s var(--ease), visibility 0.24s ease;
+  transform: scale(0.94);
+  transition: opacity 0.2s var(--ease-out), transform 0.22s var(--ease-out), visibility 0.2s ease;
 }
-.viewer.open { opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1); }
+.viewer.open {
+  opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1);
+  transition: opacity 0.26s var(--ease), transform 0.42s var(--ease), visibility 0.26s ease;
+}
 .viewer:fullscreen, .viewer:-webkit-full-screen { width: 100vw; height: 100vh; background: #000000; }
 
 .viewer-scroll {
@@ -751,7 +770,7 @@ main {
   user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
   -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   cursor: pointer; will-change: transform; transform: translate3d(0, 0, 0);
-  transition: transform 0.38s var(--ease);
+  transition: transform 0.42s var(--ease);
 }
 .viewer-stage img.dragging { transition: none; }
 .viewer-stage img.swipe-ghost { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #000000; }
@@ -760,7 +779,7 @@ main {
 
 .viewer-chrome {
   position: fixed; left: 0; right: 0; z-index: 6;
-  transition: opacity 0.22s var(--ease), transform 0.28s var(--ease);
+  transition: opacity 0.24s var(--ease), transform 0.36s var(--ease);
 }
 .viewer.chrome-hidden .viewer-chrome,
 .viewer.in-details .viewer-card-wrap { opacity: 0; pointer-events: none; }
@@ -806,9 +825,10 @@ main {
   width: 100%; max-width: 520px;
   padding: 8px 16px 16px;
   border-radius: 26px;
-  background: rgba(16, 18, 24, 0.78);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  background: rgba(16, 18, 24, 0.80);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
+  transform: translateZ(0);
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
   display: flex; flex-direction: column; gap: 13px;
@@ -880,8 +900,8 @@ main {
   max-width: 640px;
   margin: 0 auto;
   background: var(--modal-bg);
-  backdrop-filter: blur(30px) saturate(160%);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  backdrop-filter: var(--blur-lg);
+  -webkit-backdrop-filter: var(--blur-lg);
   border: 1px solid var(--border);
   border-radius: 28px;
   padding: 10px 20px 20px;
@@ -973,8 +993,8 @@ main {
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 140;
   background: var(--modal-backdrop);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   display: flex; align-items: center; justify-content: center;
   padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -1007,12 +1027,16 @@ main {
   max-height: 90dvh;
   overflow-y: auto;
   overflow-x: hidden;
-  transform: translateY(16px) scale(0.965);
+  transform: translateY(22px) scale(0.955);
   opacity: 0;
-  transition: transform 0.3s var(--ease), opacity 0.24s var(--ease);
+  transition: transform 0.22s var(--ease-out), opacity 0.18s var(--ease-out);
 }
 .modal-backdrop.open .upload-modal,
-.modal-backdrop.open .settings-modal { transform: translateY(0) scale(1); opacity: 1; }
+.modal-backdrop.open .settings-modal {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  transition: transform 0.44s var(--spring), opacity 0.24s var(--ease);
+}
 
 .upload-modal { max-width: 560px; }
 .settings-modal { max-width: 490px; }
@@ -1299,11 +1323,11 @@ html[data-scheme="light"] .theme-dots i { border-color: rgba(15, 23, 42, 0.22); 
   body.no-hero .cat-strip-wrap { padding-top: 4px; }
   .chip {
     padding: 7px 14px; font-size: 12.5px;
-    background: rgba(14, 16, 22, 0.52);
+    background: rgba(12, 14, 19, 0.60);
     border-color: rgba(255, 255, 255, 0.16);
-    color: rgba(255, 255, 255, 0.90);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    color: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
   html[data-scheme="light"] .chip,
   body.header-solid .chip {

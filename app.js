@@ -347,6 +347,8 @@
         _aspect: aspectBucket(item.width, item.height),
         _mood: String(d.mood || "").toLowerCase(),
         _style: String(d.art_style || "").toLowerCase(),
+        _ts: item.timestamp ? (Date.parse(item.timestamp) || 0) : 0,
+        _title: String(item.file_name || "").replace(/-/g, " "),
         _colors: new Set((d.primary_colors || []).map((c) => String(c).toLowerCase())),
         _tags: new Set((d.tags || []).map((t) => String(t).toLowerCase())),
       };
@@ -506,9 +508,24 @@
       heroImg.src = cacheUrl;
       if (heroHiRes) { heroHiRes.onload = null; heroHiRes = null; }
       const hi = new Image();
+      hi.decoding = "async";
       heroHiRes = hi;
-      hi.onload = () => { if (heroItem === pick && heroHiRes === hi) heroImg.src = mainUrl; };
+      hi.onload = () => {
+        if (heroItem !== pick || heroHiRes !== hi) return;
+        const swap = () => { if (heroItem === pick && heroHiRes === hi) heroImg.src = mainUrl; };
+        if (typeof hi.decode === "function") hi.decode().then(swap, swap);
+        else swap();
+      };
       hi.src = mainUrl;
+      // Preload next hero slide silently so auto-advance & swipes feel instant
+      if (heroItems.length > 1) {
+        const nextPick = heroItems[(targetIdx + 1) % heroItems.length];
+        if (nextPick) {
+          const p = new Image();
+          p.decoding = "async";
+          p.src = `${baseRaw(nextPick._src)}/cache/${encodeURIComponent(nextPick.file_cache_name)}`;
+        }
+      }
     };
 
     if (!doAnimate) {
@@ -534,7 +551,7 @@
 
     void ghost.offsetWidth;
     requestAnimationFrame(() => {
-      const ease = "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)";
+      const ease = "transform 0.52s cubic-bezier(0.32, 0.72, 0, 1)";
       ghost.style.transition = ease;
       ghost.style.transform = `translate3d(${-dir * w}px, 0, 0)`;
       heroImg.style.transition = ease;
@@ -737,14 +754,14 @@
     });
 
     if (currentMode !== "recent") {
-      if (sort === "newest") filtered.sort((a, b) => (b.timestamp || "").localeCompare(a.timestamp || ""));
-      else if (sort === "name") filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
+      if (sort === "newest") filtered.sort((a, b) => b._ts - a._ts);
+      else if (sort === "name") filtered.sort((a, b) => (a._title < b._title ? -1 : a._title > b._title ? 1 : 0));
       else if (sort === "random") {
         if (!shuffleSeed) shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
         filtered.sort((a, b) => seededHash(itemKey(a), shuffleSeed) - seededHash(itemKey(b), shuffleSeed));
       }
     } else if (sort === "name") {
-      filtered.sort((a, b) => a.file_name.localeCompare(b.file_name));
+      filtered.sort((a, b) => (a._title < b._title ? -1 : a._title > b._title ? 1 : 0));
     }
 
     const hasActiveFilter = query.length > 0 || activeCategory !== "ALL" || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL";
@@ -813,6 +830,7 @@
       }
     }
 
+    if (added && navigator.vibrate) try { navigator.vibrate(8); } catch {}
     showToast(added ? "Saved to Favorites (cached offline)" : "Removed from Favorites");
     if (currentMode === "favorites" && !added) {
       activeItems = activeItems.filter((x) => itemKey(x) !== k);
@@ -884,7 +902,7 @@
 
       const ov = document.createElement("div");
       ov.className = "card-overlay";
-      ov.innerHTML = `<span class="card-title">${it.file_name.replace(/-/g, " ")}</span>`;
+      ov.innerHTML = `<span class="card-title">${it._title}</span>`;
       card.appendChild(ov);
 
       frag.appendChild(card);
@@ -993,7 +1011,7 @@
   }
 
   const SWIPE_GAP = 16;
-  const SWIPE_EASE = "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
+  const SWIPE_EASE = "transform 0.42s cubic-bezier(0.32, 0.72, 0, 1)";
   const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let slideBusy = false;
   let dragGhost = null;
@@ -1077,7 +1095,7 @@
       modalImg.style.transition = "";
       modalImg.style.transform = "";
       slideBusy = false;
-    }, 400);
+    }, 440);
   }
 
   function preloadAdjacent(idx) {
@@ -1104,7 +1122,7 @@
     const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
     const d = it.data || {};
 
-    const titleText = it.file_name.replace(/-/g, " ");
+    const titleText = it._title;
     const cleanCat = String(it.category || "Wall").replace(/^#/, "");
     const srcLabel = it._src === "pc" ? "PC" : "Mobile";
     const subParts = [];
@@ -1131,11 +1149,13 @@
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     modalImg.fetchPriority = "high";
     const hi = new Image();
+    hi.decoding = "async";
     activeHiRes = hi;
     hi.onload = () => {
-      if (activeModalIdx === idx && activeHiRes === hi) {
-        modalImg.src = mainUrl;
-      }
+      if (activeModalIdx !== idx || activeHiRes !== hi) return;
+      const swap = () => { if (activeModalIdx === idx && activeHiRes === hi) modalImg.src = mainUrl; };
+      if (typeof hi.decode === "function") hi.decode().then(swap, swap);
+      else swap();
     };
     hi.src = mainUrl;
     preloadAdjacent(idx);
@@ -1204,7 +1224,7 @@
       simGrid.innerHTML = "";
       for (const s of sims) {
         const sb = document.createElement("button");
-        sb.type = "button"; sb.className = "similar-item"; sb.title = s.file_name.replace(/-/g, " ");
+        sb.type = "button"; sb.className = "similar-item"; sb.title = s._title;
         const simg = document.createElement("img");
         simg.loading = "lazy"; simg.alt = s.file_name;
         simg.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
@@ -1815,11 +1835,11 @@
         g.classList.remove("dragging");
         g.style.transition = SWIPE_EASE;
         g.style.transform = `translate3d(${gDir * travel}px, 0, 0)`;
-        setTimeout(() => { g.remove(); }, 390);
+        setTimeout(() => { g.remove(); }, 440);
         dragGhost = null;
         dragGhostDir = 0;
       }
-      setTimeout(() => { if (!touchDraggingX && !slideBusy) modalImg.style.transition = ""; }, 390);
+      setTimeout(() => { if (!touchDraggingX && !slideBusy) modalImg.style.transition = ""; }, 440);
       touchDraggingX = false;
     }
   }, { passive: true });
