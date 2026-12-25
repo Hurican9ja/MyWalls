@@ -137,6 +137,73 @@
   }
 
   const THEME_VARS_KEY = "mywalls_m3e_theme_vars_v1";
+  const DYN_VIEWER_KEY = "mywalls_m3e_dynamic_viewer_v1";
+  let dynamicViewerEnabled = true;
+  try {
+    const dv = localStorage.getItem(DYN_VIEWER_KEY);
+    if (dv === "0" || dv === "false") dynamicViewerEnabled = false;
+  } catch {}
+  const NEUTRAL_SEED_NAMES = new Set(["black", "charcoal", "white", "gray", "grey", "silver", "cream", "dark", "stone", "slate", "tan", "beige"]);
+  const VIEWER_DYN_PROPS = [
+    "--v-surf-low", "--v-surf-card", "--v-surf", "--v-surf-high", "--v-surf-highest",
+    "--v-prim-cont", "--v-on-prim-cont", "--v-tert-cont", "--v-on-tert-cont",
+    "--v-accent", "--v-on-accent", "--v-accent-fg",
+    "--v-text", "--v-muted", "--v-dim", "--v-outline",
+  ];
+  function pickWallpaperSeed(it) {
+    const d = (it && it.data) || {};
+    const cols = [...(d.primary_colors || []), ...(d.secondary_colors || [])]
+      .map((c) => String(c || "").toLowerCase().trim())
+      .filter(Boolean);
+    const vivid = cols.find((c) => !NEUTRAL_SEED_NAMES.has(c) && COLOR_HEX[c]);
+    if (vivid) return COLOR_HEX[vivid];
+    const any = cols.find((c) => COLOR_HEX[c]);
+    if (any) return mixHex(COLOR_HEX[any], "#64748b", 0.45);
+    return "#74a8ff";
+  }
+  function clearViewerDynamicTheme() {
+    modalBackdrop.classList.remove("has-dyn-color");
+    for (const p of VIEWER_DYN_PROPS) modalBackdrop.style.removeProperty(p);
+  }
+  function applyViewerDynamicTheme(it) {
+    if (!dynamicViewerEnabled || !it) {
+      clearViewerDynamicTheme();
+      return;
+    }
+    const seed = pickWallpaperSeed(it);
+    const surfLow = mixHex("#101218", seed, 0.14);
+    const surf = mixHex("#171a23", seed, 0.19);
+    const surfCard = rgba(mixHex("#13161f", seed, 0.18), 0.94);
+    const surfHigh = mixHex("#222634", seed, 0.22);
+    const surfHighest = mixHex("#2b3040", seed, 0.25);
+    const primCont = mixHex("#181c28", seed, 0.34);
+    const onPrimCont = ensureAA(mixHex(seed, "#ffffff", 0.78), [primCont], "#ffffff");
+    const accent = ensureAA(mixHex(seed, "#ffffff", 0.40), [surfLow, surf, "#000000"], "#ffffff");
+    const onAccent = contrastRatio("#0b0d12", accent) >= contrastRatio("#ffffff", accent) ? "#0b0d12" : "#ffffff";
+    const accentFg = ensureAA(mixHex(seed, "#ffffff", 0.54), [surfLow, surf], "#ffffff");
+    const muted = ensureAA(mixHex("#a9b0c0", seed, 0.14), [surfLow, surf], "#f3f4f8");
+    const dim = ensureAA(mixHex("#a2a9b9", seed, 0.14), [surfLow, surf], "#f3f4f8");
+    const vars = {
+      "--v-surf-low": surfLow,
+      "--v-surf-card": surfCard,
+      "--v-surf": surf,
+      "--v-surf-high": surfHigh,
+      "--v-surf-highest": surfHighest,
+      "--v-prim-cont": primCont,
+      "--v-on-prim-cont": onPrimCont,
+      "--v-tert-cont": "#4a2335",
+      "--v-on-tert-cont": "#ffd8e4",
+      "--v-accent": accent,
+      "--v-on-accent": onAccent,
+      "--v-accent-fg": accentFg,
+      "--v-text": "#f3f4f8",
+      "--v-muted": muted,
+      "--v-dim": dim,
+      "--v-outline": rgba(mixHex("#ffffff", seed, 0.28), 0.12),
+    };
+    for (const [k, v] of Object.entries(vars)) modalBackdrop.style.setProperty(k, v);
+    modalBackdrop.classList.add("has-dyn-color");
+  }
   // [id, label, category, scheme, themeColor, bg, surface, border, text, muted, accent, onAccent]
   // Includes all 30 WCAG AA PWA themes (Kanagawa & Nordic muted bumped slightly to pass 4.5:1 on surface) + core & popular extras.
   const THEME_DEFS = [
@@ -1357,6 +1424,7 @@
     if (cardSub) cardSub.textContent = subParts.length ? subParts.join(" · ") : `${srcLabel} · ${cleanCat}`;
     const catChip = $("modalCatChip");
     if (catChip) catChip.textContent = cleanCat;
+    applyViewerDynamicTheme(it);
 
     $("openRawBtn").href = mainUrl;
     const topFav = $("modalTopFavBtn");
@@ -1576,6 +1644,18 @@
   if (openThemesBtn) openThemesBtn.addEventListener("click", () => showSettingsView("themes"));
   if (backToSettingsBtn) backToSettingsBtn.addEventListener("click", () => showSettingsView("main"));
   if (closeSettingsThemes) closeSettingsThemes.addEventListener("click", closeSettings);
+  const dynViewerToggle = $("dynViewerToggle");
+  if (dynViewerToggle) {
+    dynViewerToggle.setAttribute("aria-checked", String(dynamicViewerEnabled));
+    dynViewerToggle.addEventListener("click", () => {
+      dynamicViewerEnabled = !dynamicViewerEnabled;
+      dynViewerToggle.setAttribute("aria-checked", String(dynamicViewerEnabled));
+      try { localStorage.setItem(DYN_VIEWER_KEY, dynamicViewerEnabled ? "1" : "0"); } catch {}
+      if (activeModalIdx >= 0 && filtered[activeModalIdx]) applyViewerDynamicTheme(filtered[activeModalIdx]);
+      else clearViewerDynamicTheme();
+      showToast(dynamicViewerEnabled ? "Dynamic viewer colors enabled" : "Viewer uses app theme");
+    });
+  }
   document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
     btn.addEventListener("click", () => applyTheme(btn.dataset.quickTheme));
   });

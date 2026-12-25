@@ -1019,6 +1019,81 @@ main {
 .upload-modal > *,
 .settings-view > *,
 .settings-group > * { flex-shrink: 0; }
+/* Material You Dynamic Viewer Color Overrides (scoped strictly to #modalBackdrop) */
+.viewer.has-dyn-color .viewer-circle-btn { background: var(--v-surf-high); color: var(--v-text); }
+.viewer.has-dyn-color .viewer-circle-btn:hover { background: var(--v-surf-highest); }
+.viewer.has-dyn-color .viewer-circle-btn.fav-active { background: var(--v-tert-cont); color: var(--v-on-tert-cont); }
+.viewer.has-dyn-color .viewer-badge-pill { background: var(--v-prim-cont); color: var(--v-on-prim-cont); }
+.viewer.has-dyn-color .viewer-card { background: var(--v-surf-card); }
+.viewer.has-dyn-color .viewer-card-title { color: var(--v-text); }
+.viewer.has-dyn-color .viewer-card-sub { color: var(--v-muted); }
+.viewer.has-dyn-color .viewer-details-pill { background: var(--v-prim-cont); color: var(--v-on-prim-cont); }
+.viewer.has-dyn-color .viewer-card .viewer-circle-sm { background: var(--v-surf-high); color: var(--v-text); }
+.viewer.has-dyn-color .viewer-card .viewer-download-cta { background: var(--v-accent); color: var(--v-on-accent); }
+.viewer.has-dyn-color .viewer-sheet { background: var(--v-surf-low); color: var(--v-text); }
+.viewer.has-dyn-color .viewer-sheet .viewer-title { color: var(--v-text); }
+.viewer.has-dyn-color .viewer-sheet .modal-desc { color: var(--v-muted); }
+.viewer.has-dyn-color .viewer-sheet .viewer-cat-chip { background: var(--v-prim-cont); color: var(--v-on-prim-cont); }
+.viewer.has-dyn-color .viewer-sheet .sheet-divider { background: var(--v-outline); }
+.viewer.has-dyn-color .viewer-sheet .detail-tile { background: var(--v-surf); }
+.viewer.has-dyn-color .viewer-sheet .detail-label,
+.viewer.has-dyn-color .viewer-sheet .palette-hint,
+.viewer.has-dyn-color .viewer-sheet .kbd-hint { color: var(--v-dim); }
+.viewer.has-dyn-color .viewer-sheet .detail-val { color: var(--v-text); }
+.viewer.has-dyn-color .viewer-sheet .palette-swatch { background: var(--v-surf); }
+.viewer.has-dyn-color .viewer-sheet .palette-hex { color: var(--v-muted); }
+.viewer.has-dyn-color .viewer-sheet .tag-btn { background: var(--v-surf-high); color: var(--v-text); }
+.viewer.has-dyn-color .viewer-sheet .tag-btn:hover { background: var(--v-prim-cont); color: var(--v-on-prim-cont); }
+.viewer.has-dyn-color .viewer-sheet .section-label { color: var(--v-accent-fg); }
+.viewer.has-dyn-color .viewer-sheet .viewer-circle-sm { background: var(--v-surf-high); color: var(--v-text); }
+.viewer.has-dyn-color .viewer-sheet .viewer-circle-sm.fav-active { background: var(--v-tert-cont); color: var(--v-on-tert-cont); }
+.viewer.has-dyn-color .viewer-sheet .viewer-download-cta { background: var(--v-accent); color: var(--v-on-accent); }
+.viewer.has-dyn-color .viewer-sheet .viewer-handle-btn span { background: var(--v-muted); }
+.viewer.has-dyn-color .viewer-circle-btn,
+.viewer.has-dyn-color .viewer-badge-pill,
+.viewer.has-dyn-color .viewer-card,
+.viewer.has-dyn-color .viewer-details-pill,
+.viewer.has-dyn-color .viewer-circle-sm,
+.viewer.has-dyn-color .viewer-download-cta,
+.viewer.has-dyn-color .viewer-sheet,
+.viewer.has-dyn-color .detail-tile,
+.viewer.has-dyn-color .viewer-cat-chip,
+.viewer.has-dyn-color .tag-btn,
+.viewer.has-dyn-color .section-label {
+  transition-property: background-color, color, transform, border-radius, opacity;
+  transition-duration: 0.28s, 0.24s, 0.28s, 0.28s, 0.2s;
+  transition-timing-function: var(--m3e-effects-default), var(--m3e-effects-fast), var(--m3e-spatial-fast), var(--m3e-spatial-fast), var(--m3e-effects-fast);
+}
+
+/* M3E Expressive Toggle Switch + Middle Grouped Row Radii */
+.theme-quick-mid { border-radius: 6px; }
+.settings-row-end { border-radius: 6px 6px 20px 20px !important; }
+.m3e-switch {
+  position: relative; width: 52px; height: 32px; padding: 0; border-radius: var(--shape-full);
+  border: 2px solid var(--border-hover);
+  background: var(--md-surface-high);
+  flex-shrink: 0; cursor: pointer;
+  transition: background 0.2s var(--m3e-effects-fast), border-color 0.2s var(--m3e-effects-fast);
+}
+.m3e-switch-thumb {
+  position: absolute; top: 50%; left: 5px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text-muted);
+  transform: translate3d(0, -50%, 0);
+  transition: transform 0.34s var(--m3e-spatial-fast), width 0.22s var(--m3e-spatial-fast), height 0.22s var(--m3e-spatial-fast), background 0.18s var(--m3e-effects-fast);
+}
+.m3e-switch:active .m3e-switch-thumb { width: 22px; height: 22px; }
+.m3e-switch[aria-checked="true"] {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+}
+.m3e-switch[aria-checked="true"] .m3e-switch-thumb {
+  width: 24px; height: 24px;
+  background: var(--btn-primary-ink);
+  transform: translate3d(20px, -50%, 0);
+}
+.m3e-switch[aria-checked="true"]:active .m3e-switch-thumb { width: 26px; height: 26px; transform: translate3d(18px, -50%, 0); }
+
 .viewer-sheet .viewer-handle-btn span { background: var(--text-muted); opacity: 0.45; }
 .viewer-sheet .viewer-circle-sm { background: var(--md-surface-high); color: var(--text); }
 .viewer-sheet .viewer-circle-sm.fav-active { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
