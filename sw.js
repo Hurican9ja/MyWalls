@@ -1,14 +1,20 @@
-const SHELL_CACHE = "mywalls-pwa-v41";
+const SHELL_CACHE = "mywalls-pwa-v42";
+const DATA_CACHE = "mywalls-data-v1";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHARE_DB = "mywalls-share";
 const SHARE_STORE = "files";
+const THUMB_HOSTS = new Set([
+  "raw.githubusercontent.com",
+  "mywalls-thumbs-mobile.pages.dev",
+  "mywalls-thumbs-pc.pages.dev"
+]);
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=41",
-  "./app.js?v=41",
-  "./admin-upload.js?v=41",
+  "./app.css?v=42",
+  "./app.js?v=42",
+  "./admin-upload.js?v=42",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -45,7 +51,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== FAV_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== DATA_CACHE && k !== FAV_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -98,17 +104,21 @@ self.addEventListener("fetch", (event) => {
 
   if (req.method !== "GET") return;
 
-  const isThumbHost = url.hostname === "raw.githubusercontent.com" || url.hostname.endsWith(".pages.dev");
+  const isThumbHost = THUMB_HOSTS.has(url.hostname);
 
-  // Stale-while-revalidate for index-lite.json / index.json: instant load + background refresh
+  // Stale-while-revalidate for index-lite.json / index.json in persistent DATA_CACHE
   if (isThumbHost && (url.pathname.endsWith("/index-lite.json") || url.pathname.endsWith("/index.json"))) {
+    const netPromise = caches.open(DATA_CACHE).then((cache) =>
+      fetch(req)
+        .then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; })
+        .catch(() => null)
+    );
+    event.waitUntil(netPromise);
     event.respondWith(
-      caches.open(SHELL_CACHE).then(async (cache) => {
+      caches.open(DATA_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
-        const net = fetch(req)
-          .then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; })
-          .catch(() => cached);
-        return cached || net;
+        if (cached) return cached;
+        return (await netPromise) || Response.error();
       })
     );
     return;

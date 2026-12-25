@@ -1522,7 +1522,9 @@
       img.decoding = "async";
       img.fetchPriority = i < 12 ? "high" : "low";
       img.alt = (it.data && it.data.scene_description) || it.file_name;
+      let fellBackToRaw = false;
       const markReady = () => {
+        img.removeEventListener("error", onImgError);
         img.classList.add("loaded");
         card.classList.add("img-ready");
         card.style.backgroundColor = "";
@@ -1543,18 +1545,19 @@
           card.classList.remove("img-ready");
           img.classList.remove("loaded");
           if (domHex) card.style.backgroundColor = domHex;
+          fellBackToRaw = false;
+          img.removeEventListener("load", markReady);
+          img.removeEventListener("error", onImgError);
           img.addEventListener("load", markReady, { once: true });
-          img.addEventListener("error", showRetry, { once: true });
+          img.addEventListener("error", onImgError, { once: true });
           img.src = `${cacheUrl}${cacheUrl.includes("?") ? "&" : "?"}r=${Date.now()}`;
         });
         card.appendChild(retryBtn);
       };
-      let fellBackToRaw = false;
       const onImgError = () => {
         if (!fellBackToRaw && rawCacheUrl !== cacheUrl) {
           fellBackToRaw = true;
-          img.addEventListener("load", markReady, { once: true });
-          img.addEventListener("error", showRetry, { once: true });
+          img.addEventListener("error", onImgError, { once: true });
           img.src = rawCacheUrl;
           return;
         }
@@ -1887,7 +1890,17 @@
       for (const t of tags) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "tag-btn"; b.textContent = t;
-        b.addEventListener("click", () => { moreLikeItem = null; moreLikeList = null; closeModal(); searchInput.value = t; recordRecentSearch(t); activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        b.addEventListener("click", () => {
+          closeModalThen(() => {
+            moreLikeItem = null; moreLikeList = null;
+            searchInput.value = t;
+            recordRecentSearch(t);
+            activeCategory = "ALL";
+            renderCategoryChips();
+            applyFilters();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
         tFrag.appendChild(b);
       }
       tagsEl.innerHTML = "";
@@ -1916,9 +1929,10 @@
           if (sIdx >= 0) openModal(sIdx);
           else {
             pendingDeepLink = { c: s._src, w: s.file_name };
-            closeModal();
-            searchInput.value = "";
-            loadMode(s._src);
+            closeModalThen(() => {
+              searchInput.value = "";
+              loadMode(s._src);
+            });
           }
         });
         sFrag.appendChild(sb);
@@ -2029,11 +2043,12 @@
       moreLikeBtn.onclick = () => {
         const list = rankSimilarAll(it);
         if (!list.length) { showToast("No similar wallpapers found"); return; }
-        moreLikeItem = it;
-        moreLikeList = list;
-        closeModal();
-        applyFilters();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        closeModalThen(() => {
+          moreLikeItem = it;
+          moreLikeList = list;
+          applyFilters();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
       };
     }
 
@@ -2083,8 +2098,10 @@
     }
   }
 
-  function closeModal() {
+  let afterViewerClose = null;
+  function closeModalThen(fn) {
     if (viewerHistoryPushed) {
+      afterViewerClose = fn;
       viewerHistoryPushed = false;
       history.back();
       return;
@@ -2095,6 +2112,11 @@
     if (currentMode === "all") url.searchParams.delete("c");
     else url.searchParams.set("c", currentMode);
     history.replaceState(null, "", url);
+    if (fn) fn();
+  }
+
+  function closeModal() {
+    closeModalThen(null);
   }
 
   async function applyWallpaper(it, url) {
@@ -2320,6 +2342,11 @@
     if (modalBackdrop.classList.contains("open")) {
       viewerHistoryPushed = false;
       closeModalUI();
+      if (afterViewerClose) {
+        const fn = afterViewerClose;
+        afterViewerClose = null;
+        fn();
+      }
     }
   });
   window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
@@ -3031,6 +3058,13 @@
           nw.addEventListener("statechange", () => {
             if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdateBanner(nw);
           });
+        });
+        let lastSwCheck = Date.now();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && Date.now() - lastSwCheck > 1800000) {
+            lastSwCheck = Date.now();
+            reg.update().catch(() => {});
+          }
         });
       }).catch(() => {});
     });
