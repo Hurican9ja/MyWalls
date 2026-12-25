@@ -1624,7 +1624,9 @@
         band.appendChild(col);
       }
       for (const entry of entries) {
-        entry.el.classList.remove("card-wide");
+        entry.el.classList.remove("card-wide", "m-row-item");
+        entry.el.style.flex = "";
+        entry.el.style.aspectRatio = entry.ratio.toFixed(4);
         let best = 0;
         for (let c = 1; c < localH.length; c++) if (localH[c] < localH[best]) best = c;
         localCols[best].appendChild(entry.el);
@@ -1635,47 +1637,63 @@
       return;
     }
 
+    // Zero-gap justified mobile rows + full-width PC showcase cards (exact same height per row, zero blank holes!)
     const pairBuf = [];
     const wideBuf = [];
-    const flushBand = () => {
+    let rowsSinceWide = 0;
+    const flushRow = () => {
       if (!pairBuf.length) return;
-      const band = document.createElement("div");
-      band.className = "masonry-band";
-      const localCols = [];
-      const localH = new Array(cols).fill(0);
-      for (let c = 0; c < cols; c++) {
-        const col = document.createElement("div");
-        col.className = "masonry-col";
-        localCols.push(col);
-        band.appendChild(col);
+      const chunk = pairBuf.splice(0, cols);
+      if (chunk.length === 1 && !pairBuf.length && wideBuf.length) {
+        // Avoid a lone giant portrait card right above a wide card: put wide card first if it exists
+        pairBuf.unshift(chunk[0]);
+        return;
       }
-      while (pairBuf.length) {
-        const entry = pairBuf.shift();
+      const row = document.createElement("div");
+      row.className = "m-row";
+      for (const entry of chunk) {
         entry.el.classList.remove("card-wide");
-        let best = 0;
-        for (let c = 1; c < localH.length; c++) if (localH[c] < localH[best]) best = c;
-        localCols[best].appendChild(entry.el);
-        localH[best] += 1 / entry.ratio + 0.04;
+        entry.el.classList.add("m-row-item");
+        const r = Math.max(0.46, Math.min(1.6, entry.ratio));
+        entry.el.style.flex = `${r.toFixed(4)} 1 0%`;
+        entry.el.style.aspectRatio = r.toFixed(4);
+        row.appendChild(entry.el);
       }
-      frag.appendChild(band);
+      frag.appendChild(row);
+      rowsSinceWide++;
     };
     const flushOneWide = () => {
       if (!wideBuf.length) return;
       const w = wideBuf.shift();
+      w.el.classList.remove("m-row-item");
       w.el.classList.add("card-wide");
+      w.el.style.flex = "";
+      w.el.style.aspectRatio = Math.max(1.25, Math.min(2.2, w.ratio)).toFixed(4);
       frag.appendChild(w.el);
+      rowsSinceWide = 0;
     };
 
     for (const entry of entries) {
       if (entry.wide) wideBuf.push(entry);
       else pairBuf.push(entry);
-      if (pairBuf.length >= cols * 2 && wideBuf.length) {
-        flushBand();
-        flushOneWide();
-      }
+      if (pairBuf.length >= cols) flushRow();
+      if (wideBuf.length && rowsSinceWide >= 2) flushOneWide();
     }
-    flushBand();
+    while (pairBuf.length >= cols) flushRow();
     while (wideBuf.length) flushOneWide();
+    if (pairBuf.length) {
+      const row = document.createElement("div");
+      row.className = "m-row";
+      for (const entry of pairBuf) {
+        entry.el.classList.remove("card-wide");
+        entry.el.classList.add("m-row-item");
+        const r = Math.max(0.46, Math.min(1.6, entry.ratio));
+        entry.el.style.flex = `${r.toFixed(4)} 1 0%`;
+        entry.el.style.aspectRatio = r.toFixed(4);
+        row.appendChild(entry.el);
+      }
+      frag.appendChild(row);
+    }
     targetParent.appendChild(frag);
   }
 
@@ -2396,7 +2414,7 @@
     document.body.style.overflow = "hidden";
     syncStatusBarMeta();
     if (!keepScroll) {
-      if (!isDesktopPointer()) enterTrueFullscreen();
+      // Avoid auto-entering OS requestFullscreen so Android Chrome doesn't show the persistent "exit full screen" banner over action buttons
       setTimeout(() => { try { $("closeModal").focus(); } catch {} }, 60);
     }
   }

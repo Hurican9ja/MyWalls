@@ -618,8 +618,10 @@ main {
 .grid { display: grid; gap: 14px; }
 .grid.is-masonry { display: flex; flex-direction: column; gap: 6px; }
 .masonry-band { display: flex; align-items: flex-start; gap: 6px; width: 100%; }
+.m-row { display: flex; flex-direction: row; align-items: stretch; gap: 6px; width: 100%; }
 .masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .grid.is-masonry .card { width: 100%; flex-shrink: 0; border-radius: 10px; }
+.grid.is-masonry .card.m-row-item { width: auto; min-width: 0; flex-shrink: 1; }
 .grid.is-masonry .card.card-wide { width: 100%; border-radius: 10px; }
 .grid.is-justified { display: flex; flex-direction: column; gap: 4px; }
 .gp-row { display: flex; flex-direction: row; gap: 4px; width: 100%; }
