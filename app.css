@@ -2135,9 +2135,31 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
 
 /* ==========================================================================
    Opt-In Frosted Glass Theme (ONLY active when data-theme="frosted-glass")
-   Neutral smoked-glass optical blur across the app; dynamic wallpaper-tinted
+   Complete neutral smoked-acrylic optical blur system across every surface,
+   control, modal, drawer, card badge, and admin view; dynamic wallpaper-tinted
    frosted glass exclusively inside the fullscreen preview viewer.
+   Zero cost on every other theme.
    ========================================================================== */
+html[data-theme="frosted-glass"] {
+  --fg-glass: rgba(28, 28, 30, 0.30);
+  --fg-glass-hover: rgba(255, 255, 255, 0.16);
+  --fg-glass-active: rgba(255, 255, 255, 0.22);
+  --fg-glass-soft: rgba(255, 255, 255, 0.08);
+  --fg-glass-bar: rgba(20, 20, 22, 0.30);
+  --fg-glass-modal: rgba(18, 18, 20, 0.44);
+  --fg-glass-input: rgba(255, 255, 255, 0.09);
+  --fg-glass-input-focus: rgba(255, 255, 255, 0.14);
+  --fg-glass-border: rgba(255, 255, 255, 0.16);
+  --fg-glass-border-hi: rgba(255, 255, 255, 0.32);
+  --fg-glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --fg-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.30);
+  --fg-blur-sm: blur(22px) saturate(1.75) brightness(1.06);
+  --fg-blur-md: blur(34px) saturate(1.75) brightness(1.06);
+  --fg-blur-lg: blur(42px) saturate(1.8) brightness(1.06);
+  --modal-backdrop: rgba(6, 6, 8, 0.42);
+}
+
+/* Monochrome smoky atmospheric canvas behind glass */
 html[data-theme="frosted-glass"] .ambient-bg {
   background:
     radial-gradient(68% 52% at 15% 10%, rgba(255, 255, 255, 0.08), transparent 64%),
@@ -2146,13 +2168,15 @@ html[data-theme="frosted-glass"] .ambient-bg {
     radial-gradient(62% 54% at 80% 84%, rgba(190, 190, 196, 0.06), transparent 64%),
     linear-gradient(160deg, #0b0b0d 0%, #121214 52%, #0c0c0e 100%);
 }
+
+/* Header & Search Drawer */
 html[data-theme="frosted-glass"] body.header-solid .site-header,
 html[data-theme="frosted-glass"] .site-header {
-  background: rgba(20, 20, 22, 0.28);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 8px 28px rgba(0, 0, 0, 0.26);
-  -webkit-backdrop-filter: blur(32px) saturate(1.75) brightness(1.06);
-  backdrop-filter: blur(32px) saturate(1.75) brightness(1.06);
+  background: var(--fg-glass-bar);
+  border-bottom: 1px solid var(--fg-glass-border);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 8px 28px rgba(0, 0, 0, 0.26);
+  -webkit-backdrop-filter: var(--fg-blur-md);
+  backdrop-filter: var(--fg-blur-md);
 }
 @media (max-width: 760px) {
   html[data-theme="frosted-glass"] body:not(.header-solid) .site-header {
@@ -2165,11 +2189,13 @@ html[data-theme="frosted-glass"] .site-header {
 }
 html[data-theme="frosted-glass"] .search-drawer {
   background: rgba(18, 18, 20, 0.36);
-  border-top-color: rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(38px) saturate(1.75) brightness(1.05);
-  backdrop-filter: blur(38px) saturate(1.75) brightness(1.05);
+  border-top: 1px solid var(--fg-glass-border);
+  border-bottom: 1px solid var(--fg-glass-border);
+  -webkit-backdrop-filter: var(--fg-blur-lg);
+  backdrop-filter: var(--fg-blur-lg);
 }
-/* Never put a box/blur around connected button-group wrappers (avoids square edges!) */
+
+/* Never put a box/blur around connected button-group wrappers (zero square edges) */
 html[data-theme="frosted-glass"] .desk-nav,
 html[data-theme="frosted-glass"] .mode-pill {
   background: transparent;
@@ -2178,26 +2204,33 @@ html[data-theme="frosted-glass"] .mode-pill {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* Unified translucent frosted-acrylic glass (exact match to .dock-search-btn) */
+
+/* Unified frosted acrylic buttons, nav dock, chips, circles & floating controls */
 html[data-theme="frosted-glass"] .dock-pill,
 html[data-theme="frosted-glass"] .dock-search-btn:not(.is-open),
 html[data-theme="frosted-glass"] .to-top,
 html[data-theme="frosted-glass"] .circle-glass,
 html[data-theme="frosted-glass"] body:not(.header-solid) .site-header .circle-glass,
+html[data-theme="frosted-glass"] .icon-action,
 html[data-theme="frosted-glass"] .mode-pill-btn:not(.active),
 html[data-theme="frosted-glass"] body:not(.header-solid) .mode-pill-btn:not(.active),
 html[data-theme="frosted-glass"] .desk-nav button:not(.active),
 html[data-theme="frosted-glass"] .chip:not(.active),
 html[data-theme="frosted-glass"] body:not(.header-solid) .chip:not(.active),
 html[data-theme="frosted-glass"] .bento-showcase:not([hidden]),
-html[data-theme="frosted-glass"] .meta-reset:not(.is-copied) {
-  background: rgba(28, 28, 30, 0.30);
+html[data-theme="frosted-glass"] .meta-reset:not(.is-copied),
+html[data-theme="frosted-glass"] .hero-cat-pill,
+html[data-theme="frosted-glass"] .hero-nav-btn,
+html[data-theme="frosted-glass"] .hero-dots,
+html[data-theme="frosted-glass"] .toast,
+html[data-theme="frosted-glass"] .update-banner {
+  background: var(--fg-glass);
   color: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 30px rgba(0, 0, 0, 0.30);
+  box-shadow: var(--fg-glass-rim), var(--fg-glass-shadow);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(34px) saturate(1.75) brightness(1.06);
-  backdrop-filter: blur(34px) saturate(1.75) brightness(1.06);
+  -webkit-backdrop-filter: var(--fg-blur-md);
+  backdrop-filter: var(--fg-blur-md);
 }
 html[data-theme="frosted-glass"] .dock-pill { border-radius: var(--shape-2xl); }
 html[data-theme="frosted-glass"] .circle-glass { border-radius: 50%; }
@@ -2206,19 +2239,53 @@ html[data-theme="frosted-glass"] .desk-nav button { overflow: hidden; }
 html[data-theme="frosted-glass"] .dock-search-btn .filter-active-dot {
   box-shadow: 0 0 0 2px rgba(28, 28, 30, 0.55);
 }
-/* Active frosted buttons outside the dock keep optical blur + bright crystal highlight */
+
+/* Hover states stay frosted (never flash back to opaque gray) */
+html[data-theme="frosted-glass"] .icon-action:hover,
+html[data-theme="frosted-glass"] .circle-glass:hover,
+html[data-theme="frosted-glass"] .desk-nav button:not(.active):hover,
+html[data-theme="frosted-glass"] .chip:not(.active):hover,
+html[data-theme="frosted-glass"] .mode-pill-btn:not(.active):hover,
+html[data-theme="frosted-glass"] .bento-shuffle-btn:hover,
+html[data-theme="frosted-glass"] .card-retry:hover,
+html[data-theme="frosted-glass"] .quick-chip:hover,
+html[data-theme="frosted-glass"] .quick-chip-clear:hover,
+html[data-theme="frosted-glass"] .btn:not(.btn-primary):not(.btn-danger):hover,
+html[data-theme="frosted-glass"] select.filter-select:hover,
+html[data-theme="frosted-glass"] .close-btn:hover,
+html[data-theme="frosted-glass"] .settings-back-btn:hover,
+html[data-theme="frosted-glass"] .theme-card:not(.active):hover,
+html[data-theme="frosted-glass"] .theme-filter-chip:not(.active):hover,
+html[data-theme="frosted-glass"] .theme-quick-btn:not(.active):hover,
+html[data-theme="frosted-glass"] .target-btn:not(.active):hover {
+  background: var(--fg-glass-hover);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+/* Active frosted highlight pills */
 html[data-theme="frosted-glass"] .chip.active,
 html[data-theme="frosted-glass"] .desk-nav button.active,
-html[data-theme="frosted-glass"] .mode-pill-btn.active {
-  background: rgba(255, 255, 255, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+html[data-theme="frosted-glass"] .mode-pill-btn.active,
+html[data-theme="frosted-glass"] .dock-search-btn.is-open {
+  background: var(--fg-glass-active);
+  border: 1px solid var(--fg-glass-border-hi);
   color: #ffffff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 8px 24px rgba(0, 0, 0, 0.24);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(34px) saturate(1.75) brightness(1.08);
-  backdrop-filter: blur(34px) saturate(1.75) brightness(1.08);
+  -webkit-backdrop-filter: var(--fg-blur-md);
+  backdrop-filter: var(--fg-blur-md);
 }
-/* Inside the frosted .dock-pill: clean transparent resting buttons & raised crystal active pill (no double blur) */
+html[data-theme="frosted-glass"] .tab-badge {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+}
+html[data-theme="frosted-glass"] .desk-nav button.active .tab-badge {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+/* Inside the frosted .dock-pill: transparent resting buttons & raised crystal active pill */
 html[data-theme="frosted-glass"] .bnav-btn {
   background: transparent;
   border: 1px solid transparent;
@@ -2231,49 +2298,245 @@ html[data-theme="frosted-glass"] .bnav-btn.active {
   color: #ffffff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-html[data-theme="frosted-glass"] .dock-search-btn.is-open {
-  background: rgba(255, 255, 255, 0.26);
+
+/* Skip link, primary & danger buttons */
+html[data-theme="frosted-glass"] .skip-link {
+  background: rgba(244, 244, 245, 0.90);
+  color: #101012;
   border: 1px solid rgba(255, 255, 255, 0.40);
+}
+html[data-theme="frosted-glass"] .btn {
+  background: var(--fg-glass-soft);
+  color: #f4f4f5;
+  border: 1px solid var(--fg-glass-border);
+  box-shadow: var(--fg-glass-rim);
+}
+html[data-theme="frosted-glass"] .btn-primary {
+  background: rgba(255, 255, 255, 0.88);
+  color: #101012;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+html[data-theme="frosted-glass"] .btn-primary:hover {
+  background: #ffffff;
+  color: #101012;
+}
+html[data-theme="frosted-glass"] .btn-danger {
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  color: #fecaca;
+}
+html[data-theme="frosted-glass"] .btn-danger:hover {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.48);
+}
+
+/* Search inputs, autocomplete dropdown, selects, color bar & quick chips */
+html[data-theme="frosted-glass"] .search-box input,
+html[data-theme="frosted-glass"] .token-row input,
+html[data-theme="frosted-glass"] select.filter-select {
+  background: var(--fg-glass-input);
+  border: 1px solid var(--fg-glass-border);
+  color: #f4f4f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+html[data-theme="frosted-glass"] .search-box input:focus,
+html[data-theme="frosted-glass"] .token-row input:focus {
+  background: var(--fg-glass-input-focus);
+  border-color: var(--fg-glass-border-hi);
+}
+html[data-theme="frosted-glass"] .clear-search {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+html[data-theme="frosted-glass"] .suggest-list {
+  background: rgba(22, 22, 26, 0.62);
+  border: 1px solid var(--fg-glass-border);
+  box-shadow: var(--fg-glass-rim), 0 16px 40px rgba(0, 0, 0, 0.44);
+  -webkit-backdrop-filter: var(--fg-blur-lg);
+  backdrop-filter: var(--fg-blur-lg);
+}
+html[data-theme="frosted-glass"] .color-row,
+html[data-theme="frosted-glass"] .quick-chip {
+  background: var(--fg-glass-soft);
+  border: 1px solid var(--fg-glass-border);
+}
+
+/* Wallpaper cards, hero, bento & floating tile buttons */
+html[data-theme="frosted-glass"] .hero-stage,
+html[data-theme="frosted-glass"] .bento-tile,
+html[data-theme="frosted-glass"] .similar-item,
+html[data-theme="frosted-glass"] .card.img-ready {
+  background: rgba(255, 255, 255, 0.05);
+}
+html[data-theme="frosted-glass"] .card {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.05) 75%);
+}
+html[data-theme="frosted-glass"] .card-fav-btn:not(.fav-active),
+html[data-theme="frosted-glass"] .card-dl-btn,
+html[data-theme="frosted-glass"] .card-src-badge {
+  background: rgba(28, 28, 30, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px rgba(0, 0, 0, 0.26);
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 10px 30px rgba(0, 0, 0, 0.30);
-  -webkit-backdrop-filter: blur(34px) saturate(1.8) brightness(1.08);
-  backdrop-filter: blur(34px) saturate(1.8) brightness(1.08);
+  -webkit-backdrop-filter: var(--fg-blur-sm);
+  backdrop-filter: var(--fg-blur-sm);
+}
+html[data-theme="frosted-glass"] .card-fav-btn:not(.fav-active):hover,
+html[data-theme="frosted-glass"] .card-dl-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+html[data-theme="frosted-glass"] .card-fav-btn.fav-active {
+  background: rgba(74, 35, 53, 0.62);
+  border: 1px solid rgba(255, 160, 186, 0.42);
+  -webkit-backdrop-filter: var(--fg-blur-sm);
+  backdrop-filter: var(--fg-blur-sm);
+}
+html[data-theme="frosted-glass"] .card-retry {
+  background: rgba(28, 28, 30, 0.44);
+  border: 1px solid var(--fg-glass-border);
+  -webkit-backdrop-filter: var(--fg-blur-sm);
+  backdrop-filter: var(--fg-blur-sm);
+}
+html[data-theme="frosted-glass"] .bento-shuffle-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--fg-glass-border);
+  color: #ffffff;
+  box-shadow: var(--fg-glass-rim);
+}
+
+/* Settings, Admin Upload & Theme Studio Modals */
+html[data-theme="frosted-glass"] .modal-backdrop {
+  background: rgba(6, 6, 8, 0.42);
 }
 html[data-theme="frosted-glass"] .settings-modal,
 html[data-theme="frosted-glass"] .upload-modal {
-  background: rgba(20, 20, 22, 0.44);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 24px 64px rgba(0, 0, 0, 0.52);
+  background: var(--fg-glass-modal);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: var(--fg-glass-rim), 0 24px 64px rgba(0, 0, 0, 0.52);
   -webkit-backdrop-filter: blur(44px) saturate(1.75) brightness(1.06);
   backdrop-filter: blur(44px) saturate(1.75) brightness(1.06);
 }
-html[data-theme="frosted-glass"] .hero-nav-btn,
-html[data-theme="frosted-glass"] .hero-dots,
-html[data-theme="frosted-glass"] .toast,
-html[data-theme="frosted-glass"] .update-banner {
-  background: rgba(22, 22, 24, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 14px 40px rgba(0, 0, 0, 0.36);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  -webkit-backdrop-filter: blur(42px) saturate(1.8) brightness(1.06);
-  backdrop-filter: blur(42px) saturate(1.8) brightness(1.06);
+html[data-theme="frosted-glass"] .close-btn,
+html[data-theme="frosted-glass"] .settings-back-btn {
+  background: var(--fg-glass-soft);
+  border: 1px solid var(--fg-glass-border);
+  color: #f4f4f5;
+  box-shadow: var(--fg-glass-rim);
 }
-/* Fullscreen preview viewer: optical blur + dynamic wallpaper colors when enabled */
+html[data-theme="frosted-glass"] .m3e-switch {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+}
+html[data-theme="frosted-glass"] .m3e-switch[aria-checked="true"] {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.96);
+}
+html[data-theme="frosted-glass"] .m3e-switch[aria-checked="true"] .m3e-switch-thumb {
+  background: #101012;
+}
+html[data-theme="frosted-glass"] .detail-tile,
+html[data-theme="frosted-glass"] .settings-group .settings-row,
+html[data-theme="frosted-glass"] .theme-card,
+html[data-theme="frosted-glass"] .theme-trigger,
+html[data-theme="frosted-glass"] .settings-disclaimer,
+html[data-theme="frosted-glass"] .theme-quick-row,
+html[data-theme="frosted-glass"] .theme-filter-chip,
+html[data-theme="frosted-glass"] .ts-preview-pane,
+html[data-theme="frosted-glass"] .theme-preview-stage,
+html[data-theme="frosted-glass"] .ts-blur-note,
+html[data-theme="frosted-glass"] .target-btn,
+html[data-theme="frosted-glass"] .dropzone,
+html[data-theme="frosted-glass"] .upload-row,
+html[data-theme="frosted-glass"] .upload-note {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+html[data-theme="frosted-glass"] .theme-quick-btn,
+html[data-theme="frosted-glass"] .ts-frame-toggle,
+html[data-theme="frosted-glass"] .tp-scheme-badge,
+html[data-theme="frosted-glass"] .upload-note code {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+}
+html[data-theme="frosted-glass"] .theme-card.active,
+html[data-theme="frosted-glass"] .theme-quick-btn.active,
+html[data-theme="frosted-glass"] .theme-filter-chip.active,
+html[data-theme="frosted-glass"] .ts-frame-btn.active,
+html[data-theme="frosted-glass"] .target-btn.active,
+html[data-theme="frosted-glass"] .dropzone.dragover {
+  background: rgba(255, 255, 255, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+html[data-theme="frosted-glass"] .ts-footer {
+  background: rgba(18, 18, 20, 0.36);
+  border-top: 1px solid var(--fg-glass-border);
+  -webkit-backdrop-filter: var(--fg-blur-sm);
+  backdrop-filter: var(--fg-blur-sm);
+}
+html[data-theme="frosted-glass"] .upload-actions-status {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid var(--fg-glass-border);
+}
+html[data-theme="frosted-glass"] .upload-actions-status.is-done {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(74, 222, 128, 0.36);
+  color: #bbf7d0;
+}
+html[data-theme="frosted-glass"] .tp-logo {
+  background: rgba(255, 255, 255, 0.90);
+}
+html[data-theme="frosted-glass"] .tp-screen {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Fullscreen preview viewer: neutral smoked blur by default, dynamic wallpaper tinting when enabled */
 html[data-theme="frosted-glass"] .viewer-card,
 html[data-theme="frosted-glass"] .viewer-sheet,
 html[data-theme="frosted-glass"] .viewer-circle-btn:not(.fav-active),
+html[data-theme="frosted-glass"] .viewer-circle-sm:not(.fav-active),
 html[data-theme="frosted-glass"] .viewer-badge-pill,
+html[data-theme="frosted-glass"] .viewer-details-pill,
 html[data-theme="frosted-glass"] .desk-stage-nav {
   background: rgba(22, 22, 24, 0.34);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 14px 40px rgba(0, 0, 0, 0.36);
+  box-shadow: var(--fg-glass-rim), 0 14px 40px rgba(0, 0, 0, 0.36);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   -webkit-backdrop-filter: blur(42px) saturate(2) brightness(1.06);
   backdrop-filter: blur(42px) saturate(2) brightness(1.06);
 }
-html[data-theme="frosted-glass"] .viewer-circle-btn.fav-active {
+html[data-theme="frosted-glass"] .viewer-circle-btn.fav-active,
+html[data-theme="frosted-glass"] .viewer-circle-sm.fav-active {
+  background: rgba(74, 35, 53, 0.62);
+  border: 1px solid rgba(255, 160, 186, 0.40);
   -webkit-backdrop-filter: blur(36px) saturate(1.9) brightness(1.04);
   backdrop-filter: blur(36px) saturate(1.9) brightness(1.04);
+}
+html[data-theme="frosted-glass"] .viewer-sheet .sheet-divider {
+  background: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="frosted-glass"] .viewer-sheet .viewer-cat-chip,
+html[data-theme="frosted-glass"] .viewer-sheet .tag-btn,
+html[data-theme="frosted-glass"] .viewer-sheet .palette-swatch {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+html[data-theme="frosted-glass"] .viewer-sheet .tag-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+html[data-theme="frosted-glass"] .viewer-download-cta,
+html[data-theme="frosted-glass"] .desk-dl-pill {
+  background: rgba(255, 255, 255, 0.88);
+  color: #101012;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 /* Real live wallpaper blur directly behind the frosted Details drawer on desktop! */
 @media (min-width: 1100px) {
@@ -2287,6 +2550,7 @@ html[data-theme="frosted-glass"] .viewer-circle-btn.fav-active {
     border-left-color: var(--v-glass-border);
   }
 }
+/* Dynamic wallpaper colors exclusively in the fullscreen preview viewer when enabled */
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet {
   background: var(--v-glass-low);
   border-color: var(--v-glass-border);
@@ -2296,6 +2560,7 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-card {
   border-color: var(--v-glass-border);
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-circle-btn:not(.fav-active),
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-circle-sm:not(.fav-active),
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .desk-stage-nav {
   background: var(--v-glass-high);
   border-color: var(--v-glass-border);
@@ -2308,6 +2573,13 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color #deskInfoBtn.active {
   background: var(--v-glass-prim);
   border-color: var(--v-glass-border);
   color: var(--v-on-prim-cont);
+}
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-download-cta,
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .desk-dl-pill,
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions #sheetDownloadBtn {
+  background: var(--v-accent);
+  color: var(--v-on-accent);
+  border-color: transparent;
 }
 html[data-theme="frosted-glass"] .sheet-actions {
   background: rgba(18, 18, 20, 0.44);
@@ -2331,18 +2603,7 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn:ho
   background: var(--v-glass-prim);
   color: var(--v-on-prim-cont);
 }
-html[data-theme="frosted-glass"] .detail-tile,
-html[data-theme="frosted-glass"] .settings-group .settings-row,
-html[data-theme="frosted-glass"] .theme-card,
-html[data-theme="frosted-glass"] .theme-trigger,
-html[data-theme="frosted-glass"] .settings-disclaimer {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-html[data-theme="frosted-glass"] .theme-card.active {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.36);
-}
+
 /* Live optical frosted blur inside Theme Studio preview ONLY when previewing Frosted Glass */
 .theme-preview-stage[data-preview-theme="frosted-glass"] .tp-grid {
   padding: 0 6px;
