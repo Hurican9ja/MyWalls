@@ -2024,9 +2024,6 @@
       .map(([k, v, noCap]) => `<div class="detail-tile"><div class="detail-label">${esc(k)}</div><div class="detail-val${noCap ? " no-cap" : ""}">${esc(v)}</div></div>`)
       .join("");
 
-    const desc = $("modalDesc");
-    if (d.scene_description) { desc.textContent = d.scene_description; desc.hidden = false; } else desc.hidden = true;
-
     // Interactive contiguous color palette strip (tap any swatch to copy hex!)
     const colorsSec = $("colorsSection");
     const colorsEl = $("modalColors");
