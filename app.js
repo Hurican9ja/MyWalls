@@ -677,6 +677,32 @@
     grid.className = `grid ${isDesktopJustified() ? "is-justified" : "is-masonry"} mode-${currentMode}`;
     requestAnimationFrame(moveTabThumb);
   }
+  let heroCardHeight = 0;
+  const heroFooterEl = heroCard ? heroCard.querySelector(".hero-footer") : null;
+  function refreshHeroHeight() {
+    heroCardHeight = heroCard && !heroCard.hidden ? heroCard.offsetHeight : 0;
+  }
+  function resetHeroParallax() {
+    if (heroTrack) heroTrack.style.transform = "";
+    if (heroFooterEl) { heroFooterEl.style.transform = ""; heroFooterEl.style.opacity = ""; }
+    if (heroCard) heroCard.style.opacity = "";
+  }
+  function updateHeroParallax() {
+    if (!heroCard || heroCard.hidden || prefersReducedMotion()) { resetHeroParallax(); return; }
+    if (!heroCardHeight) refreshHeroHeight();
+    const h = heroCardHeight || 300;
+    const y = window.scrollY;
+    if (y <= 1) { resetHeroParallax(); return; }
+    if (y > h + 80) return;
+    const p = Math.min(1, y / h);
+    if (heroTrack) heroTrack.style.transform = `translate3d(0, ${(p * 62).toFixed(1)}px, 0) scale(${(1 + p * 0.065).toFixed(4)})`;
+    if (heroFooterEl) {
+      heroFooterEl.style.opacity = String(Math.max(0, 1 - p * 1.45).toFixed(3));
+      heroFooterEl.style.transform = `translate3d(0, ${(-p * 18).toFixed(1)}px, 0)`;
+    }
+    heroCard.style.opacity = String((1 - p * 0.22).toFixed(3));
+  }
+
   let resizeRaf = 0;
   window.addEventListener("resize", () => {
     if (resizeRaf) return;
@@ -684,6 +710,8 @@
       resizeRaf = 0;
       moveTabThumb();
       syncStatusBarMeta();
+      refreshHeroHeight();
+      updateHeroParallax();
       relayoutGridIfNeeded();
     });
   }, { passive: true });
@@ -850,6 +878,8 @@
     }
     document.body.classList.remove("no-hero");
     heroCard.hidden = false;
+    refreshHeroHeight();
+    updateHeroParallax();
     syncHeaderSolid();
     showHeroSlide(0, 0);
     startHeroTimer();
@@ -1977,13 +2007,50 @@
     }, 460);
   }
 
+  // True Shared-Element (FLIP) Open & Close Morph between grid tile and fullscreen viewer
+  let activeMorphFlyer = null;
+  let activeMorphTimer = null;
+  const MORPH_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  function clearActiveMorph() {
+    if (activeMorphTimer) { clearTimeout(activeMorphTimer); activeMorphTimer = null; }
+    if (activeMorphFlyer) { activeMorphFlyer.remove(); activeMorphFlyer = null; }
+    modalBackdrop.classList.remove("morphing", "morph-closing");
+    modalImg.style.opacity = "";
+  }
+  function computeContainRect(natW, natH, boxW, boxH, leftOff = 0, topOff = 0) {
+    if (!natW || !natH || !boxW || !boxH) return { left: leftOff, top: topOff, width: boxW, height: boxH };
+    const ratio = natW / natH;
+    const boxRatio = boxW / boxH;
+    let w, h;
+    if (ratio > boxRatio) { w = boxW; h = boxW / ratio; }
+    else { h = boxH; w = boxH * ratio; }
+    return { left: leftOff + (boxW - w) / 2, top: topOff + (boxH - h) / 2, width: w, height: h };
+  }
+  function findVisibleCardImg(it) {
+    if (!it || !grid || grid.hidden) return null;
+    const key = itemKey(it);
+    const safeKey = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(key) : key.replace(/"/g, '\\"');
+    const card = grid.querySelector(`.card[data-key="${safeKey}"]`);
+    if (!card) return null;
+    const img = card.querySelector("img");
+    if (!img) return null;
+    const r = img.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > window.innerHeight) return null;
+    return { img, rect: r };
+  }
+  function cardCornerRadius() {
+    return isDesktopJustified() ? 4 : 16;
+  }
+
   function openModal(idx, keepScroll = false) {
     if (idx < 0 || idx >= filtered.length) return;
+    const wasOpen = modalBackdrop.classList.contains("open");
     activeModalIdx = idx;
     resetZoom();
     if (!keepScroll) clearSwipeGhosts();
     const it = filtered[idx];
     recordRecent(it);
+    const openOrigin = !keepScroll && !wasOpen && !prefersReducedMotion() ? findVisibleCardImg(it) : null;
 
     const raw = baseRaw(it._src);
     const cacheUrl = thumbUrl(it);
@@ -2101,7 +2168,50 @@
       const sh = $("viewerSheet");
       if (sh) sh.scrollTop = 0;
     }
-    modalBackdrop.classList.add("open");
+    clearActiveMorph();
+    if (openOrigin) {
+      const fromRect = openOrigin.rect;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const toRect = computeContainRect(
+        Number(it.width) || openOrigin.img.naturalWidth,
+        Number(it.height) || openOrigin.img.naturalHeight,
+        vw, vh
+      );
+      const fromR = cardCornerRadius();
+      const flyer = document.createElement("img");
+      flyer.className = "morph-flyer";
+      flyer.alt = "";
+      flyer.setAttribute("aria-hidden", "true");
+      flyer.src = openOrigin.img.currentSrc || openOrigin.img.src || cacheUrl;
+      flyer.style.left = `${toRect.left}px`;
+      flyer.style.top = `${toRect.top}px`;
+      flyer.style.width = `${toRect.width}px`;
+      flyer.style.height = `${toRect.height}px`;
+      flyer.style.borderRadius = `${fromR}px`;
+      const dx = fromRect.left - toRect.left;
+      const dy = fromRect.top - toRect.top;
+      const sx = fromRect.width / Math.max(1, toRect.width);
+      const sy = fromRect.height / Math.max(1, toRect.height);
+      flyer.style.transition = "none";
+      flyer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+      modalImg.style.opacity = "0";
+      modalBackdrop.classList.add("morphing");
+      document.body.appendChild(flyer);
+      activeMorphFlyer = flyer;
+      void flyer.offsetWidth;
+      modalBackdrop.classList.add("open");
+      requestAnimationFrame(() => {
+        flyer.style.transition = `transform 0.36s ${MORPH_EASE}, border-radius 0.36s ${MORPH_EASE}`;
+        flyer.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
+        flyer.style.borderRadius = "0px";
+      });
+      activeMorphTimer = setTimeout(() => {
+        if (activeMorphFlyer === flyer) clearActiveMorph();
+      }, 380);
+    } else {
+      modalBackdrop.classList.add("open");
+    }
     document.body.style.overflow = "hidden";
     syncStatusBarMeta();
     if (!keepScroll) {
@@ -2111,12 +2221,8 @@
   }
 
   let lastViewerFocus = null;
-  function closeModalUI() {
-    clearTimeout(tapTimer);
-    exitTrueFullscreen();
-    resetZoom();
-    clearSwipeGhosts();
-    slideBusy = false;
+  function finishCloseModalUI() {
+    clearActiveMorph();
     modalImg.style.transition = "";
     modalImg.style.transform = "";
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
@@ -2131,6 +2237,56 @@
       lastViewerFocus = null;
     }
   }
+  function closeModalUI(skipMorph = false) {
+    clearTimeout(tapTimer);
+    clearActiveMorph();
+    const curItem = activeModalIdx >= 0 ? filtered[activeModalIdx] : null;
+    const canMorph = !skipMorph && !prefersReducedMotion() && !zoomPan.zoomed && curItem && modalBackdrop.classList.contains("open");
+    const targetCard = canMorph ? findVisibleCardImg(curItem) : null;
+    exitTrueFullscreen();
+    resetZoom();
+    clearSwipeGhosts();
+    slideBusy = false;
+    if (targetCard) {
+      const stageRect = ($("modalMedia") || modalBackdrop).getBoundingClientRect();
+      const fromRect = computeContainRect(
+        Number(curItem.width) || modalImg.naturalWidth,
+        Number(curItem.height) || modalImg.naturalHeight,
+        stageRect.width, stageRect.height, stageRect.left, stageRect.top
+      );
+      const toRect = targetCard.rect;
+      const toR = cardCornerRadius();
+      const flyer = document.createElement("img");
+      flyer.className = "morph-flyer";
+      flyer.alt = "";
+      flyer.setAttribute("aria-hidden", "true");
+      flyer.src = modalImg.currentSrc || modalImg.src;
+      flyer.style.left = `${fromRect.left}px`;
+      flyer.style.top = `${fromRect.top}px`;
+      flyer.style.width = `${fromRect.width}px`;
+      flyer.style.height = `${fromRect.height}px`;
+      flyer.style.borderRadius = "0px";
+      flyer.style.transition = "none";
+      flyer.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
+      modalImg.style.opacity = "0";
+      modalBackdrop.classList.add("morph-closing");
+      document.body.appendChild(flyer);
+      activeMorphFlyer = flyer;
+      void flyer.offsetWidth;
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+      const sx = toRect.width / Math.max(1, fromRect.width);
+      const sy = toRect.height / Math.max(1, fromRect.height);
+      requestAnimationFrame(() => {
+        flyer.style.transition = `transform 0.30s ${MORPH_EASE}, border-radius 0.30s ${MORPH_EASE}`;
+        flyer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+        flyer.style.borderRadius = `${toR}px`;
+      });
+      activeMorphTimer = setTimeout(finishCloseModalUI, 310);
+      return;
+    }
+    finishCloseModalUI();
+  }
 
   let afterViewerClose = null;
   function closeModalThen(fn) {
@@ -2140,7 +2296,7 @@
       history.back();
       return;
     }
-    closeModalUI();
+    closeModalUI(Boolean(fn));
     const url = new URL(location.href);
     url.searchParams.delete("w");
     if (currentMode === "all") url.searchParams.delete("c");
@@ -2375,12 +2531,10 @@
     }
     if (modalBackdrop.classList.contains("open")) {
       viewerHistoryPushed = false;
-      closeModalUI();
-      if (afterViewerClose) {
-        const fn = afterViewerClose;
-        afterViewerClose = null;
-        fn();
-      }
+      const fn = afterViewerClose;
+      afterViewerClose = null;
+      closeModalUI(Boolean(fn));
+      if (fn) fn();
       return;
     }
     const st = e.state;
@@ -3106,6 +3260,7 @@
     requestAnimationFrame(() => {
       toTopBtn.classList.toggle("show", window.scrollY > 500);
       syncHeaderSolid();
+      updateHeroParallax();
       scrollTick = false;
     });
   }, { passive: true });
