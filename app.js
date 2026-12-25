@@ -287,6 +287,14 @@
     ["aura", "Aura", "vibrant", "dark", "#121118", "#15141b", "#1f1d28", "#353244", "#edecee", "#9d99ab", "#a277ff", "#121118"],
     ["catppuccin-mocha", "Catppuccin", "classic", "dark", "#181825", "#1e1e2e", "#313244", "#45475a", "#cdd6f4", "#a6adc8", "#cba6f7", "#1e1e2e"],
     ["dracula", "Dracula", "classic", "dark", "#21222c", "#282a36", "#343746", "#4b4f66", "#f8f8f2", "#b5b9cf", "#bd93f9", "#21222c"],
+    ["warli-earth", "Warli Earth", "heritage", "dark", "#2d140e", "#3d1b13", "#4e2419", "#6d3829", "#f6efe4", "#d6bba9", "#f0c987", "#2d140e"],
+    ["warli-night", "Warli Night", "heritage", "dark", "#171210", "#1e1815", "#29211d", "#443730", "#f4eee6", "#c4b6aa", "#e8d5bd", "#171210"],
+    ["madhubani-indigo", "Madhubani Indigo", "heritage", "dark", "#0f1c38", "#152548", "#1e325d", "#334c80", "#f5ebd2", "#bcc6de", "#f2b949", "#0f1c38"],
+    ["madhubani-lotus", "Madhubani Lotus", "heritage", "light", "#ebe0c7", "#f6eedb", "#ffffff", "#d5c5a3", "#231b19", "#5c4741", "#b02857", "#ffffff"],
+    ["pattachitra", "Pattachitra", "heritage", "dark", "#16110e", "#1e1714", "#2a201b", "#47372f", "#f5ecd6", "#c7b59e", "#e8a838", "#16110e"],
+    ["jaipur-blue", "Jaipur Blue", "heritage", "light", "#dbe7f0", "#edf3f8", "#ffffff", "#bfd2e0", "#172b45", "#47607b", "#0b6e79", "#ffffff"],
+    ["chanderi-silk", "Chanderi Silk", "heritage", "dark", "#1c0f16", "#25141e", "#331d29", "#523243", "#f5ebe0", "#cbb2bf", "#e4b965", "#1c0f16"],
+    ["kalamkari", "Kalamkari", "heritage", "light", "#e3d6bc", "#efe5d1", "#faf5e9", "#cbb998", "#26201a", "#5c4f41", "#9b3123", "#ffffff"],
   ];
   const THEME_MAP = new Map(THEME_DEFS.map((t) => [t[0], t]));
   let activeThemeCat = "all";
