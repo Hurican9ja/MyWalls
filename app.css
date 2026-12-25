@@ -1099,7 +1099,6 @@ main {
 .viewer.has-dyn-color .viewer-card .viewer-download-cta { background: var(--v-accent); color: var(--v-on-accent); }
 .viewer.has-dyn-color .viewer-sheet { background: var(--v-surf-low); color: var(--v-text); }
 .viewer.has-dyn-color .viewer-sheet .viewer-title { color: var(--v-text); }
-.viewer.has-dyn-color .viewer-sheet .modal-desc { color: var(--v-muted); }
 .viewer.has-dyn-color .viewer-sheet .viewer-cat-chip { background: var(--v-prim-cont); color: var(--v-on-prim-cont); }
 .viewer.has-dyn-color .viewer-sheet .sheet-divider { background: var(--v-outline); }
 .viewer.has-dyn-color .viewer-sheet .detail-tile { background: var(--v-surf); }
@@ -1336,7 +1335,6 @@ main {
   background: var(--md-primary-container);
   color: var(--md-on-primary-container); text-transform: capitalize;
 }
-.modal-desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--text-muted); }
 .sheet-divider { height: 1px; background: var(--md-outline-variant); }
 
 .details-grid {

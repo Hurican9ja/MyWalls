@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v66";
+const SHELL_CACHE = "mywalls-pwa-v67";
 const DATA_CACHE = "mywalls-data-v1";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHARE_DB = "mywalls-share";
@@ -12,9 +12,9 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=66",
-  "./app.js?v=66",
-  "./admin-upload.js?v=66",
+  "./app.css?v=67",
+  "./app.js?v=67",
+  "./admin-upload.js?v=67",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -136,16 +136,33 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for same-origin app shell so updates always land cleanly
+  // Same-origin app shell:
+  // - Cache-first for versioned assets (?v=...) and static icons (instant repeat loads; version bump busts cache)
+  // - Network-first for HTML navigations & unversioned files so updates always land cleanly
   if (url.origin === self.location.origin) {
     const isNav = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
+    const isImmutableShell =
+      (url.searchParams.has("v") && /\.(css|js)$/.test(url.pathname)) ||
+      /\.(svg|png|webp|ico)$/.test(url.pathname);
+    if (isImmutableShell && !isNav) {
+      event.respondWith(
+        caches.open(SHELL_CACHE).then(async (cache) => {
+          const hit = await cache.match(req);
+          if (hit) return hit;
+          const res = await fetch(req);
+          if (res && res.ok) event.waitUntil(cache.put(req, res.clone()));
+          return res;
+        })
+      );
+      return;
+    }
     const cacheKey = isNav ? new Request(url.origin + url.pathname) : req;
     event.respondWith(
       fetch(req, { cache: "no-store" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
+            event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy)));
           }
           return res;
         })

@@ -865,6 +865,9 @@
       refreshHeroHeight();
       updateHeroParallax();
       relayoutGridIfNeeded();
+      if (settingsThemesView && !settingsThemesView.hidden && window.innerWidth < 860 && tpFrameMode !== "mobile") {
+        setPreviewFrame("mobile");
+      }
     });
   }, { passive: true });
 
