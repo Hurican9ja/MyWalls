@@ -1041,7 +1041,7 @@ main {
 }
 .viewer-sheet {
   width: 100%; max-width: 620px; max-height: 85dvh;
-  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   background: var(--md-surface-low);
   border-radius: var(--shape-2xl) var(--shape-2xl) 0 0;
   padding: 10px 20px max(24px, env(safe-area-inset-bottom));
@@ -1202,7 +1202,7 @@ main {
 
 /* Desktop Viewer Action Cluster, Hover Nav & Mobile/Tablet-only Apply */
 .viewer-top-right { display: flex; align-items: center; gap: 8px; }
-.desk-only-btn, .desk-stage-nav, .desk-sheet-dl-lbl { display: none; }
+.desk-only-btn, .desk-dl-pill.desk-only-btn, .desk-stage-nav, .desk-sheet-dl-lbl { display: none; }
 .desk-dl-pill {
   height: 44px; padding: 0 16px; border: 0; border-radius: var(--shape-full);
   background: var(--btn-primary-bg); color: var(--btn-primary-ink);
