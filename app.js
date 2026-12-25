@@ -274,8 +274,8 @@
     try {
       localStorage.setItem(THEME_VARS_KEY, JSON.stringify({ theme: effective, scheme, meta: tc, vars }));
     } catch {}
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", tc);
+    currentThemeMeta = tc;
+    syncStatusBarMeta();
 
     const lbl = $("currentThemeLabel");
     if (lbl) lbl.textContent = valid === "system" ? `System (${label})` : label;
@@ -411,10 +411,23 @@
     tabThumb.style.transform = `translateX(${active.offsetLeft}px)`;
   }
 
+  let currentThemeMeta = "#0c0e13";
+  function syncStatusBarMeta() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const isSolid = document.body.classList.contains("header-solid");
+    const isMobile = window.innerWidth <= 760;
+    const isViewerOpen = modalBackdrop && modalBackdrop.classList.contains("open");
+    if (isViewerOpen) meta.setAttribute("content", "#000000");
+    else if (isMobile && !isSolid) meta.setAttribute("content", "#000000");
+    else meta.setAttribute("content", currentThemeMeta);
+  }
+
   function syncHeaderSolid() {
     const noHero = document.body.classList.contains("no-hero");
     const drawerOpen = searchDrawer && searchDrawer.classList.contains("open");
     document.body.classList.toggle("header-solid", noHero || drawerOpen || window.scrollY > 40);
+    syncStatusBarMeta();
   }
 
   function updateTabUI() {
@@ -442,7 +455,7 @@
     grid.className = `grid mode-${currentMode}`;
     requestAnimationFrame(moveTabThumb);
   }
-  window.addEventListener("resize", () => requestAnimationFrame(moveTabThumb), { passive: true });
+  window.addEventListener("resize", () => requestAnimationFrame(() => { moveTabThumb(); syncStatusBarMeta(); }), { passive: true });
 
   function setSearchDrawerOpen(open) {
     if (!searchDrawer) return;
@@ -1288,6 +1301,7 @@
     }
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
+    syncStatusBarMeta();
     if (!keepScroll) enterTrueFullscreen();
   }
 
@@ -1302,6 +1316,7 @@
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
     document.body.style.overflow = "";
     activeModalIdx = -1;
+    syncStatusBarMeta();
   }
 
   function closeModal() {
@@ -1634,10 +1649,10 @@
     }, { passive: true });
   }
 
-  // Instant 1-tap toggle on entire fullscreen stage (including black borders); double-tap zooms
+  // Instant 1-tap toggle on entire fullscreen stage (timestamp guard avoids stale drag flag!)
   let tapTimer = null;
   let lastTapAt = 0;
-  let lastGestureMoved = false;
+  let lastSwipeEndedAt = 0;
   function toggleZoom(clientX, clientY) {
     if (zoomPan.zoomed) {
       zoomPan.scale = 1;
@@ -1662,10 +1677,7 @@
   }
   const mediaStageTap = $("modalMedia");
   mediaStageTap.addEventListener("click", (e) => {
-    if (zoomPan.dragging || zoomPan.pinching || lastGestureMoved) {
-      lastGestureMoved = false;
-      return;
-    }
+    if (zoomPan.dragging || zoomPan.pinching || Date.now() - lastSwipeEndedAt < 180) return;
     if (modalBackdrop.classList.contains("in-details")) {
       closeDetailsSheet();
       return;
@@ -1755,9 +1767,8 @@
 
   mediaEl.addEventListener("touchstart", (e) => {
     if (slideBusy) return;
-    lastGestureMoved = false;
     if (e.touches.length === 2) {
-      lastGestureMoved = true;
+      lastSwipeEndedAt = Date.now();
       // Cancel any active horizontal swipe immediately when starting pinch
       if (touchDraggingX) {
         touchDraggingX = false;
@@ -1824,7 +1835,7 @@
     const dy = e.touches[0].clientY - touchStartY;
     if (!touchDraggingX && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       touchDraggingX = true;
-      lastGestureMoved = true;
+      lastSwipeEndedAt = Date.now();
       modalImg.classList.add("dragging");
       modalImg.style.transition = "none";
     }
@@ -1842,6 +1853,7 @@
     if (zoomPan.pinching) {
       if (e.touches.length < 2) {
         zoomPan.pinching = false;
+        lastSwipeEndedAt = Date.now();
         if (zoomPan.scale < 1.06) {
           zoomPan.scale = 1;
           zoomPan.x = 0;
@@ -1866,6 +1878,7 @@
     if (slideBusy) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
+    if (touchDraggingX) lastSwipeEndedAt = Date.now();
     if (touchDraggingX && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.05 && filtered.length > 1) {
       touchDraggingX = false;
       stepModal(dx < 0 ? 1 : -1, dx);

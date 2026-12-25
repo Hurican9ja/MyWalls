@@ -427,8 +427,8 @@ select.filter-select option { background: var(--surface-solid); color: var(--tex
 .hero-top-vignette {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 130px;
-  background: linear-gradient(to bottom, rgba(8, 10, 14, 0.56), transparent);
+  height: 156px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.36) 52%, transparent 100%);
   pointer-events: none;
   z-index: 2;
   opacity: 0;
@@ -1315,7 +1315,7 @@ html[data-scheme="light"] .theme-dots i { border-color: rgba(15, 23, 42, 0.22); 
     -webkit-backdrop-filter: var(--blur-lg);
     border-bottom-color: var(--border);
   }
-  .header-inner { height: 56px; padding-top: max(6px, env(safe-area-inset-top)); gap: 8px; }
+  .header-inner { height: auto; min-height: 56px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: 6px; gap: 8px; }
   .brand, .desk-nav, .desk-only-search { display: none; }
   .mode-pill { display: inline-flex; }
   .bottom-dock { display: flex; }
@@ -1358,11 +1358,13 @@ html[data-scheme="light"] .theme-dots i { border-color: rgba(15, 23, 42, 0.22); 
     border-color: transparent;
   }
 
-  /* Full-bleed edge-to-edge hero banner */
+  /* Full-bleed edge-to-edge hero banner up through status bar safe area */
   .hero-stage {
     max-width: none;
-    height: clamp(320px, 50dvh, 470px);
+    width: 100%;
+    height: clamp(340px, calc(50dvh + env(safe-area-inset-top)), 490px);
     margin: 0;
+    padding-top: 0;
     border-radius: 0;
     box-shadow: none;
   }
