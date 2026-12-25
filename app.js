@@ -2196,7 +2196,6 @@
     if (catChip) catChip.textContent = cleanCat;
     applyViewerDynamicTheme(it);
 
-    $("openRawBtn").href = mainUrl;
     const topFav = $("modalTopFavBtn");
     if (topFav) { topFav.classList.toggle("fav-active", isFavNow); topFav.setAttribute("aria-pressed", String(isFavNow)); }
     $("modalFavBtn").classList.toggle("fav-active", isFavNow);
