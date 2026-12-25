@@ -1245,11 +1245,12 @@
     } else simSec.hidden = true;
 
     const doDownload = () => downloadFile(mainUrl, it.file_main_name);
+    const doApply = () => applyWallpaper(it, mainUrl);
     const doFav = () => toggleFavorite(it, null, null);
     const doShare = async () => {
       const shareUrl = `${location.origin}${location.pathname.replace(/admin\.html$/, "")}?c=${it._src}&w=${encodeURIComponent(it.file_name)}`;
       try {
-        if (navigator.share) await navigator.share({ title: it.file_name, url: shareUrl });
+        if (navigator.share) await navigator.share({ title: it._title, url: shareUrl });
         else { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); }
       } catch {
         try { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); } catch {}
@@ -1258,6 +1259,10 @@
     $("downloadBtn").onclick = doDownload;
     const sheetDl = $("sheetDownloadBtn");
     if (sheetDl) sheetDl.onclick = doDownload;
+    const applyBtn = $("applyBtn");
+    if (applyBtn) applyBtn.onclick = doApply;
+    const sheetApplyBtn = $("sheetApplyBtn");
+    if (sheetApplyBtn) sheetApplyBtn.onclick = doApply;
     $("modalFavBtn").onclick = doFav;
     const topFavBtn = $("modalTopFavBtn");
     if (topFavBtn) topFavBtn.onclick = doFav;
@@ -1275,8 +1280,12 @@
       history.replaceState({ mywallsOverlay: "viewer" }, "", url);
     }
 
-    if (!keepScroll && viewerScroll) viewerScroll.scrollTop = 0;
-    modalBackdrop.classList.remove("chrome-hidden", "in-details");
+    // Preserve chrome-hidden fullscreen state when swiping horizontally!
+    if (!keepScroll) {
+      modalBackdrop.classList.remove("chrome-hidden", "in-details");
+      const sh = $("viewerSheet");
+      if (sh) sh.scrollTop = 0;
+    }
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
     if (!keepScroll) enterTrueFullscreen();
@@ -1307,6 +1316,28 @@
     if (currentMode === "all") url.searchParams.delete("c");
     else url.searchParams.set("c", currentMode);
     history.replaceState(null, "", url);
+  }
+
+  async function applyWallpaper(it, url) {
+    // Web apps can't bypass OS chooser, so share the actual image file on Android
+    // to launch the native chooser (Set as wallpaper / Photos / Gallery).
+    if (navigator.share && navigator.canShare) {
+      showToast("Opening wallpaper chooser…");
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("fetch failed");
+        const blob = await resp.blob();
+        const file = new File([blob], it.file_main_name, { type: blob.type || "image/jpeg" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: it._title || "Wallpaper", files: [file] });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    await downloadFile(url, it.file_main_name);
+    showToast("Saved — open in Gallery to set as wallpaper");
   }
 
   async function downloadFile(url, filename) {
@@ -1523,11 +1554,6 @@
       setSearchDrawerOpen(!searchDrawer.classList.contains("open"));
     });
   }
-  const collapseDetailsBtn = $("collapseDetailsBtn");
-  const collapseSheetHandle = $("collapseSheetHandle");
-  const collapseSheet = () => { if (viewerScroll) viewerScroll.scrollTo({ top: 0, behavior: "smooth" }); };
-  if (collapseDetailsBtn) collapseDetailsBtn.addEventListener("click", collapseSheet);
-  if (collapseSheetHandle) collapseSheetHandle.addEventListener("click", collapseSheet);
   if (quickResetBtn) quickResetBtn.addEventListener("click", resetAllFilters);
 
   let searchTimer;
@@ -1567,38 +1593,51 @@
   // Fullscreen Viewer controls
   $("closeModal").addEventListener("click", closeModal);
 
-  const scrollToDetails = () => {
-    if (!viewerScroll) return;
-    const atDetails = viewerScroll.scrollTop > 120;
-    viewerScroll.scrollTo({ top: atDetails ? 0 : window.innerHeight * 0.78, behavior: "smooth" });
+  // True Slide-Up Details Sheet controls
+  const viewerSheet = $("viewerSheet");
+  const viewerSheetScrim = $("viewerSheetScrim");
+  const openDetailsSheet = () => {
+    modalBackdrop.classList.remove("chrome-hidden");
+    modalBackdrop.classList.add("in-details");
+    if (viewerSheet) viewerSheet.scrollTop = 0;
   };
-  $("detailsBtn").addEventListener("click", scrollToDetails);
-  $("swipeCue").addEventListener("click", scrollToDetails);
+  const closeDetailsSheet = () => {
+    modalBackdrop.classList.remove("in-details");
+  };
+  const scrollToDetails = () => {
+    if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
+    else openDetailsSheet();
+  };
+  $("detailsBtn").addEventListener("click", openDetailsSheet);
+  $("swipeCue").addEventListener("click", openDetailsSheet);
+  if (viewerSheetScrim) viewerSheetScrim.addEventListener("click", closeDetailsSheet);
+  const collapseDetailsBtn = $("collapseDetailsBtn");
+  const collapseSheetHandle = $("collapseSheetHandle");
+  if (collapseDetailsBtn) collapseDetailsBtn.addEventListener("click", closeDetailsSheet);
+  if (collapseSheetHandle) collapseSheetHandle.addEventListener("click", closeDetailsSheet);
 
-  if (viewerScroll) {
-    let vsTick = false;
-    const modalMediaEl = $("modalMedia");
-    viewerScroll.addEventListener("scroll", () => {
-      if (vsTick) return;
-      vsTick = true;
-      requestAnimationFrame(() => {
-        const y = viewerScroll.scrollTop;
-        modalBackdrop.classList.toggle("in-details", y > 80);
-        if (modalMediaEl) {
-          const py = Math.min(y * 0.24, 180);
-          modalImg.style.setProperty("--parallax-y", `${py}px`);
-          if (!zoomPan.zoomed && !touchDraggingX) {
-            modalImg.style.transform = y > 0 ? `translate3d(0, ${-py}px, 0)` : "";
-          }
-        }
-        vsTick = false;
-      });
+  // Swipe UP on bottom viewer card to open Details sheet
+  const viewerCardEl = $("viewerCard");
+  if (viewerCardEl) {
+    let vcY = 0;
+    viewerCardEl.addEventListener("touchstart", (e) => { if (e.touches.length === 1) vcY = e.touches[0].clientY; }, { passive: true });
+    viewerCardEl.addEventListener("touchend", (e) => {
+      if (e.changedTouches.length === 1 && vcY - e.changedTouches[0].clientY > 42) openDetailsSheet();
+    }, { passive: true });
+  }
+  // Swipe DOWN at top of Details sheet to dismiss
+  if (viewerSheet) {
+    let vsY = 0;
+    viewerSheet.addEventListener("touchstart", (e) => { if (e.touches.length === 1) vsY = e.touches[0].clientY; }, { passive: true });
+    viewerSheet.addEventListener("touchend", (e) => {
+      if (viewerSheet.scrollTop <= 2 && e.changedTouches[0].clientY - vsY > 64) closeDetailsSheet();
     }, { passive: true });
   }
 
-  // Single tap on wallpaper toggles chrome; double-tap toggles zoom at tap point
+  // Instant 1-tap toggle on entire fullscreen stage (including black borders); double-tap zooms
   let tapTimer = null;
   let lastTapAt = 0;
+  let lastGestureMoved = false;
   function toggleZoom(clientX, clientY) {
     if (zoomPan.zoomed) {
       zoomPan.scale = 1;
@@ -1621,10 +1660,18 @@
     zoomPan.scale = targetScale;
     applyZoomTransform(true);
   }
-  modalImg.addEventListener("click", (e) => {
-    if (zoomPan.dragging || zoomPan.pinching) return;
+  const mediaStageTap = $("modalMedia");
+  mediaStageTap.addEventListener("click", (e) => {
+    if (zoomPan.dragging || zoomPan.pinching || lastGestureMoved) {
+      lastGestureMoved = false;
+      return;
+    }
+    if (modalBackdrop.classList.contains("in-details")) {
+      closeDetailsSheet();
+      return;
+    }
     const now = Date.now();
-    if (now - lastTapAt < 260) {
+    if (now - lastTapAt < 210) {
       clearTimeout(tapTimer);
       lastTapAt = 0;
       toggleZoom(e.clientX, e.clientY);
@@ -1632,12 +1679,8 @@
     }
     lastTapAt = now;
     tapTimer = setTimeout(() => {
-      if (viewerScroll && viewerScroll.scrollTop > 80) {
-        viewerScroll.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        modalBackdrop.classList.toggle("chrome-hidden");
-      }
-    }, 240);
+      modalBackdrop.classList.toggle("chrome-hidden");
+    }, 210);
   });
   // Desktop mouse drag-to-pan while zoomed (touch panning handled in touch listeners below)
   modalImg.addEventListener("pointerdown", (e) => {
@@ -1712,7 +1755,9 @@
 
   mediaEl.addEventListener("touchstart", (e) => {
     if (slideBusy) return;
+    lastGestureMoved = false;
     if (e.touches.length === 2) {
+      lastGestureMoved = true;
       // Cancel any active horizontal swipe immediately when starting pinch
       if (touchDraggingX) {
         touchDraggingX = false;
@@ -1779,6 +1824,7 @@
     const dy = e.touches[0].clientY - touchStartY;
     if (!touchDraggingX && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       touchDraggingX = true;
+      lastGestureMoved = true;
       modalImg.classList.add("dragging");
       modalImg.style.transition = "none";
     }
@@ -1860,7 +1906,10 @@
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
     if (modalBackdrop.classList.contains("open")) {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") {
+        if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
+        else closeModal();
+      }
       else if (e.key === "ArrowLeft") stepModal(-1);
       else if (e.key === "ArrowRight") stepModal(1);
       else if (e.key.toLowerCase() === "f") toggleFavorite(filtered[activeModalIdx], null, null);
