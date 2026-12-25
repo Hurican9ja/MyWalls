@@ -1,7 +1,7 @@
 {
   "name": "MyWalls",
   "short_name": "MyWalls",
-  "description": "Browse, search, favorite, and download 6,600+ curated mobile & PC wallpapers in full resolution.",
+  "description": "Curated wallpapers for Mobile & PC. Search by mood, style, character or color, favorite offline, and install on any device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

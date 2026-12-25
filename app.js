@@ -53,7 +53,12 @@
   let deferredInstallPrompt = null;
   let suggestTerms = [];
   let suggestActive = -1;
-  let zoomPan = { zoomed: false, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
+  let zoomPan = {
+    scale: 1, x: 0, y: 0, zoomed: false,
+    dragging: false, sx: 0, sy: 0,
+    pinching: false, startDist: 0, startScale: 1,
+    startMidX: 0, startMidY: 0, startX: 0, startY: 0,
+  };
 
   let favorites = new Set();
   let recentKeys = [];
@@ -194,7 +199,7 @@
   function buildSearchText(item) {
     const d = item.data || {};
     return [
-      item.file_name, item.category, item.resolution, item.orientation,
+      item.file_name, item.category, item.orientation,
       d.series, d.art_style, d.mood, d.scene_description, d.environment, d.lighting, d.type,
       ...(d.character_names || []), ...(d.primary_colors || []), ...(d.secondary_colors || []),
       ...(d.style_influences || []), ...(d.objects || []), ...(d.tags || []),
@@ -365,7 +370,7 @@
     if (heroEyebrow) heroEyebrow.textContent = "Pick of the day";
     if (heroTitle) heroTitle.textContent = pick.file_name.replace(/-/g, " ");
     if (heroMeta) {
-      heroMeta.textContent = [pick._src === "pc" ? "PC" : "Mobile", pick.category, pick.resolution].filter(Boolean).join(" · ");
+      heroMeta.textContent = [pick._src === "pc" ? "PC" : "Mobile", pick.category].filter(Boolean).join(" · ");
     }
     heroCard.hidden = false;
   }
@@ -410,20 +415,16 @@
     try {
       if (mode === "mobile" || mode === "pc") {
         activeItems = await ensureSource(mode);
-        if (brandSub) brandSub.textContent = `${activeItems.length.toLocaleString()} walls`;
       } else {
         const [mob, pc] = await Promise.all([ensureSource("mobile"), ensureSource("pc")]);
         const combined = [...mob, ...pc];
         if (mode === "favorites") {
           activeItems = combined.filter((it) => favorites.has(itemKey(it)));
-          if (brandSub) brandSub.textContent = `${activeItems.length.toLocaleString()} saved`;
         } else if (mode === "recent") {
           const map = new Map(combined.map((it) => [itemKey(it), it]));
           activeItems = recentKeys.map((k) => map.get(k)).filter(Boolean);
-          if (brandSub) brandSub.textContent = `${activeItems.length} viewed`;
         } else {
           activeItems = combined;
-          if (brandSub) brandSub.textContent = `${combined.length.toLocaleString()} walls`;
         }
       }
       populateDynamicFilters(activeItems);
@@ -467,10 +468,10 @@
     }
     const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     categoryChips.innerHTML = "";
-    const addChip = (label, value, count) => {
+    const addChip = (label, value) => {
       const b = document.createElement("button");
       b.className = `chip${activeCategory === value ? " active" : ""}`;
-      b.innerHTML = `${label}<span class="count">${count.toLocaleString()}</span>`;
+      b.textContent = label;
       b.addEventListener("click", () => {
         activeCategory = value;
         for (const el of categoryChips.children) el.classList.remove("active");
@@ -479,8 +480,8 @@
       });
       categoryChips.appendChild(b);
     };
-    addChip("All", "ALL", activeItems.length);
-    for (const [cat, count] of sorted) addChip(cat, cat, count);
+    addChip("All", "ALL");
+    for (const [cat] of sorted) addChip(cat, cat);
   }
 
   function applyFilters() {
@@ -523,7 +524,7 @@
     const dot = $("filterActiveDot");
     if (dot) dot.hidden = !hasTrayFilter;
     if (metaBar) metaBar.hidden = !hasActiveFilter;
-    if (resultsCount) resultsCount.textContent = `${filtered.length.toLocaleString()} result${filtered.length === 1 ? "" : "s"}`;
+    if (resultsCount) resultsCount.textContent = activeCategory !== "ALL" ? activeCategory : "Filtered view";
 
     renderHero(!hasActiveFilter);
 
@@ -646,7 +647,7 @@
       const dlBtn = document.createElement("button");
       dlBtn.type = "button";
       dlBtn.className = "card-action-btn";
-      dlBtn.title = "Download full-res";
+      dlBtn.title = "Download";
       dlBtn.setAttribute("aria-label", "Download wallpaper");
       dlBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`;
       dlBtn.addEventListener("click", (e) => { e.stopPropagation(); downloadFile(mainUrl, it.file_main_name); });
@@ -657,7 +658,7 @@
 
       const ov = document.createElement("div");
       ov.className = "card-overlay";
-      ov.innerHTML = `<span class="card-title">${it.file_name.replace(/-/g, " ")}</span><span class="card-badge">${it.resolution || ""}</span>`;
+      ov.innerHTML = `<span class="card-title">${it.file_name.replace(/-/g, " ")}</span>`;
       card.appendChild(ov);
 
       frag.appendChild(card);
@@ -666,7 +667,7 @@
     grid.appendChild(frag);
     renderedCount = end;
     sentinel.hidden = renderedCount >= filtered.length;
-    if (!sentinel.hidden) sentinel.textContent = `Loading more (${renderedCount.toLocaleString()} / ${filtered.length.toLocaleString()})…`;
+    if (!sentinel.hidden) sentinel.textContent = "Loading more…";
   }
 
   function findSimilar(target) {
@@ -687,10 +688,82 @@
     return scored.slice(0, 6).map((x) => x[1]);
   }
 
+  const MAX_ZOOM = 4;
+  function clampZoomPan(x, y, scale) {
+    const media = $("modalMedia");
+    const vw = media ? media.clientWidth : window.innerWidth;
+    const vh = media ? media.clientHeight : window.innerHeight;
+    const maxX = Math.max(0, (vw * (scale - 1)) / 2);
+    const maxY = Math.max(0, (vh * (scale - 1)) / 2);
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  }
+
+  function applyZoomTransform(animate = false) {
+    const zoomed = zoomPan.scale > 1.04;
+    zoomPan.zoomed = zoomed;
+    const media = $("modalMedia");
+    modalImg.classList.toggle("zoomed", zoomed);
+    if (media) media.classList.toggle("is-zoomed", zoomed);
+    if (viewerScroll) viewerScroll.classList.toggle("zoom-locked", zoomed);
+    modalImg.style.transition = animate ? "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+    if (!zoomed) {
+      zoomPan.scale = 1;
+      zoomPan.x = 0;
+      zoomPan.y = 0;
+      modalImg.style.transform = animate ? "translate3d(0, 0, 0)" : "";
+    } else {
+      const clamped = clampZoomPan(zoomPan.x, zoomPan.y, zoomPan.scale);
+      zoomPan.x = clamped.x;
+      zoomPan.y = clamped.y;
+      modalImg.style.transform = `translate3d(${zoomPan.x}px, ${zoomPan.y}px, 0) scale(${zoomPan.scale})`;
+    }
+    if (animate) {
+      setTimeout(() => {
+        if (!zoomPan.pinching && !zoomPan.dragging && !touchDraggingX && !slideBusy) {
+          modalImg.style.transition = "";
+        }
+      }, 270);
+    }
+  }
+
   function resetZoom() {
-    zoomPan = { zoomed: false, x: 0, y: 0, dragging: false, sx: 0, sy: 0 };
+    zoomPan.scale = 1;
+    zoomPan.x = 0;
+    zoomPan.y = 0;
+    zoomPan.zoomed = false;
+    zoomPan.dragging = false;
+    zoomPan.pinching = false;
     modalImg.classList.remove("zoomed");
+    const media = $("modalMedia");
+    if (media) media.classList.remove("is-zoomed");
+    if (viewerScroll) viewerScroll.classList.remove("zoom-locked");
     modalImg.style.transform = "";
+  }
+
+  function enterTrueFullscreen() {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const req = modalBackdrop.requestFullscreen || modalBackdrop.webkitRequestFullscreen;
+      if (req) {
+        const res = req.call(modalBackdrop, { navigationUI: "hide" });
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      }
+    } catch {}
+  }
+
+  function exitTrueFullscreen() {
+    try {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl) return;
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) {
+        const res = ex.call(document);
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      }
+    } catch {}
   }
 
   const SWIPE_GAP = 16;
@@ -808,7 +881,7 @@
     const titleText = it.file_name.replace(/-/g, " ");
     $("modalTitle").textContent = titleText;
     $("viewerTopTitle").textContent = titleText;
-    $("modalSubtitle").textContent = `${it._src === "pc" ? "PC / Desktop" : "Mobile"} · ${it.category || "#wall"} · ${it.resolution || ""}`;
+    $("modalSubtitle").textContent = `${it._src === "pc" ? "PC / Desktop" : "Mobile"} · ${it.category || "#wall"}`;
     $("openRawBtn").href = mainUrl;
     $("modalFavBtn").classList.toggle("fav-active", favorites.has(itemKey(it)));
     modalImg.alt = d.scene_description || it.file_name;
@@ -826,13 +899,10 @@
     hi.src = mainUrl;
     preloadAdjacent(idx);
 
-    // Coherent ColorOS details grid (clean normal font, skips unknown values)
-    const fmtExt = (it.file_main_name.split(".").pop() || "img").toUpperCase();
+    // Coherent ColorOS details grid (no dimensions, resolution, or format)
     const tiles = [
-      ["Dimensions", `${it.width} × ${it.height}`, true],
-      ["Resolution", it.resolution || fmtExt, true],
+      ["Collection", it._src === "pc" ? "PC / Desktop" : "Mobile", true],
       ["Category", it.category || "—", true],
-      ["Format", fmtExt, true],
     ];
     if (d.art_style && d.art_style !== "unknown") tiles.push(["Style", d.art_style.replace(/-/g, " "), false]);
     if (d.mood && d.mood !== "unknown") tiles.push(["Mood", d.mood.replace(/-/g, " "), false]);
@@ -930,9 +1000,11 @@
     modalBackdrop.classList.remove("chrome-hidden", "in-details");
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
+    if (!keepScroll) enterTrueFullscreen();
   }
 
   function closeModalUI() {
+    exitTrueFullscreen();
     resetZoom();
     clearSwipeGhosts();
     slideBusy = false;
@@ -959,7 +1031,7 @@
   }
 
   async function downloadFile(url, filename) {
-    showToast("Downloading full-res…");
+    showToast("Downloading wallpaper…");
     try {
       const resp = await fetch(url);
       if (!resp.ok) throw new Error("fetch failed");
@@ -1171,22 +1243,38 @@
     }, { passive: true });
   }
 
-  // Single tap on wallpaper toggles chrome; double-tap toggles zoom
+  // Single tap on wallpaper toggles chrome; double-tap toggles zoom at tap point
   let tapTimer = null;
   let lastTapAt = 0;
-  function toggleZoom() {
-    zoomPan.zoomed = !zoomPan.zoomed;
-    zoomPan.x = 0; zoomPan.y = 0;
-    modalImg.classList.toggle("zoomed", zoomPan.zoomed);
-    modalImg.style.transform = zoomPan.zoomed ? "scale(2) translate(0px, 0px)" : "";
+  function toggleZoom(clientX, clientY) {
+    if (zoomPan.zoomed) {
+      zoomPan.scale = 1;
+      zoomPan.x = 0;
+      zoomPan.y = 0;
+      applyZoomTransform(true);
+      return;
+    }
+    const targetScale = 2.5;
+    if (typeof clientX === "number" && typeof clientY === "number") {
+      const rect = modalImg.getBoundingClientRect();
+      const ox = clientX - (rect.left + rect.width / 2);
+      const oy = clientY - (rect.top + rect.height / 2);
+      zoomPan.x = -ox * (targetScale - 1);
+      zoomPan.y = -oy * (targetScale - 1);
+    } else {
+      zoomPan.x = 0;
+      zoomPan.y = 0;
+    }
+    zoomPan.scale = targetScale;
+    applyZoomTransform(true);
   }
-  modalImg.addEventListener("click", () => {
-    if (zoomPan.dragging) return;
+  modalImg.addEventListener("click", (e) => {
+    if (zoomPan.dragging || zoomPan.pinching) return;
     const now = Date.now();
     if (now - lastTapAt < 260) {
       clearTimeout(tapTimer);
       lastTapAt = 0;
-      toggleZoom();
+      toggleZoom(e.clientX, e.clientY);
       return;
     }
     lastTapAt = now;
@@ -1198,14 +1286,19 @@
       }
     }, 240);
   });
+  // Desktop mouse drag-to-pan while zoomed (touch panning handled in touch listeners below)
   modalImg.addEventListener("pointerdown", (e) => {
-    if (!zoomPan.zoomed) return;
-    zoomPan.sx = e.clientX - zoomPan.x; zoomPan.sy = e.clientY - zoomPan.y;
+    if (e.pointerType === "touch" || !zoomPan.zoomed) return;
+    zoomPan.sx = e.clientX - zoomPan.x;
+    zoomPan.sy = e.clientY - zoomPan.y;
     zoomPan.dragging = false;
     const onMove = (ev) => {
       zoomPan.dragging = true;
-      zoomPan.x = ev.clientX - zoomPan.sx; zoomPan.y = ev.clientY - zoomPan.sy;
-      modalImg.style.transform = `scale(2) translate(${zoomPan.x / 2}px, ${zoomPan.y / 2}px)`;
+      const c = clampZoomPan(ev.clientX - zoomPan.sx, ev.clientY - zoomPan.sy, zoomPan.scale);
+      zoomPan.x = c.x;
+      zoomPan.y = c.y;
+      modalImg.style.transition = "none";
+      modalImg.style.transform = `translate3d(${zoomPan.x}px, ${zoomPan.y}px, 0) scale(${zoomPan.scale})`;
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
@@ -1216,11 +1309,35 @@
     window.addEventListener("pointerup", onUp);
   });
 
-  // Live horizontal drag-follow swipe with full-opacity adjacent preview (no fade!)
+  // Trackpad pinch-to-zoom on desktop (ctrl + wheel)
+  const mediaEl = $("modalMedia");
+  mediaEl.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey || !modalBackdrop.classList.contains("open")) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    const next = Math.max(1, Math.min(MAX_ZOOM, zoomPan.scale * factor));
+    const ratio = next / zoomPan.scale;
+    const rect = mediaEl.getBoundingClientRect();
+    const ox = e.clientX - (rect.left + rect.width / 2);
+    const oy = e.clientY - (rect.top + rect.height / 2);
+    zoomPan.x = (zoomPan.x - ox) * ratio + ox;
+    zoomPan.y = (zoomPan.y - oy) * ratio + oy;
+    zoomPan.scale = next;
+    applyZoomTransform(false);
+  }, { passive: false });
+
+  // Two-finger pinch zoom + 1-finger pan when zoomed + live horizontal swipe carousel
   let touchStartX = 0;
   let touchStartY = 0;
   let touchDraggingX = false;
-  const mediaEl = $("modalMedia");
+  let panStartX = 0;
+  let panStartY = 0;
+  let panBaseX = 0;
+  let panBaseY = 0;
+
+  function touchDist(t1, t2) {
+    return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+  }
 
   function ensureDragGhost(dir) {
     if (filtered.length <= 1 || !mediaEl) return null;
@@ -1232,7 +1349,7 @@
     g.className = "swipe-ghost dragging";
     g.alt = "";
     g.setAttribute("aria-hidden", "true");
-    g.decoding = "async";
+    g.decoding = "sync";
     g.src = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
     mediaEl.insertBefore(g, modalImg.nextSibling);
     dragGhost = g;
@@ -1241,13 +1358,70 @@
   }
 
   mediaEl.addEventListener("touchstart", (e) => {
-    if (zoomPan.zoomed || slideBusy || e.touches.length !== 1) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    touchDraggingX = false;
+    if (slideBusy) return;
+    if (e.touches.length === 2) {
+      // Cancel any active horizontal swipe immediately when starting pinch
+      if (touchDraggingX) {
+        touchDraggingX = false;
+        clearSwipeGhosts();
+      }
+      clearTimeout(tapTimer);
+      zoomPan.pinching = true;
+      zoomPan.startDist = Math.max(1, touchDist(e.touches[0], e.touches[1]));
+      zoomPan.startScale = zoomPan.scale;
+      zoomPan.startMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      zoomPan.startMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      zoomPan.startX = zoomPan.x;
+      zoomPan.startY = zoomPan.y;
+      modalImg.style.transition = "none";
+      return;
+    }
+    if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchDraggingX = false;
+      if (zoomPan.zoomed) {
+        panStartX = touchStartX;
+        panStartY = touchStartY;
+        panBaseX = zoomPan.x;
+        panBaseY = zoomPan.y;
+        zoomPan.dragging = false;
+      }
+    }
   }, { passive: true });
+
   mediaEl.addEventListener("touchmove", (e) => {
-    if (zoomPan.zoomed || slideBusy || e.touches.length !== 1) return;
+    if (slideBusy) return;
+    if (zoomPan.pinching && e.touches.length === 2) {
+      e.preventDefault();
+      const dist = touchDist(e.touches[0], e.touches[1]);
+      const rawScale = zoomPan.startScale * (dist / zoomPan.startDist);
+      const nextScale = Math.max(1, Math.min(MAX_ZOOM, rawScale));
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const rect = mediaEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const ratio = nextScale / zoomPan.startScale;
+      zoomPan.x = (zoomPan.startX - (zoomPan.startMidX - cx)) * ratio + (midX - cx);
+      zoomPan.y = (zoomPan.startY - (zoomPan.startMidY - cy)) * ratio + (midY - cy);
+      zoomPan.scale = nextScale;
+      applyZoomTransform(false);
+      return;
+    }
+    if (zoomPan.zoomed && e.touches.length === 1) {
+      e.preventDefault();
+      zoomPan.dragging = true;
+      const dx = e.touches[0].clientX - panStartX;
+      const dy = e.touches[0].clientY - panStartY;
+      const c = clampZoomPan(panBaseX + dx, panBaseY + dy, zoomPan.scale);
+      zoomPan.x = c.x;
+      zoomPan.y = c.y;
+      modalImg.style.transition = "none";
+      modalImg.style.transform = `translate3d(${zoomPan.x}px, ${zoomPan.y}px, 0) scale(${zoomPan.scale})`;
+      return;
+    }
+    if (e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - touchStartX;
     const dy = e.touches[0].clientY - touchStartY;
     if (!touchDraggingX && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
@@ -1263,9 +1437,34 @@
       const g = ensureDragGhost(dir);
       if (g) g.style.transform = `translate3d(${dx + dir * travel}px, 0, 0)`;
     }
-  }, { passive: true });
+  }, { passive: false });
+
   mediaEl.addEventListener("touchend", (e) => {
-    if (zoomPan.zoomed || slideBusy) return;
+    if (zoomPan.pinching) {
+      if (e.touches.length < 2) {
+        zoomPan.pinching = false;
+        if (zoomPan.scale < 1.06) {
+          zoomPan.scale = 1;
+          zoomPan.x = 0;
+          zoomPan.y = 0;
+          applyZoomTransform(true);
+        } else {
+          applyZoomTransform(true);
+          if (e.touches.length === 1) {
+            panStartX = e.touches[0].clientX;
+            panStartY = e.touches[0].clientY;
+            panBaseX = zoomPan.x;
+            panBaseY = zoomPan.y;
+          }
+        }
+      }
+      return;
+    }
+    if (zoomPan.zoomed) {
+      setTimeout(() => { zoomPan.dragging = false; }, 0);
+      return;
+    }
+    if (slideBusy) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (touchDraggingX && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.05 && filtered.length > 1) {
@@ -1292,6 +1491,11 @@
     }
   }, { passive: true });
   mediaEl.addEventListener("touchcancel", () => {
+    if (zoomPan.pinching) {
+      zoomPan.pinching = false;
+      applyZoomTransform(true);
+      return;
+    }
     if (!touchDraggingX) return;
     modalImg.classList.remove("dragging");
     modalImg.style.transition = SWIPE_EASE;
