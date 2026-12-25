@@ -616,9 +616,9 @@ main {
   padding: 10px max(var(--page-pad), env(safe-area-inset-right)) 84px max(var(--page-pad), env(safe-area-inset-left));
 }
 .grid { display: grid; gap: 14px; }
-.grid.is-masonry { display: flex; align-items: flex-start; gap: 14px; }
-.masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.grid.is-masonry .card { width: 100%; flex-shrink: 0; }
+.grid.is-masonry { display: flex; align-items: flex-start; gap: 6px; }
+.masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.grid.is-masonry .card { width: 100%; flex-shrink: 0; border-radius: 10px; }
 .grid.is-justified { display: flex; flex-direction: column; gap: 4px; }
 .gp-row { display: flex; flex-direction: row; gap: 4px; width: 100%; }
 .grid.is-justified .card { flex: 0 0 auto; border-radius: 4px; animation: none; }
@@ -1775,7 +1775,7 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .hero-top-vignette { opacity: 1; }
   .hero-footer { left: 14px; right: 14px; bottom: 16px; }
 
-  main { padding-top: 10px; padding-bottom: 24px; }
+  main { padding: 8px max(8px, env(safe-area-inset-right)) 24px max(8px, env(safe-area-inset-left)); }
   body.no-hero main { padding-top: calc(118px + env(safe-area-inset-top)); }
 
   .grid, .grid.is-masonry, .masonry-col { gap: 10px; }

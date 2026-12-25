@@ -2159,7 +2159,7 @@
     return { img, rect: r };
   }
   function cardCornerRadius() {
-    return isDesktopJustified() ? 4 : 16;
+    return isDesktopJustified() ? 4 : 10;
   }
 
   function openModal(idx, keepScroll = false) {
