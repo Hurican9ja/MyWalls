@@ -26,7 +26,7 @@ jobs:
       - name: Stage static PWA
         run: |
           mkdir -p _site
-          cp index.html admin.html app.css app.js admin-upload.js manifest.webmanifest manifest-admin.webmanifest sw.js icon.svg icon-192.png icon-512.png apple-touch-icon.png og-image.png _site/
+          cp index.html admin.html app.css app.js admin-upload.js manifest.webmanifest manifest-admin.webmanifest sw.js icon.svg icon-192.png icon-512.png apple-touch-icon.png og-image.png og-card-v2.png _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
