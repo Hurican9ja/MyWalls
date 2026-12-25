@@ -21,13 +21,27 @@
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
-  <header class="site-header">
+
+  <header class="site-header" id="siteHeader">
     <div class="header-inner">
+      <!-- Desktop Brand -->
       <div class="brand">
         <div class="brand-mark"><img src="./icon.svg" alt="" width="28" height="28" /></div>
         <span class="brand-title">MyWalls <span class="admin-pill">Admin</span></span>
       </div>
 
+      <!-- Mobile Compact Collection Switch (All | Phone | Desktop) -->
+      <div class="mode-pill" role="tablist" aria-label="Collection scope">
+        <button type="button" class="mode-pill-btn active" data-scope="all" aria-selected="true" aria-label="All wallpapers">All</button>
+        <button type="button" class="mode-pill-btn" data-scope="mobile" aria-selected="false" aria-label="Mobile wallpapers">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18h3"/></svg>
+        </button>
+        <button type="button" class="mode-pill-btn" data-scope="pc" aria-selected="false" aria-label="PC wallpapers">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="4" width="19" height="13" rx="2.4"/><path d="M8.5 20h7M12 17v3"/></svg>
+        </button>
+      </div>
+
+      <!-- Desktop Inline Navigation Tabs -->
       <nav class="desk-nav" role="tablist" aria-label="Wallpaper collection">
         <button id="tabAll" role="tab" aria-selected="true" class="active" data-mode="all">All</button>
         <button id="tabMobile" role="tab" aria-selected="false" data-mode="mobile">Mobile</button>
@@ -36,22 +50,23 @@
         <button id="tabRecent" role="tab" aria-selected="false" data-mode="recent">Recent</button>
       </nav>
 
+      <!-- Circular Frosted Action Icons -->
       <div class="header-actions">
         <button class="icon-action btn-upload-dot" id="uploadOpenBtn" title="Upload wallpapers" aria-label="Upload wallpapers">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
         </button>
-        <button class="icon-action" id="searchToggleBtn" title="Search &amp; filters (/)" aria-label="Search and filters" aria-expanded="false" aria-controls="searchDrawer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4-4"/></svg>
+        <button class="icon-action desk-only-search" id="searchToggleBtn" title="Search &amp; filters (/)" aria-label="Search and filters" aria-expanded="false" aria-controls="searchDrawer">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.2"/><path d="m20 20-3.8-3.8"/></svg>
           <span class="filter-active-dot" id="filterActiveDot" hidden></span>
         </button>
-        <button class="icon-action" id="surpriseBtn" title="Random wallpaper" aria-label="Random wallpaper">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="4.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+        <button class="icon-action circle-glass" id="surpriseBtn" title="Random wallpaper" aria-label="Random wallpaper">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><rect x="3.5" y="3.5" width="17" height="17" rx="4.2"/><circle cx="8.8" cy="8.8" r="1.2" fill="currentColor"/><circle cx="15.2" cy="15.2" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
         </button>
-        <button class="icon-action" id="settingsBtn" title="Settings" aria-label="Open settings">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1Z"/></svg>
+        <button class="icon-action circle-glass" id="settingsBtn" title="Settings" aria-label="Open settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1Z"/></svg>
         </button>
         <button class="icon-action btn-install-dot" id="installBtn" hidden title="Install MyWalls Admin" aria-label="Install app">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
         </button>
       </div>
     </div>
@@ -86,56 +101,59 @@
         <div class="color-row" id="colorRow" role="group" aria-label="Filter by color"></div>
       </div>
     </div>
+
+    <!-- Category Pills Strip -->
+    <div class="cat-strip-wrap" aria-label="Categories">
+      <div class="chips-row" id="categoryChips" role="group" aria-label="Filter by category"></div>
+    </div>
   </header>
 
-  <section class="cat-strip-wrap" aria-label="Categories">
-    <div class="chips-row" id="categoryChips" role="group" aria-label="Filter by category"></div>
+  <!-- Full-bleed Hero Showcase Carousel -->
+  <section class="hero-stage" id="heroCard" hidden aria-label="Featured wallpapers">
+    <div class="hero-track" id="heroTrack">
+      <img id="heroImg" src="" alt="" decoding="async" />
+    </div>
+    <div class="hero-top-vignette" aria-hidden="true"></div>
+    <div class="hero-bottom-fade" aria-hidden="true"></div>
+    <div class="hero-footer">
+      <div class="hero-dots" id="heroDots" role="tablist" aria-label="Featured slides"></div>
+      <span class="hero-cat-pill" id="heroCatPill"></span>
+    </div>
   </section>
 
-  <main>
+  <main id="mainContent">
     <div class="meta-bar" id="metaBar" hidden>
       <span id="resultsCount"></span>
       <button class="meta-reset" id="quickResetBtn" type="button">Clear</button>
     </div>
-
-    <button class="hero-card" id="heroCard" type="button" hidden>
-      <img id="heroImg" src="" alt="" decoding="async" />
-      <div class="hero-scrim">
-        <span class="hero-eyebrow" id="heroEyebrow">Pick of the day</span>
-        <span class="hero-title" id="heroTitle"></span>
-        <span class="hero-meta" id="heroMeta"></span>
-      </div>
-    </button>
 
     <div id="stateBox" class="state-box"><div class="spinner"></div>Loading wallpapers…</div>
     <div id="grid" class="grid mode-all" hidden></div>
     <div id="sentinel" class="sentinel" hidden></div>
   </main>
 
-  <!-- Thumb-friendly Floating Bottom Navigation (Mobile, like Backdrops / Resplash / Panels) -->
-  <nav class="bottom-nav" aria-label="Primary navigation">
-    <button class="bnav-btn active" data-mode="all" aria-label="All wallpapers">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
-      <span>All</span>
+  <!-- Floating Split Bottom Dock (Mobile) -->
+  <div class="bottom-dock" role="navigation" aria-label="Primary navigation">
+    <nav class="dock-pill">
+      <button class="bnav-btn active" data-mode="all" aria-label="Home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.7 3.3a1 1 0 0 0-1.4 0l-7.5 7A1 1 0 0 0 4.5 12H6v7.5A1.5 1.5 0 0 0 7.5 21h3v-5a1.5 1.5 0 0 1 3 0v5h3a1.5 1.5 0 0 0 1.5-1.5V12h1.5a1 1 0 0 0 .7-1.7l-7.5-7Z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="bnav-btn" data-mode="favorites" aria-label="Favorites">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Favs</span>
+        <span class="bnav-dot" id="bnavFavBadge" hidden>0</span>
+      </button>
+      <button class="bnav-btn" data-mode="recent" aria-label="Recent">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+        <span>Recent</span>
+      </button>
+    </nav>
+    <button class="dock-search-btn" id="dockSearchBtn" aria-label="Search and filters" aria-expanded="false" aria-controls="searchDrawer">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.2"/><path d="m20 20-3.8-3.8"/></svg>
+      <span class="filter-active-dot" id="dockFilterDot" hidden></span>
     </button>
-    <button class="bnav-btn" data-mode="mobile" aria-label="Mobile wallpapers">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18h3"/></svg>
-      <span>Mobile</span>
-    </button>
-    <button class="bnav-btn" data-mode="pc" aria-label="PC wallpapers">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 20h8M12 17v3"/></svg>
-      <span>PC</span>
-    </button>
-    <button class="bnav-btn" data-mode="favorites" aria-label="Favorites">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-      <span>Favs</span>
-      <span class="bnav-dot" id="bnavFavBadge" hidden>0</span>
-    </button>
-    <button class="bnav-btn" data-mode="recent" aria-label="Recently viewed">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      <span>Recent</span>
-    </button>
-  </nav>
+  </div>
 
   <footer>
     MyWalls Admin — bookmark this page privately. Share the <a href="./index.html">public MyWalls link</a> (no upload button) with friends.
@@ -145,62 +163,96 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
   </button>
 
-  <!-- Fullscreen Gallery Viewer (tap to hide UI, scroll up for details) -->
+  <!-- True Fullscreen Gallery Viewer + Floating Bottom Card + Rounded Details Sheet -->
   <div id="modalBackdrop" class="viewer" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="viewer-scroll" id="viewerScroll">
       <section class="viewer-stage" id="modalMedia">
         <img id="modalImg" src="" alt="" />
 
         <div class="viewer-chrome viewer-top" id="viewerTop">
-          <button class="viewer-icon-btn" id="closeModal" aria-label="Back">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+          <button class="viewer-circle-btn" id="closeModal" aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
           </button>
-          <span class="viewer-top-title" id="viewerTopTitle"></span>
-          <div class="viewer-top-right">
-            <button class="viewer-icon-btn" id="detailsBtn" aria-label="Show details" title="Details (I)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-            </button>
-            <a class="viewer-icon-btn" id="openRawBtn" target="_blank" rel="noopener noreferrer" aria-label="Open original" title="Open original">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
-            </a>
-          </div>
+          <span class="viewer-badge-pill" id="viewerTopPill"></span>
+          <button class="viewer-circle-btn" id="modalTopFavBtn" aria-label="Toggle favorite" title="Favorite (F)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
         </div>
 
-        <div class="viewer-chrome viewer-bottom" id="viewerBottom">
-          <button class="viewer-swipe-cue" id="swipeCue" aria-label="Scroll up for details">
-            <span></span>
-          </button>
-          <div class="viewer-actions">
-            <button class="viewer-action" id="modalFavBtn" aria-label="Toggle favorite" title="Favorite (F)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-              <span>Favorite</span>
-            </button>
-            <button class="viewer-action" id="downloadBtn" aria-label="Download wallpaper" title="Download (D)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-              <span>Download</span>
-            </button>
-            <button class="viewer-action" id="shareBtn" aria-label="Share link" title="Share link">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
-              <span>Share</span>
-            </button>
+        <div class="viewer-chrome viewer-card-wrap" id="viewerBottom">
+          <div class="viewer-card">
+            <button class="viewer-handle-btn" id="swipeCue" aria-label="Open details"><span></span></button>
+            <div class="viewer-card-head">
+              <div class="viewer-card-meta">
+                <div class="viewer-card-title" id="viewerTopTitle"></div>
+                <div class="viewer-card-sub" id="viewerCardSub"></div>
+              </div>
+              <button class="viewer-details-pill" id="detailsBtn" type="button">
+                <span>Details</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg>
+              </button>
+            </div>
+            <div class="viewer-card-actions">
+              <button class="viewer-circle-sm" id="shareBtn" aria-label="Share link" title="Share link">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+              </button>
+              <a class="viewer-circle-sm" id="openRawBtn" target="_blank" rel="noopener noreferrer" aria-label="Open original" title="Open original">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+              </a>
+              <button class="viewer-download-cta" id="downloadBtn" type="button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                <span>Download</span>
+              </button>
+            </div>
           </div>
         </div>
-        <div class="viewer-fade"></div>
       </section>
 
       <section class="viewer-details" id="viewerDetails">
-        <div class="viewer-details-inner">
-          <div class="viewer-details-head">
-            <h2 class="viewer-title" id="modalTitle"></h2>
-            <p class="viewer-subtitle" id="modalSubtitle"></p>
+        <div class="viewer-sheet">
+          <button class="viewer-handle-btn" id="collapseSheetHandle" aria-label="Collapse details"><span></span></button>
+          <div class="viewer-sheet-head">
+            <div class="viewer-sheet-titles">
+              <h2 class="viewer-title" id="modalTitle"></h2>
+              <span class="viewer-cat-chip" id="modalCatChip"></span>
+            </div>
+            <button class="viewer-circle-sm" id="collapseDetailsBtn" aria-label="Close details">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
           </div>
 
-          <div class="details-grid" id="modalDetailsGrid"></div>
           <p class="modal-desc" id="modalDesc" hidden></p>
-          <div id="colorsSection" hidden><div class="section-label">Colors</div><div class="swatch-row" id="modalColors"></div></div>
-          <div id="tagsSection" hidden><div class="section-label">Tags</div><div class="tag-list" id="modalTags"></div></div>
-          <div id="similarSection" hidden><div class="section-label">Similar wallpapers</div><div class="similar-grid" id="similarGrid"></div></div>
+          <div class="sheet-divider"></div>
+          <div class="details-grid" id="modalDetailsGrid"></div>
+          <div id="colorsSection" hidden>
+            <div class="palette-head">
+              <span class="section-label">Color palette</span>
+              <span class="palette-hint">Tap to copy</span>
+            </div>
+            <div class="palette-strip" id="modalColors"></div>
+          </div>
+          <div id="tagsSection" hidden>
+            <div class="section-label">Tags</div>
+            <div class="tag-list" id="modalTags"></div>
+          </div>
+          <div id="similarSection" hidden>
+            <div class="section-label">Similar wallpapers</div>
+            <div class="similar-grid" id="similarGrid"></div>
+          </div>
           <div class="kbd-hint"><strong>← / →</strong> browse · <strong>F</strong> fav · <strong>D</strong> download · <strong>I</strong> details · <strong>Z</strong> zoom · <strong>Esc</strong> close</div>
+
+          <div class="sheet-actions">
+            <button class="viewer-circle-sm" id="sheetShareBtn" aria-label="Share link">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+            </button>
+            <button class="viewer-circle-sm" id="modalFavBtn" aria-label="Toggle favorite">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button class="viewer-download-cta" id="sheetDownloadBtn" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>Download</span>
+            </button>
+          </div>
         </div>
       </section>
     </div>

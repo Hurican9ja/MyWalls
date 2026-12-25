@@ -78,17 +78,18 @@
   const sortSelect = $("sortSelect");
   const searchDrawer = $("searchDrawer");
   const searchToggleBtn = $("searchToggleBtn");
+  const dockSearchBtn = $("dockSearchBtn");
+  const dockFilterDot = $("dockFilterDot");
   const categoryChips = $("categoryChips");
   const colorRow = $("colorRow");
   const resultsCount = $("resultsCount");
   const metaBar = $("metaBar");
   const quickResetBtn = $("quickResetBtn");
   const heroCard = $("heroCard");
+  const heroTrack = $("heroTrack");
   const heroImg = $("heroImg");
-  const heroEyebrow = $("heroEyebrow");
-  const heroTitle = $("heroTitle");
-  const heroMeta = $("heroMeta");
-  const brandSub = $("brandSub");
+  const heroDots = $("heroDots");
+  const heroCatPill = $("heroCatPill");
   const modalBackdrop = $("modalBackdrop");
   const viewerScroll = $("viewerScroll");
   const modalImg = $("modalImg");
@@ -99,8 +100,13 @@
   const settingsBackdrop = $("settingsBackdrop");
   const THEME_KEY = "mywalls_theme_v1";
   const toTopBtn = $("toTopBtn");
+  let lastScope = ["mobile", "pc"].includes(currentMode) ? currentMode : "all";
+  let heroItems = [];
+  let heroSlideIdx = 0;
+  let heroTimer = null;
   let heroItem = null;
   let heroHiRes = null;
+  let heroBusy = false;
   let drawerOverflowTimer = null;
 
   const baseRaw = (src) => `https://raw.githubusercontent.com/${SOURCES[src].repo}/refs/heads/${SOURCES[src].branch}`;
@@ -288,7 +294,14 @@
     tabThumb.style.transform = `translateX(${active.offsetLeft}px)`;
   }
 
+  function syncHeaderSolid() {
+    const noHero = document.body.classList.contains("no-hero");
+    const drawerOpen = searchDrawer && searchDrawer.classList.contains("open");
+    document.body.classList.toggle("header-solid", noHero || drawerOpen || window.scrollY > 40);
+  }
+
   function updateTabUI() {
+    if (["all", "mobile", "pc"].includes(currentMode)) lastScope = currentMode;
     const map = { all: "tabAll", mobile: "tabMobile", pc: "tabPc", favorites: "tabFav", recent: "tabRecent" };
     for (const [m, id] of Object.entries(map)) {
       const btn = $(id);
@@ -297,8 +310,14 @@
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-selected", String(on));
     }
+    document.querySelectorAll(".mode-pill-btn").forEach((btn) => {
+      const on = btn.dataset.scope === currentMode;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
     document.querySelectorAll(".bnav-btn").forEach((btn) => {
-      const on = btn.dataset.mode === currentMode;
+      const bm = btn.dataset.mode;
+      const on = bm === "all" ? ["all", "mobile", "pc"].includes(currentMode) : bm === currentMode;
       btn.classList.toggle("active", on);
       if (on) btn.setAttribute("aria-current", "page");
       else btn.removeAttribute("aria-current");
@@ -312,10 +331,12 @@
     if (!searchDrawer) return;
     clearTimeout(drawerOverflowTimer);
     searchDrawer.classList.toggle("open", open);
-    if (searchToggleBtn) {
-      searchToggleBtn.classList.toggle("is-open", open);
-      searchToggleBtn.setAttribute("aria-expanded", String(open));
+    for (const btn of [searchToggleBtn, dockSearchBtn]) {
+      if (!btn) continue;
+      btn.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", String(open));
     }
+    syncHeaderSolid();
     if (open) {
       drawerOverflowTimer = setTimeout(() => {
         if (searchDrawer.classList.contains("open")) searchDrawer.classList.add("allow-overflow");
@@ -327,11 +348,101 @@
     }
   }
 
+  function stopHeroTimer() {
+    if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
+  }
+
+  function startHeroTimer() {
+    stopHeroTimer();
+    if (heroItems.length <= 1 || prefersReducedMotion()) return;
+    heroTimer = setInterval(() => {
+      if (document.hidden || modalBackdrop.classList.contains("open") || (heroCard && heroCard.hidden) || window.scrollY > 420) return;
+      showHeroSlide((heroSlideIdx + 1) % heroItems.length, 1);
+    }, 6000);
+  }
+
+  function showHeroSlide(idx, dir = 0) {
+    if (!heroItems.length || !heroImg || !heroTrack || heroBusy) return;
+    const targetIdx = (idx + heroItems.length) % heroItems.length;
+    const pick = heroItems[targetIdx];
+    if (!pick) return;
+
+    const raw = baseRaw(pick._src);
+    const cacheUrl = `${raw}/cache/${encodeURIComponent(pick.file_cache_name)}`;
+    const mainUrl = `${raw}/main/${encodeURIComponent(pick.file_main_name)}`;
+    const doAnimate = dir !== 0 && heroItem && heroItem !== pick && !prefersReducedMotion();
+
+    heroSlideIdx = targetIdx;
+    heroItem = pick;
+    if (heroDots) {
+      Array.from(heroDots.children).forEach((el, i) => {
+        el.classList.toggle("active", i === targetIdx);
+        el.setAttribute("aria-selected", String(i === targetIdx));
+      });
+    }
+    if (heroCatPill) {
+      const cat = String(pick.category || "#wall").replace(/^#/, "");
+      heroCatPill.textContent = cat || "Featured";
+    }
+
+    const applyNewSrc = () => {
+      heroImg.style.objectPosition = pick._src === "mobile" ? "center 22%" : "center 28%";
+      heroImg.alt = (pick.data && pick.data.scene_description) || pick.file_name;
+      heroImg.src = cacheUrl;
+      if (heroHiRes) { heroHiRes.onload = null; heroHiRes = null; }
+      const hi = new Image();
+      heroHiRes = hi;
+      hi.onload = () => { if (heroItem === pick && heroHiRes === hi) heroImg.src = mainUrl; };
+      hi.src = mainUrl;
+    };
+
+    if (!doAnimate) {
+      applyNewSrc();
+      return;
+    }
+
+    heroBusy = true;
+    const w = heroTrack.clientWidth || window.innerWidth;
+    const ghost = document.createElement("img");
+    ghost.className = "hero-ghost";
+    ghost.alt = "";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.src = heroImg.currentSrc || heroImg.src;
+    ghost.style.objectPosition = heroImg.style.objectPosition || "center 28%";
+    ghost.style.transition = "none";
+    ghost.style.transform = "translate3d(0, 0, 0)";
+    heroTrack.appendChild(ghost);
+
+    applyNewSrc();
+    heroImg.style.transition = "none";
+    heroImg.style.transform = `translate3d(${dir * w}px, 0, 0)`;
+
+    void ghost.offsetWidth;
+    requestAnimationFrame(() => {
+      const ease = "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)";
+      ghost.style.transition = ease;
+      ghost.style.transform = `translate3d(${-dir * w}px, 0, 0)`;
+      heroImg.style.transition = ease;
+      heroImg.style.transform = "translate3d(0, 0, 0)";
+    });
+
+    setTimeout(() => {
+      ghost.remove();
+      heroImg.style.transition = "";
+      heroImg.style.transform = "";
+      heroBusy = false;
+    }, 520);
+  }
+
   function renderHero(show) {
     if (!heroCard || !heroImg) return;
     if (!show || !filtered.length || currentMode === "favorites" || currentMode === "recent") {
+      stopHeroTimer();
       heroCard.hidden = true;
       heroItem = null;
+      heroItems = [];
+      document.body.classList.add("no-hero");
+      syncHeaderSolid();
       return;
     }
     const pool = currentMode === "all"
@@ -340,39 +451,41 @@
     const candidates = pool.length ? pool : filtered;
     const now = new Date();
     const daySeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    const pick = candidates[seededHash(`${currentMode}:${daySeed}`, daySeed) % candidates.length];
-    if (!pick) {
-      heroCard.hidden = true;
-      heroItem = null;
-      return;
+    const picked = [];
+    const seen = new Set();
+    const targetCount = Math.min(6, candidates.length);
+    for (let step = 0; step < targetCount * 3 && picked.length < targetCount; step++) {
+      const idx = seededHash(`${currentMode}:${daySeed}:${step}`, daySeed + step * 31) % candidates.length;
+      const cand = candidates[idx];
+      const key = itemKey(cand);
+      if (!seen.has(key)) { seen.add(key); picked.push(cand); }
     }
-    heroItem = pick;
-    const raw = baseRaw(pick._src);
-    const cacheUrl = `${raw}/cache/${encodeURIComponent(pick.file_cache_name)}`;
-    const mainUrl = `${raw}/main/${encodeURIComponent(pick.file_main_name)}`;
-    heroImg.classList.remove("loaded");
-    heroImg.style.objectPosition = pick._src === "mobile" ? "center 22%" : "center 28%";
-    heroImg.alt = (pick.data && pick.data.scene_description) || pick.file_name;
-    const onLoad = () => heroImg.classList.add("loaded");
-    heroImg.addEventListener("load", onLoad, { once: true });
-    heroImg.src = cacheUrl;
-    if (heroImg.complete) onLoad();
-    if (heroHiRes) { heroHiRes.onload = null; heroHiRes = null; }
-    const hi = new Image();
-    heroHiRes = hi;
-    hi.onload = () => {
-      if (heroItem === pick && heroHiRes === hi) {
-        heroImg.src = mainUrl;
-        heroImg.classList.add("loaded");
-      }
-    };
-    hi.src = mainUrl;
-    if (heroEyebrow) heroEyebrow.textContent = "Pick of the day";
-    if (heroTitle) heroTitle.textContent = pick.file_name.replace(/-/g, " ");
-    if (heroMeta) {
-      heroMeta.textContent = [pick._src === "pc" ? "PC" : "Mobile", pick.category].filter(Boolean).join(" · ");
+    heroItems = picked;
+    heroSlideIdx = 0;
+    if (heroDots) {
+      heroDots.innerHTML = "";
+      heroItems.forEach((_, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `hero-dot${i === 0 ? " active" : ""}`;
+        dot.setAttribute("role", "tab");
+        dot.setAttribute("aria-label", `Featured slide ${i + 1}`);
+        dot.setAttribute("aria-selected", String(i === 0));
+        dot.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (i !== heroSlideIdx) {
+            showHeroSlide(i, i > heroSlideIdx ? 1 : -1);
+            startHeroTimer();
+          }
+        });
+        heroDots.appendChild(dot);
+      });
     }
+    document.body.classList.remove("no-hero");
     heroCard.hidden = false;
+    syncHeaderSolid();
+    showHeroSlide(0, 0);
+    startHeroTimer();
   }
 
   function resetAllFilters() {
@@ -523,6 +636,7 @@
     const hasTrayFilter = query.length > 0 || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "random";
     const dot = $("filterActiveDot");
     if (dot) dot.hidden = !hasTrayFilter;
+    if (dockFilterDot) dockFilterDot.hidden = !hasTrayFilter;
     if (metaBar) metaBar.hidden = !hasActiveFilter;
     if (resultsCount) resultsCount.textContent = activeCategory !== "ALL" ? activeCategory : "Filtered view";
 
@@ -574,17 +688,19 @@
       if (added) btnEl.classList.add("heart-pop");
     }
     if (activeModalIdx >= 0 && filtered[activeModalIdx] && itemKey(filtered[activeModalIdx]) === k) {
-      const mBtn = $("modalFavBtn");
-      mBtn.classList.toggle("fav-active", added);
-      mBtn.classList.remove("heart-pop");
-      void mBtn.offsetWidth;
-      if (added) mBtn.classList.add("heart-pop");
+      for (const id of ["modalFavBtn", "modalTopFavBtn"]) {
+        const mBtn = $(id);
+        if (!mBtn) continue;
+        mBtn.classList.toggle("fav-active", added);
+        mBtn.classList.remove("heart-pop");
+        void mBtn.offsetWidth;
+        if (added) mBtn.classList.add("heart-pop");
+      }
     }
 
     showToast(added ? "Saved to Favorites (cached offline)" : "Removed from Favorites");
     if (currentMode === "favorites" && !added) {
       activeItems = activeItems.filter((x) => itemKey(x) !== k);
-      if (brandSub) brandSub.textContent = `${activeItems.length.toLocaleString()} favorites saved locally`;
       renderCategoryChips();
       applyFilters();
     }
@@ -633,28 +749,23 @@
         card.appendChild(sb);
       }
 
-      const topActions = document.createElement("div");
-      topActions.className = "card-top-actions";
-
-      const favBtn = document.createElement("button");
-      favBtn.type = "button";
-      favBtn.className = `card-action-btn${isFav ? " fav-active" : ""}`;
-      favBtn.title = "Save to Favorites";
-      favBtn.setAttribute("aria-label", "Toggle favorite");
-      favBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
-      favBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleFavorite(it, card, favBtn); });
-
       const dlBtn = document.createElement("button");
       dlBtn.type = "button";
-      dlBtn.className = "card-action-btn";
+      dlBtn.className = "card-dl-btn";
       dlBtn.title = "Download";
       dlBtn.setAttribute("aria-label", "Download wallpaper");
       dlBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`;
       dlBtn.addEventListener("click", (e) => { e.stopPropagation(); downloadFile(mainUrl, it.file_main_name); });
+      card.appendChild(dlBtn);
 
-      topActions.appendChild(favBtn);
-      topActions.appendChild(dlBtn);
-      card.appendChild(topActions);
+      const favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = `card-fav-btn${isFav ? " fav-active" : ""}`;
+      favBtn.title = "Save to Favorites";
+      favBtn.setAttribute("aria-label", "Toggle favorite");
+      favBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+      favBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleFavorite(it, card, favBtn); });
+      card.appendChild(favBtn);
 
       const ov = document.createElement("div");
       ov.className = "card-overlay";
@@ -879,11 +990,26 @@
     const d = it.data || {};
 
     const titleText = it.file_name.replace(/-/g, " ");
+    const cleanCat = String(it.category || "Wall").replace(/^#/, "");
+    const srcLabel = it._src === "pc" ? "PC" : "Mobile";
+    const subParts = [];
+    if (d.art_style && d.art_style !== "unknown") subParts.push(d.art_style.replace(/-/g, " "));
+    if (d.mood && d.mood !== "unknown") subParts.push(d.mood.replace(/-/g, " "));
+    const isFavNow = favorites.has(itemKey(it));
+
     $("modalTitle").textContent = titleText;
     $("viewerTopTitle").textContent = titleText;
-    $("modalSubtitle").textContent = `${it._src === "pc" ? "PC / Desktop" : "Mobile"} · ${it.category || "#wall"}`;
+    const topPill = $("viewerTopPill");
+    if (topPill) topPill.textContent = `${srcLabel}  |  ${cleanCat}`;
+    const cardSub = $("viewerCardSub");
+    if (cardSub) cardSub.textContent = subParts.length ? subParts.join(" · ") : `${srcLabel} · ${cleanCat}`;
+    const catChip = $("modalCatChip");
+    if (catChip) catChip.textContent = cleanCat;
+
     $("openRawBtn").href = mainUrl;
-    $("modalFavBtn").classList.toggle("fav-active", favorites.has(itemKey(it)));
+    const topFav = $("modalTopFavBtn");
+    if (topFav) topFav.classList.toggle("fav-active", isFavNow);
+    $("modalFavBtn").classList.toggle("fav-active", isFavNow);
     modalImg.alt = d.scene_description || it.file_name;
 
     modalImg.src = cacheUrl;
@@ -899,15 +1025,16 @@
     hi.src = mainUrl;
     preloadAdjacent(idx);
 
-    // Coherent ColorOS details grid (no dimensions, resolution, or format)
+    // Coherent details tiles (zero dimensions, resolution, or format)
+    const orientMap = { tall: "Portrait", wide: "Landscape", ultrawide: "Ultrawide", square: "Square" };
     const tiles = [
       ["Collection", it._src === "pc" ? "PC / Desktop" : "Mobile", true],
-      ["Category", it.category || "—", true],
+      ["Orientation", orientMap[it._aspect] || "Standard", false],
     ];
-    if (d.art_style && d.art_style !== "unknown") tiles.push(["Style", d.art_style.replace(/-/g, " "), false]);
+    if (d.art_style && d.art_style !== "unknown") tiles.push(["Art style", d.art_style.replace(/-/g, " "), false]);
+    if (d.series && d.series !== "unknown") tiles.push(["Series", d.series, false]);
     if (d.mood && d.mood !== "unknown") tiles.push(["Mood", d.mood.replace(/-/g, " "), false]);
     if (d.environment && d.environment !== "unknown") tiles.push(["Environment", d.environment.replace(/-/g, " "), false]);
-    if (d.series && d.series !== "unknown") tiles.push(["Series", d.series, false]);
     const chars = (d.character_names || []).filter((c) => c && c.toLowerCase() !== "unknown");
     if (chars.length) tiles.push(["Character", chars.join(", "), false]);
     $("modalDetailsGrid").innerHTML = tiles
@@ -917,16 +1044,24 @@
     const desc = $("modalDesc");
     if (d.scene_description) { desc.textContent = d.scene_description; desc.hidden = false; } else desc.hidden = true;
 
+    // Interactive contiguous color palette strip (tap any swatch to copy hex!)
     const colorsSec = $("colorsSection");
     const colorsEl = $("modalColors");
-    const pcols = (d.primary_colors || []).slice(0, 6);
-    if (pcols.length) {
+    const mergedCols = [...new Set([...(d.primary_colors || []), ...(d.secondary_colors || [])].map((c) => String(c).toLowerCase()).filter(Boolean))].slice(0, 5);
+    if (mergedCols.length) {
       colorsEl.innerHTML = "";
-      for (const c of pcols) {
+      for (const c of mergedCols) {
+        const hex = (COLOR_HEX[c] || "#4b5563").toUpperCase();
         const sw = document.createElement("button");
-        sw.type = "button"; sw.className = "swatch"; sw.title = `Filter by ${c}`;
-        sw.style.background = COLOR_HEX[String(c).toLowerCase()] || "#4b5563";
-        sw.addEventListener("click", () => { closeModal(); searchInput.value = c; activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        sw.type = "button";
+        sw.className = "palette-swatch";
+        sw.title = `Copy ${hex} (${c})`;
+        sw.setAttribute("aria-label", `Copy color ${hex}`);
+        sw.innerHTML = `<span class="palette-color" style="background:${hex}"></span><span class="palette-hex">${hex.slice(1)}</span>`;
+        sw.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(hex); showToast(`Copied ${hex}`); }
+          catch { showToast(`${c} · ${hex}`); }
+        });
         colorsEl.appendChild(sw);
       }
       colorsSec.hidden = false;
@@ -974,9 +1109,9 @@
       simSec.hidden = false;
     } else simSec.hidden = true;
 
-    $("downloadBtn").onclick = () => downloadFile(mainUrl, it.file_main_name);
-    $("modalFavBtn").onclick = () => toggleFavorite(it, null, null);
-    $("shareBtn").onclick = async () => {
+    const doDownload = () => downloadFile(mainUrl, it.file_main_name);
+    const doFav = () => toggleFavorite(it, null, null);
+    const doShare = async () => {
       const shareUrl = `${location.origin}${location.pathname.replace(/admin\.html$/, "")}?c=${it._src}&w=${encodeURIComponent(it.file_name)}`;
       try {
         if (navigator.share) await navigator.share({ title: it.file_name, url: shareUrl });
@@ -985,6 +1120,15 @@
         try { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); } catch {}
       }
     };
+    $("downloadBtn").onclick = doDownload;
+    const sheetDl = $("sheetDownloadBtn");
+    if (sheetDl) sheetDl.onclick = doDownload;
+    $("modalFavBtn").onclick = doFav;
+    const topFavBtn = $("modalTopFavBtn");
+    if (topFavBtn) topFavBtn.onclick = doFav;
+    $("shareBtn").onclick = doShare;
+    const sheetSh = $("sheetShareBtn");
+    if (sheetSh) sheetSh.onclick = doShare;
 
     const url = new URL(location.href);
     url.searchParams.set("c", it._src);
@@ -1146,12 +1290,12 @@
     if (!favorites.size) return;
     if (confirm(`Remove all ${favorites.size} saved favorites from this device?`)) {
       favorites.clear(); saveFavs();
-      if (currentMode === "favorites") { activeItems = []; if (brandSub) brandSub.textContent = "0 favorites saved locally"; renderCategoryChips(); applyFilters(); }
+      if (currentMode === "favorites") { activeItems = []; renderCategoryChips(); applyFilters(); }
       showToast("Cleared favorites");
     }
   });
 
-  // Wire navigation (desktop tabs + mobile floating bottom dock)
+  // Wire navigation (desktop tabs + mobile scope pill + floating split bottom dock)
   const switchMode = (m) => {
     if (currentMode !== m) {
       window.scrollTo({ top: 0 });
@@ -1164,17 +1308,53 @@
     const el = $(id);
     if (el) el.addEventListener("click", () => switchMode(el.dataset.mode));
   }
+  document.querySelectorAll(".mode-pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchMode(btn.dataset.scope));
+  });
   document.querySelectorAll(".bnav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+    btn.addEventListener("click", () => {
+      const m = btn.dataset.mode;
+      switchMode(m === "all" ? (["mobile", "pc"].includes(currentMode) ? "all" : lastScope) : m);
+    });
   });
 
+  // Hero click + touch swipe carousel
   if (heroCard) {
-    heroCard.addEventListener("click", () => {
+    let hStartX = 0;
+    let hStartY = 0;
+    let hSwiped = false;
+    heroCard.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      hStartX = e.touches[0].clientX;
+      hStartY = e.touches[0].clientY;
+      hSwiped = false;
+    }, { passive: true });
+    heroCard.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - hStartX;
+      const dy = e.changedTouches[0].clientY - hStartY;
+      if (heroItems.length > 1 && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        hSwiped = true;
+        showHeroSlide(heroSlideIdx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+        startHeroTimer();
+      }
+    }, { passive: true });
+    heroCard.addEventListener("click", (e) => {
+      if (hSwiped || e.target.closest(".hero-dot")) { hSwiped = false; return; }
       if (!heroItem) return;
       const idx = filtered.findIndex((it) => itemKey(it) === itemKey(heroItem));
       if (idx >= 0) openModal(idx);
     });
   }
+  if (dockSearchBtn && searchDrawer) {
+    dockSearchBtn.addEventListener("click", () => {
+      setSearchDrawerOpen(!searchDrawer.classList.contains("open"));
+    });
+  }
+  const collapseDetailsBtn = $("collapseDetailsBtn");
+  const collapseSheetHandle = $("collapseSheetHandle");
+  const collapseSheet = () => { if (viewerScroll) viewerScroll.scrollTo({ top: 0, behavior: "smooth" }); };
+  if (collapseDetailsBtn) collapseDetailsBtn.addEventListener("click", collapseSheet);
+  if (collapseSheetHandle) collapseSheetHandle.addEventListener("click", collapseSheet);
   if (quickResetBtn) quickResetBtn.addEventListener("click", resetAllFilters);
 
   let searchTimer;
@@ -1217,7 +1397,7 @@
   const scrollToDetails = () => {
     if (!viewerScroll) return;
     const atDetails = viewerScroll.scrollTop > 120;
-    viewerScroll.scrollTo({ top: atDetails ? 0 : window.innerHeight * 0.62, behavior: "smooth" });
+    viewerScroll.scrollTo({ top: atDetails ? 0 : window.innerHeight * 0.78, behavior: "smooth" });
   };
   $("detailsBtn").addEventListener("click", scrollToDetails);
   $("swipeCue").addEventListener("click", scrollToDetails);
@@ -1532,6 +1712,7 @@
     scrollTick = true;
     requestAnimationFrame(() => {
       toTopBtn.classList.toggle("show", window.scrollY > 500);
+      syncHeaderSolid();
       scrollTick = false;
     });
   }, { passive: true });
