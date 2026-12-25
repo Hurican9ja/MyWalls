@@ -71,6 +71,7 @@
   );
   let moreLikeItem = null;
   let moreLikeList = null;
+  let scrollBeforeMoreLike = null;
   const tabScrollY = {};
   let pendingRestoreScroll = null;
 
@@ -945,6 +946,7 @@
     if (currentMode === "all") url.searchParams.delete("c");
     else url.searchParams.set("c", currentMode);
     if (!modalBackdrop.classList.contains("open") && !pendingDeepLink) url.searchParams.delete("w");
+    if (!moreLikeItem) url.searchParams.delete("similar");
     const q = searchInput.value.trim();
     if (q) url.searchParams.set("q", q); else url.searchParams.delete("q");
     if (activeCategory !== "ALL") url.searchParams.set("cat", activeCategory); else url.searchParams.delete("cat");
@@ -952,7 +954,10 @@
     if (moodFilter.value !== "ALL") url.searchParams.set("mood", moodFilter.value); else url.searchParams.delete("mood");
     if (styleFilter.value !== "ALL") url.searchParams.set("style", styleFilter.value); else url.searchParams.delete("style");
     if (aspectFilter.value !== "ALL") url.searchParams.set("aspect", aspectFilter.value); else url.searchParams.delete("aspect");
-    history.replaceState(modalBackdrop.classList.contains("open") ? { mywallsOverlay: "viewer" } : null, "", url);
+    const nextState = modalBackdrop.classList.contains("open")
+      ? { mywallsOverlay: "viewer" }
+      : (history.state && history.state.mywallsView === "morelike" && !moreLikeItem ? null : history.state);
+    history.replaceState(nextState, "", url);
   }
 
   function applyPendingFilterParams() {
@@ -1018,6 +1023,7 @@
       url.searchParams.delete("mood");
       url.searchParams.delete("style");
       url.searchParams.delete("aspect");
+      url.searchParams.delete("similar");
       history.replaceState(null, "", url);
     }
 
@@ -2049,9 +2055,15 @@
       moreLikeBtn.onclick = () => {
         const list = rankSimilarAll(it);
         if (!list.length) { showToast("No similar wallpapers found"); return; }
+        const prevY = window.scrollY;
         closeModalThen(() => {
+          scrollBeforeMoreLike = prevY;
           moreLikeItem = it;
           moreLikeList = list;
+          const mlUrl = new URL(location.href);
+          mlUrl.searchParams.delete("w");
+          mlUrl.searchParams.set("similar", itemKey(it));
+          history.pushState({ mywallsView: "morelike", key: itemKey(it) }, "", mlUrl);
           applyFilters();
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
@@ -2334,8 +2346,8 @@
     }
   });
 
-  // Intercept Android/browser Back gesture to step back cleanly inside overlays
-  window.addEventListener("popstate", () => {
+  // Intercept Android/browser/Mouse4/Mouse5 Back & Forward gestures cleanly across overlays and More like this
+  window.addEventListener("popstate", (e) => {
     if (settingsBackdrop.classList.contains("open")) {
       settingsHistoryPushed = false;
       closeSettingsUI();
@@ -2354,6 +2366,29 @@
         const fn = afterViewerClose;
         afterViewerClose = null;
         fn();
+      }
+      return;
+    }
+    const st = e.state;
+    if (st && st.mywallsView === "morelike" && st.key) {
+      const pool = [...(loadedSources.mobile || []), ...(loadedSources.pc || []), ...activeItems];
+      const found = pool.find((x) => itemKey(x) === st.key);
+      if (found) {
+        moreLikeItem = found;
+        moreLikeList = rankSimilarAll(found);
+        applyFilters();
+        window.scrollTo({ top: 0 });
+      }
+      return;
+    }
+    if (moreLikeItem) {
+      moreLikeItem = null;
+      moreLikeList = null;
+      applyFilters();
+      if (typeof scrollBeforeMoreLike === "number") {
+        const y = scrollBeforeMoreLike;
+        scrollBeforeMoreLike = null;
+        requestAnimationFrame(() => window.scrollTo({ top: y }));
       }
     }
   });
