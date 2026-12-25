@@ -133,6 +133,7 @@
   const bentoShowcase = $("bentoShowcase");
   const bentoGrid = $("bentoGrid");
   const bentoShuffleBtn = $("bentoShuffleBtn");
+  const feedEyebrow = $("feedEyebrow");
   let bentoSeed = 0;
   const heroTrack = $("heroTrack");
   const heroImg = $("heroImg");
@@ -690,20 +691,11 @@
     if (heroTrack) heroTrack.style.transform = "";
     if (heroFooterEl) { heroFooterEl.style.transform = ""; heroFooterEl.style.opacity = ""; }
     if (heroCard) heroCard.style.opacity = "";
-    if (bentoShowcase) { bentoShowcase.style.transform = ""; bentoShowcase.style.opacity = ""; }
   }
   function updateHeroParallax() {
-    if (prefersReducedMotion()) { resetHeroParallax(); return; }
+    if (prefersReducedMotion() || window.innerWidth > 760) { resetHeroParallax(); return; }
     const y = window.scrollY;
     if (y <= 1) { resetHeroParallax(); return; }
-    if (bentoShowcase && !bentoShowcase.hidden && window.innerWidth > 760) {
-      const bp = Math.min(1, y / 280);
-      if (y <= 360) {
-        bentoShowcase.style.transform = `translate3d(0, ${(bp * 16).toFixed(1)}px, 0)`;
-        bentoShowcase.style.opacity = String((1 - bp * 0.25).toFixed(3));
-      }
-      return;
-    }
     if (!heroCard || heroCard.hidden) { resetHeroParallax(); return; }
     if (!heroCardHeight) refreshHeroHeight();
     const h = heroCardHeight || 300;
@@ -859,6 +851,7 @@
     if (!bentoShowcase || !bentoGrid) return;
     if (!show || currentMode !== "all" || !filtered.length) {
       bentoShowcase.hidden = true;
+      if (feedEyebrow) feedEyebrow.hidden = true;
       bentoGrid.innerHTML = "";
       return;
     }
@@ -868,6 +861,7 @@
     const pcAny = pcWide.length ? pcWide : filtered.filter((it) => it._src === "pc");
     if (!pcAny.length || !mobAny.length) {
       bentoShowcase.hidden = true;
+      if (feedEyebrow) feedEyebrow.hidden = true;
       return;
     }
     const now = new Date();
@@ -876,7 +870,7 @@
     const pcPicks = pickFromPool(pcAny, 2, seed + 11, seen);
     const mobPicks = pickFromPool(mobAny, 2, seed + 73, seen);
     const ordered = [pcPicks[0], mobPicks[0], mobPicks[1], pcPicks[1]].filter(Boolean);
-    if (ordered.length < 3) { bentoShowcase.hidden = true; return; }
+    if (ordered.length < 3) { bentoShowcase.hidden = true; if (feedEyebrow) feedEyebrow.hidden = true; return; }
 
     const frag = document.createDocumentFragment();
     ordered.forEach((it) => {
@@ -916,6 +910,7 @@
     bentoGrid.innerHTML = "";
     bentoGrid.appendChild(frag);
     bentoShowcase.hidden = false;
+    if (feedEyebrow) feedEyebrow.hidden = false;
   }
 
   function renderHero(show) {
@@ -1176,6 +1171,7 @@
     sentinel.hidden = true;
     if (heroCard) heroCard.hidden = true;
     if (bentoShowcase) bentoShowcase.hidden = true;
+    if (feedEyebrow) feedEyebrow.hidden = true;
     if (metaBar) metaBar.hidden = true;
     stateBox.hidden = false;
     const M3E_LOADER = `<div class="m3e-loader-wrap" aria-hidden="true"><svg class="m3e-loader-svg" viewBox="0 0 48 48"><path class="m3e-loader-shape" d="M24 4c2.8 0 4.8 3.2 7.4 4.3 2.6 1.1 6.3-.1 8.3 1.9 2 2 .8 5.7 1.9 8.3 1.1 2.6 4.4 4.6 4.4 7.5 0 2.8-3.3 4.8-4.4 7.4-1.1 2.6.1 6.3-1.9 8.3-2 2-5.7.8-8.3 1.9-2.6 1.1-4.6 4.4-7.4 4.4-2.8 0-4.8-3.3-7.4-4.4-2.6-1.1-6.3.1-8.3-1.9-2-2-.8-5.7-1.9-8.3C5.3 30.8 2 28.8 2 26c0-2.9 3.3-4.9 4.4-7.5 1.1-2.6-.1-6.3 1.9-8.3 2-2 5.7-.8 8.3-1.9C19.2 7.2 21.2 4 24 4Z" transform="translate(0 -1)"/></svg></div>`;
