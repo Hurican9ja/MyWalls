@@ -585,10 +585,10 @@
       if (on) btn.setAttribute("aria-current", "page");
       else btn.removeAttribute("aria-current");
     });
-    grid.className = `grid mode-${currentMode}`;
+    grid.className = `grid is-masonry mode-${currentMode}`;
     requestAnimationFrame(moveTabThumb);
   }
-  window.addEventListener("resize", () => requestAnimationFrame(() => { moveTabThumb(); syncStatusBarMeta(); }), { passive: true });
+  window.addEventListener("resize", () => requestAnimationFrame(() => { moveTabThumb(); syncStatusBarMeta(); relayoutMasonryIfNeeded(); }), { passive: true });
 
   function setSearchDrawerOpen(open) {
     if (!searchDrawer) return;
@@ -924,6 +924,9 @@
     renderHero(!hasActiveFilter);
 
     grid.innerHTML = "";
+    masonryCols = [];
+    masonryHeights = [];
+    masonryNodes = [];
     renderedCount = 0;
 
     if (filtered.length === 0) {
@@ -1003,9 +1006,90 @@
     });
   }
 
+  let masonryCols = [];
+  let masonryHeights = [];
+  let masonryNodes = [];
+  let masonryColCount = 0;
+
+  function getMasonryColCount() {
+    const w = window.innerWidth;
+    if (currentMode === "pc") {
+      if (w < 600) return 1;
+      if (w < 920) return 2;
+      if (w < 1280) return 3;
+      return 4;
+    }
+    if (w < 600) return 2;
+    if (w < 920) return 3;
+    if (w < 1280) return 4;
+    return 5;
+  }
+
+  function getCardRatio(it) {
+    const w = Number(it.width);
+    const h = Number(it.height);
+    const raw = w > 0 && h > 0 ? w / h : (it._src === "pc" ? 16 / 9 : 9 / 19);
+    // Clamp extremes so ultrawides stay readable and ultra-tall walls don't hog a screen
+    return Math.max(0.50, Math.min(1.85, raw));
+  }
+
+  function shortestColIdx() {
+    let best = 0;
+    for (let c = 1; c < masonryHeights.length; c++) {
+      if (masonryHeights[c] < masonryHeights[best]) best = c;
+    }
+    return best;
+  }
+
+  function ensureMasonryCols() {
+    const count = getMasonryColCount();
+    if (masonryCols.length === count) return;
+    masonryColCount = count;
+    masonryCols = [];
+    masonryHeights = new Array(count).fill(0);
+    const frag = document.createDocumentFragment();
+    for (let c = 0; c < count; c++) {
+      const col = document.createElement("div");
+      col.className = "masonry-col";
+      masonryCols.push(col);
+      frag.appendChild(col);
+    }
+    grid.innerHTML = "";
+    grid.appendChild(frag);
+  }
+
+  function relayoutMasonryIfNeeded() {
+    if (!masonryNodes.length || grid.hidden) return;
+    const needed = getMasonryColCount();
+    if (needed === masonryColCount) return;
+    masonryColCount = needed;
+    masonryCols = [];
+    masonryHeights = new Array(needed).fill(0);
+    const colFrags = [];
+    for (let c = 0; c < needed; c++) {
+      const col = document.createElement("div");
+      col.className = "masonry-col";
+      masonryCols.push(col);
+      colFrags.push(document.createDocumentFragment());
+    }
+    for (const entry of masonryNodes) {
+      const ci = shortestColIdx();
+      colFrags[ci].appendChild(entry.el);
+      masonryHeights[ci] += 1 / entry.ratio + 0.04;
+    }
+    const gridFrag = document.createDocumentFragment();
+    for (let c = 0; c < needed; c++) {
+      masonryCols[c].appendChild(colFrags[c]);
+      gridFrag.appendChild(masonryCols[c]);
+    }
+    grid.innerHTML = "";
+    grid.appendChild(gridFrag);
+  }
+
   function renderMore() {
     if (renderedCount >= filtered.length) { sentinel.hidden = true; return; }
-    const frag = document.createDocumentFragment();
+    ensureMasonryCols();
+    const colFrags = masonryCols.map(() => document.createDocumentFragment());
     const end = Math.min(renderedCount + PAGE_SIZE, filtered.length);
     const showSrcBadge = currentMode === "all" || currentMode === "favorites" || currentMode === "recent";
 
@@ -1015,10 +1099,13 @@
       const cacheUrl = `${raw}/cache/${encodeURIComponent(it.file_cache_name)}`;
       const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
       const isFav = favorites.has(itemKey(it));
+      const ratio = getCardRatio(it);
 
       const card = document.createElement("div");
       card.className = `card${isFav ? " is-fav" : ""}`;
       card.dataset.key = itemKey(it);
+      card.style.aspectRatio = ratio.toFixed(4);
+      card.style.containIntrinsicSize = `auto 240px auto ${Math.round(240 / ratio)}px`;
       if (renderedCount === 0 && i < 8) card.style.animationDelay = `${i * 16}ms`;
 
       const openBtn = document.createElement("button");
@@ -1071,10 +1158,15 @@
       ov.innerHTML = `<span class="card-title">${esc(it._title)}</span>`;
       card.appendChild(ov);
 
-      frag.appendChild(card);
+      const ci = shortestColIdx();
+      colFrags[ci].appendChild(card);
+      masonryHeights[ci] += 1 / ratio + 0.04;
+      masonryNodes.push({ el: card, ratio });
     }
 
-    grid.appendChild(frag);
+    for (let c = 0; c < masonryCols.length; c++) {
+      if (colFrags[c].childNodes.length) masonryCols[c].appendChild(colFrags[c]);
+    }
     renderedCount = end;
     sentinel.hidden = renderedCount >= filtered.length;
     if (!sentinel.hidden) sentinel.textContent = "Loading more…";

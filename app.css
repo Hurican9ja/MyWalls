@@ -591,10 +591,13 @@ main {
   padding: 10px max(var(--page-pad), env(safe-area-inset-right)) 84px max(var(--page-pad), env(safe-area-inset-left));
 }
 .grid { display: grid; gap: 14px; }
+.grid.is-masonry { display: flex; align-items: flex-start; gap: 14px; }
+.masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.grid.is-masonry .card { width: 100%; }
 .grid > * { min-width: 0; }
-.grid.mode-mobile { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
-.grid.mode-pc { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.grid.mode-all, .grid.mode-favorites, .grid.mode-recent { grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); }
+.grid:not(.is-masonry).mode-mobile { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
+.grid:not(.is-masonry).mode-pc { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.grid:not(.is-masonry).mode-all, .grid:not(.is-masonry).mode-favorites, .grid:not(.is-masonry).mode-recent { grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); }
 
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(14px) scale(0.96); }
@@ -632,9 +635,9 @@ main {
   transition: transform 0.28s var(--m3e-spatial-fast);
 }
 .card.img-ready { animation: cardIn 0.34s var(--m3e-spatial-default) both; background: var(--card-bg); }
-.grid.mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
-.grid.mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }
-.grid.mode-all .card, .grid.mode-favorites .card, .grid.mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: auto 225px auto 315px; }
+.grid:not(.is-masonry).mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
+.grid:not(.is-masonry).mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }
+.grid:not(.is-masonry).mode-all .card, .grid:not(.is-masonry).mode-favorites .card, .grid:not(.is-masonry).mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: auto 225px auto 315px; }
 .card:hover { transform: translate3d(0, -3px, 0); box-shadow: var(--elev-2); }
 
 .card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; display: block; }
@@ -1460,11 +1463,11 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   main { padding-top: 10px; padding-bottom: 24px; }
   body.no-hero main { padding-top: calc(118px + env(safe-area-inset-top)); }
 
-  .grid { gap: 10px; }
-  .grid.mode-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid.mode-all, .grid.mode-favorites, .grid.mode-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid.mode-pc { grid-template-columns: 1fr; }
-  .grid.mode-pc .card { aspect-ratio: 16 / 9; }
+  .grid, .grid.is-masonry, .masonry-col { gap: 10px; }
+  .grid:not(.is-masonry).mode-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid:not(.is-masonry).mode-all, .grid:not(.is-masonry).mode-favorites, .grid:not(.is-masonry).mode-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid:not(.is-masonry).mode-pc { grid-template-columns: 1fr; }
+  .grid:not(.is-masonry).mode-pc .card { aspect-ratio: 16 / 9; }
   .card { border-radius: 20px; }
   .card-fav-btn { width: 38px; height: 38px; right: 8px; bottom: 8px; }
 
