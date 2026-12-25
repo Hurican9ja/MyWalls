@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v52";
+const SHELL_CACHE = "mywalls-pwa-v53";
 const DATA_CACHE = "mywalls-data-v1";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHARE_DB = "mywalls-share";
@@ -12,9 +12,9 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=52",
-  "./app.js?v=52",
-  "./admin-upload.js?v=52",
+  "./app.css?v=53",
+  "./app.js?v=53",
+  "./admin-upload.js?v=53",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",

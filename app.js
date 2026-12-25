@@ -3489,6 +3489,30 @@
     setTimeout(cleanup, 460);
   }, { passive: true });
 
+  window.wallwidgyGetActiveItem = () => (activeModalIdx >= 0 ? filtered[activeModalIdx] : null);
+  window.wallwidgyRemoveItem = (it) => {
+    if (!it) return;
+    const k = itemKey(it);
+    if (loadedSources[it._src]) loadedSources[it._src] = loadedSources[it._src].filter((x) => itemKey(x) !== k);
+    activeItems = activeItems.filter((x) => itemKey(x) !== k);
+    if (favorites.delete(k)) saveFavs();
+    recentKeys = recentKeys.filter((x) => x !== k);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentKeys)); } catch {}
+    if (moreLikeList) moreLikeList = moreLikeList.filter((x) => itemKey(x) !== k);
+    if (moreLikeItem && itemKey(moreLikeItem) === k) { moreLikeItem = null; moreLikeList = null; }
+    const oldIdx = activeModalIdx;
+    const wasOpen = modalBackdrop.classList.contains("open");
+    renderCategoryChips();
+    applyFilters();
+    if (wasOpen) {
+      if (filtered.length > 0) {
+        openModal(Math.min(Math.max(0, oldIdx), filtered.length - 1), true);
+      } else {
+        closeModalThen(null);
+      }
+    }
+  };
+
   saveFavs();
   renderQuickSearches();
   renderSystemPairSelects();

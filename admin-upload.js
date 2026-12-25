@@ -298,6 +298,168 @@
       tx.oncomplete = () => db.close();
     };
   }
+  // Atomic Wallpaper Deletion via GitHub Git Data API (works cleanly with 8+ MB index.json!)
+  let deletingBusy = false;
+  async function ghJson(url, token, opts = {}) {
+    const resp = await fetch(url, {
+      ...opts,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts.headers || {}),
+      },
+    });
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => "");
+      throw new Error(`HTTP ${resp.status}${errTxt ? `: ${errTxt.slice(0, 120)}` : ""}`);
+    }
+    return resp.status === 204 ? null : resp.json();
+  }
+
+  async function deleteActiveWallpaper() {
+    if (deletingBusy) return;
+    const it = window.wallwidgyGetActiveItem?.();
+    if (!it) return;
+    const token = getToken();
+    if (!token) {
+      window.wallwidgyToast?.("Save your GitHub token in Upload settings first");
+      uploadBtn.click();
+      setTimeout(() => tokenInput.focus(), 80);
+      return;
+    }
+    const srcInfo = SOURCES[it._src];
+    if (!srcInfo) return;
+    const label = it._title || it.file_name;
+    if (!confirm(`Permanently delete "${label}" from ${srcInfo.label}?\n\nThis removes the image, thumbnail, and index entry from GitHub and refreshes the CDN.`)) {
+      return;
+    }
+
+    deletingBusy = true;
+    const delBtns = ["deskDeleteBtn", "adminDeleteBtn", "sheetDeleteBtn"].map((id) => $(id)).filter(Boolean);
+    delBtns.forEach((b) => { b.classList.add("is-busy"); b.disabled = true; });
+    window.wallwidgyToast?.(`Deleting "${label}"…`);
+
+    try {
+      const { repo, branch } = srcInfo;
+      const apiBase = `https://api.github.com/repos/${repo}`;
+
+      // 1. Read HEAD commit + root tree
+      const refData = await ghJson(`${apiBase}/git/ref/heads/${branch}`, token);
+      const headSha = refData.object.sha;
+      const commitData = await ghJson(`${apiBase}/git/commits/${headSha}`, token);
+      const baseTreeSha = commitData.tree.sha;
+      const rootTree = await ghJson(`${apiBase}/git/trees/${baseTreeSha}`, token);
+
+      const entryOf = (p) => (rootTree.tree || []).find((x) => x.path === p);
+      const idxEntry = entryOf("index.json");
+      const liteEntry = entryOf("index-lite.json");
+      const mainDir = entryOf("main");
+      const cacheDir = entryOf("cache");
+      if (!idxEntry) throw new Error("index.json missing in repo");
+
+      // 2. Fetch fresh index JSON directly from Git blobs (bypasses 1 MB Contents API limit & CDN cache)
+      const fetchBlobText = async (sha) => {
+        const resp = await fetch(`${apiBase}/git/blobs/${sha}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw" },
+        });
+        if (!resp.ok) throw new Error(`Blob read HTTP ${resp.status}`);
+        return await resp.text();
+      };
+
+      const [idxText, liteText, mainTree, cacheTree] = await Promise.all([
+        fetchBlobText(idxEntry.sha),
+        liteEntry ? fetchBlobText(liteEntry.sha) : Promise.resolve(null),
+        mainDir ? ghJson(`${apiBase}/git/trees/${mainDir.sha}`, token) : Promise.resolve({ tree: [] }),
+        cacheDir ? ghJson(`${apiBase}/git/trees/${cacheDir.sha}`, token) : Promise.resolve({ tree: [] }),
+      ]);
+
+      const idxArr = JSON.parse(idxText);
+      const nextIdx = idxArr.filter((x) => x.file_name !== it.file_name);
+      const newIdxBlob = await ghJson(`${apiBase}/git/blobs`, token, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: JSON.stringify(nextIdx, null, 2), encoding: "utf-8" }),
+      });
+
+      const treeChanges = [
+        { path: "index.json", mode: "100644", type: "blob", sha: newIdxBlob.sha },
+      ];
+
+      if (liteText) {
+        const liteArr = JSON.parse(liteText);
+        const nextLite = liteArr.filter((x) => x.file_name !== it.file_name);
+        const newLiteBlob = await ghJson(`${apiBase}/git/blobs`, token, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: JSON.stringify(nextLite), encoding: "utf-8" }),
+        });
+        treeChanges.push({ path: "index-lite.json", mode: "100644", type: "blob", sha: newLiteBlob.sha });
+      }
+
+      if (it.file_main_name && (mainTree.tree || []).some((x) => x.path === it.file_main_name)) {
+        treeChanges.push({ path: `main/${it.file_main_name}`, mode: "100644", type: "blob", sha: null });
+      }
+      if (it.file_cache_name && (cacheTree.tree || []).some((x) => x.path === it.file_cache_name)) {
+        treeChanges.push({ path: `cache/${it.file_cache_name}`, mode: "100644", type: "blob", sha: null });
+      }
+
+      // 3. Create one atomic commit deleting files & updating indexes
+      const newTree = await ghJson(`${apiBase}/git/trees`, token, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ base_tree: baseTreeSha, tree: treeChanges }),
+      });
+      const newCommit = await ghJson(`${apiBase}/git/commits`, token, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: `Delete wallpaper: ${it.file_name} [skip ci]`,
+          tree: newTree.sha,
+          parents: [headSha],
+        }),
+      });
+      await ghJson(`${apiBase}/git/refs/heads/${branch}`, token, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sha: newCommit.sha, force: false }),
+      });
+
+      // 4. Update live UI immediately
+      window.wallwidgyRemoveItem?.(it);
+
+      // 5. Try to trigger Cloudflare Pages CDN sync automatically (requires Actions: write on token)
+      let cdnTriggered = false;
+      try {
+        await fetch(`${apiBase}/actions/workflows/process-new-wallpapers.yml/dispatches`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ref: branch }),
+        }).then((r) => { if (r.ok || r.status === 204) cdnTriggered = true; });
+      } catch {}
+
+      window.wallwidgyToast?.(
+        cdnTriggered
+          ? `Deleted "${label}" — CDN syncing in ~1 min`
+          : `Deleted "${label}" from GitHub (run Actions to refresh CDN)`
+      );
+    } catch (err) {
+      window.wallwidgyToast?.(`Delete failed: ${err.message}`);
+    } finally {
+      deletingBusy = false;
+      delBtns.forEach((b) => { b.classList.remove("is-busy"); b.disabled = false; });
+    }
+  }
+
+  for (const id of ["deskDeleteBtn", "adminDeleteBtn", "sheetDeleteBtn"]) {
+    const el = $(id);
+    if (el) el.addEventListener("click", (e) => { e.stopPropagation(); deleteActiveWallpaper(); });
+  }
+
   const sp = new URLSearchParams(location.search);
   if (sp.get("upload") === "1") setTimeout(() => uploadBtn.click(), 120);
   if (sp.get("shared") === "1") {

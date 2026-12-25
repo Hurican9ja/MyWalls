@@ -1387,6 +1387,8 @@ main {
   background: var(--v-surf-low);
   border-top-color: var(--v-outline);
 }
+.admin-del-btn:hover { background: rgba(239, 68, 68, 0.22) !important; color: #fca5a5 !important; }
+.admin-del-btn.is-busy { opacity: 0.45; pointer-events: none; }
 
 /* ==========================================================================
    M3E Dialogs (Settings & Admin Upload) + Segmented Grouped List Cards
