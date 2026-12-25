@@ -733,7 +733,12 @@
   let suggestDirty = false;
   let suggestSourceRef = [];
   let viewerHistoryPushed = false;
+  let detailsHistoryPushed = false;
   let settingsHistoryPushed = false;
+  let themesHistoryPushed = false;
+  let searchHistoryPushed = false;
+  let popClosingViewerAll = false;
+  let nonHomeDepth = 0;
 
   function populateDynamicFilters(items) {
     const moods = new Map();
@@ -871,8 +876,17 @@
     });
   }, { passive: true });
 
-  function setSearchDrawerOpen(open) {
+  function setSearchDrawerOpen(open, opts = {}) {
     if (!searchDrawer) return;
+    const wasOpen = searchDrawer.classList.contains("open");
+    if (open && !wasOpen && !opts.fromPopstate && !searchHistoryPushed) {
+      history.pushState({ mywallsOverlay: "search" }, "", location.href);
+      searchHistoryPushed = true;
+    } else if (!open && wasOpen && !opts.fromPopstate && searchHistoryPushed) {
+      searchHistoryPushed = false;
+      history.back();
+      return;
+    }
     clearTimeout(drawerOverflowTimer);
     searchDrawer.classList.toggle("open", open);
     for (const btn of [searchToggleBtn, dockSearchBtn]) {
@@ -1289,13 +1303,13 @@
     requestAnimationFrame(() => window.scrollTo({ top: y }));
   }
 
-  async function loadMode(mode) {
+  async function loadMode(mode, opts = {}) {
     currentMode = mode;
     moreLikeItem = null;
     moreLikeList = null;
     updateTabUI();
 
-    if (!hasInitialFilterParams) {
+    if (!hasInitialFilterParams && !opts.fromPopstate) {
       activeCategory = "ALL";
       activeColors.clear();
       moodFilter.value = "ALL";
@@ -1313,7 +1327,18 @@
       url.searchParams.delete("style");
       url.searchParams.delete("aspect");
       url.searchParams.delete("similar");
-      history.replaceState(null, "", url);
+      if (opts.pushHistory) {
+        history.pushState({ mywallsMode: mode, depth: nonHomeDepth }, "", url);
+      } else {
+        history.replaceState({ mywallsMode: mode, depth: nonHomeDepth }, "", url);
+      }
+    } else if (opts.fromPopstate) {
+      activeCategory = "ALL";
+      activeColors.clear();
+      moodFilter.value = "ALL";
+      styleFilter.value = "ALL";
+      aspectFilter.value = "ALL";
+      renderColorDots();
     }
 
     grid.hidden = true;
@@ -2632,16 +2657,20 @@
   function closeModalThen(fn) {
     if (viewerHistoryPushed) {
       afterViewerClose = fn;
+      const steps = detailsHistoryPushed ? -2 : -1;
+      popClosingViewerAll = true;
+      detailsHistoryPushed = false;
       viewerHistoryPushed = false;
-      history.back();
+      history.go(steps);
       return;
     }
+    detailsHistoryPushed = false;
     closeModalUI(Boolean(fn));
     const url = new URL(location.href);
     url.searchParams.delete("w");
     if (currentMode === "all") url.searchParams.delete("c");
     else url.searchParams.set("c", currentMode);
-    history.replaceState(null, "", url);
+    history.replaceState({ mywallsMode: currentMode, depth: nonHomeDepth }, "", url);
     if (fn) fn();
   }
 
@@ -2768,8 +2797,12 @@
   const settingsMainView = $("settingsMainView");
   const settingsThemesView = $("settingsThemesView");
   const settingsModalEl = settingsBackdrop.querySelector(".settings-modal");
-  const showSettingsView = (view) => {
+  const showSettingsView = (view, opts = {}) => {
     const showThemes = view === "themes";
+    if (showThemes && !themesHistoryPushed && !opts.fromPopstate && settingsBackdrop.classList.contains("open")) {
+      history.pushState({ mywallsOverlay: "themes" }, "", location.href);
+      themesHistoryPushed = true;
+    }
     if (settingsMainView) settingsMainView.hidden = showThemes;
     if (settingsThemesView) settingsThemesView.hidden = !showThemes;
     if (settingsModalEl) settingsModalEl.classList.toggle("is-themes-studio", showThemes);
@@ -2788,16 +2821,26 @@
   const closeSettingsUI = () => {
     settingsBackdrop.classList.remove("open");
     document.body.style.overflow = "";
-    showSettingsView("main");
+    showSettingsView("main", { fromPopstate: true });
     if (lastSettingsFocus && typeof lastSettingsFocus.focus === "function") {
       try { lastSettingsFocus.focus(); } catch {}
       lastSettingsFocus = null;
     }
   };
-  const closeSettings = () => {
-    if (settingsHistoryPushed) {
-      settingsHistoryPushed = false;
+  const backToSettingsMain = () => {
+    if (themesHistoryPushed) {
+      themesHistoryPushed = false;
       history.back();
+      return;
+    }
+    showSettingsView("main", { fromPopstate: true });
+  };
+  const closeSettings = () => {
+    const steps = (themesHistoryPushed ? 1 : 0) + (settingsHistoryPushed ? 1 : 0);
+    if (steps > 0) {
+      themesHistoryPushed = false;
+      settingsHistoryPushed = false;
+      history.go(-steps);
       return;
     }
     closeSettingsUI();
@@ -2805,7 +2848,7 @@
   $("settingsBtn").addEventListener("click", () => {
     lastSettingsFocus = document.activeElement;
     if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
-    showSettingsView("main");
+    showSettingsView("main", { fromPopstate: true });
     if (!settingsHistoryPushed) {
       history.pushState({ mywallsOverlay: "settings" }, "", location.href);
       settingsHistoryPushed = true;
@@ -2821,10 +2864,10 @@
   const tpCancelBtn = $("tpCancelBtn");
   const themeGridEl = $("themeGrid");
   if (openThemesBtn) openThemesBtn.addEventListener("click", () => showSettingsView("themes"));
-  if (backToSettingsBtn) backToSettingsBtn.addEventListener("click", () => showSettingsView("main"));
+  if (backToSettingsBtn) backToSettingsBtn.addEventListener("click", backToSettingsMain);
   if (closeSettingsThemes) closeSettingsThemes.addEventListener("click", closeSettings);
   if (tpApplyBtn) tpApplyBtn.addEventListener("click", commitDraftTheme);
-  if (tpCancelBtn) tpCancelBtn.addEventListener("click", () => showSettingsView("main"));
+  if (tpCancelBtn) tpCancelBtn.addEventListener("click", backToSettingsMain);
   document.querySelectorAll("[data-tp-frame]").forEach((btn) => {
     btn.addEventListener("click", () => setPreviewFrame(btn.dataset.tpFrame));
   });
@@ -2900,14 +2943,20 @@
   settingsBackdrop.addEventListener("click", (e) => { if (e.target === settingsBackdrop) closeSettings(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && settingsBackdrop.classList.contains("open")) {
-      if (settingsThemesView && !settingsThemesView.hidden) showSettingsView("main");
+      if (settingsThemesView && !settingsThemesView.hidden) backToSettingsMain();
       else closeSettings();
     }
   });
 
-  // Intercept Android/browser/Mouse4/Mouse5 Back & Forward gestures cleanly across overlays and More like this
+  // Intercept Android/browser/Mouse4/Mouse5 Back & Forward gestures cleanly across every layer until Home (then exit)
   window.addEventListener("popstate", (e) => {
     if (settingsBackdrop.classList.contains("open")) {
+      if (settingsThemesView && !settingsThemesView.hidden && themesHistoryPushed) {
+        themesHistoryPushed = false;
+        showSettingsView("main", { fromPopstate: true });
+        return;
+      }
+      themesHistoryPushed = false;
       settingsHistoryPushed = false;
       closeSettingsUI();
       return;
@@ -2919,11 +2968,23 @@
       return;
     }
     if (modalBackdrop.classList.contains("open")) {
+      if (!popClosingViewerAll && modalBackdrop.classList.contains("in-details") && detailsHistoryPushed) {
+        detailsHistoryPushed = false;
+        closeDetailsSheet({ fromPopstate: true });
+        return;
+      }
+      popClosingViewerAll = false;
+      detailsHistoryPushed = false;
       viewerHistoryPushed = false;
       const fn = afterViewerClose;
       afterViewerClose = null;
       closeModalUI(Boolean(fn));
       if (fn) fn();
+      return;
+    }
+    if (searchDrawer && searchDrawer.classList.contains("open") && searchHistoryPushed) {
+      searchHistoryPushed = false;
+      setSearchDrawerOpen(false, { fromPopstate: true });
       return;
     }
     const st = e.state;
@@ -2947,6 +3008,12 @@
         scrollBeforeMoreLike = null;
         requestAnimationFrame(() => window.scrollTo({ top: y }));
       }
+      return;
+    }
+    const nextMode = (st && st.mywallsMode) ? st.mywallsMode : "all";
+    nonHomeDepth = (st && typeof st.depth === "number") ? st.depth : 0;
+    if (nextMode !== currentMode) {
+      switchMode(nextMode, { fromPopstate: true });
     }
   });
   window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
@@ -3018,14 +3085,22 @@
   }
 
   // Wire navigation (desktop tabs + mobile scope pill + floating split bottom dock) with per-tab scroll memory & side-by-side slide transition
-  const switchMode = (m) => {
+  const switchMode = (m, opts = {}) => {
     if (currentMode !== m) {
       const prevMode = currentMode;
       tabScrollY[prevMode] = window.scrollY;
       pendingRestoreScroll = typeof tabScrollY[m] === "number" ? tabScrollY[m] : 0;
-      loadMode(m);
+      if (!opts.fromPopstate && m === "all" && nonHomeDepth > 0 && !searchHistoryPushed) {
+        const backSteps = -nonHomeDepth;
+        nonHomeDepth = 0;
+        history.go(backSteps);
+        return;
+      }
+      const pushHistory = !opts.fromPopstate && m !== "all";
+      if (pushHistory) nonHomeDepth++;
+      loadMode(m, { fromPopstate: opts.fromPopstate, pushHistory });
       animateTabTransition(prevMode, m);
-    } else if (window.scrollY > 40) {
+    } else if (!opts.fromPopstate && window.scrollY > 40) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
@@ -3249,12 +3324,22 @@
   };
   const openDetailsSheet = () => {
     if (pendingDetailsItem) populateDetailsSheet(pendingDetailsItem);
+    const wasOpen = modalBackdrop.classList.contains("in-details");
     modalBackdrop.classList.remove("chrome-hidden");
     modalBackdrop.classList.add("in-details");
     syncDeskInfoBtn(true);
     if (viewerSheet) viewerSheet.scrollTop = 0;
+    if (!wasOpen && !detailsHistoryPushed) {
+      history.pushState({ mywallsOverlay: "details" }, "", location.href);
+      detailsHistoryPushed = true;
+    }
   };
-  const closeDetailsSheet = () => {
+  const closeDetailsSheet = (opts = {}) => {
+    if (!opts.fromPopstate && detailsHistoryPushed) {
+      detailsHistoryPushed = false;
+      history.back();
+      return;
+    }
     modalBackdrop.classList.remove("in-details");
     syncDeskInfoBtn(false);
   };
