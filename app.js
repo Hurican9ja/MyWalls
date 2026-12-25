@@ -28,8 +28,15 @@
     cyan: "#06b6d4", teal: "#14b8a6", blue: "#3b82f6", azure: "#38bdf8", navy: "#1e3a8a",
     purple: "#a855f7", violet: "#8b5cf6", lavender: "#c4b5fd",
     brown: "#92400e", tan: "#d2b48c", beige: "#e7d8c1",
-    black: "#0f172a", charcoal: "#374151", gray: "#6b7280", silver: "#cbd5e1", white: "#f8fafc", cream: "#fef3c7",
+    black: "#0f172a", charcoal: "#374151", gray: "#6b7280", grey: "#6b7280", silver: "#cbd5e1", white: "#f8fafc", cream: "#fef3c7",
+    blonde: "#f5d78e", dark: "#111827", "dark-blue": "#1e3a8a", indigo: "#6366f1",
+    neon: "#39ff14", "neon-green": "#22c55e", "neon-pink": "#f43f8e", rainbow: "#ec4899",
+    sky: "#38bdf8", "sky-blue": "#38bdf8", slate: "#64748b", stone: "#a8a29e", turquoise: "#2dd4bf",
   };
+
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+  }
 
   const PAGE_SIZE = 60;
   const FAV_KEY = "wallwidgy_custom_favs_v1";
@@ -91,7 +98,6 @@
   const heroDots = $("heroDots");
   const heroCatPill = $("heroCatPill");
   const modalBackdrop = $("modalBackdrop");
-  const viewerScroll = $("viewerScroll");
   const modalImg = $("modalImg");
   const toast = $("toast");
   const favBadge = $("favBadge");
@@ -177,6 +183,33 @@
     const h = hex.replace("#", "");
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
+  function rgbHex(r, g, b) {
+    return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  }
+  function mixHex(a, b, t) {
+    const [ar, ag, ab] = hexRgb(a);
+    const [br, bg, bb] = hexRgb(b);
+    return rgbHex(ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t);
+  }
+  function relLum(hex) {
+    const [r, g, b] = hexRgb(hex).map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function contrastRatio(a, b) {
+    const la = relLum(a), lb = relLum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  function ensureAA(fg, bgs, toward, target = 4.55) {
+    let col = fg;
+    for (let step = 0; step <= 14; step++) {
+      if (bgs.every((bg) => contrastRatio(col, bg) >= target)) return col;
+      col = mixHex(fg, toward, (step + 1) * 0.06);
+    }
+    return toward;
+  }
   function rgba(hex, a) {
     const [r, g, b] = hexRgb(hex);
     return `rgba(${r}, ${g}, ${b}, ${a})`;
@@ -184,6 +217,11 @@
   function deriveThemeVars(def) {
     const [, , , scheme, tc, bg, surf, bdr, txt, mut, acc, onAcc] = def;
     const isLight = scheme === "light";
+    const softAlpha = isLight ? 0.14 : 0.17;
+    const accSoftBg = mixHex(bg, acc, softAlpha);
+    const accSoftSurf = mixHex(surf, acc, softAlpha);
+    const textDim = ensureAA(mut, [bg, surf], txt);
+    const accentFg = ensureAA(acc, [bg, surf, accSoftBg, accSoftSurf], txt);
     return {
       "--bg": bg,
       "--surface": rgba(surf, isLight ? 0.80 : 0.78),
@@ -194,11 +232,11 @@
       "--border-hover": rgba(acc, isLight ? 0.42 : 0.40),
       "--text": txt,
       "--text-muted": mut,
-      "--text-dim": rgba(mut, 0.82),
+      "--text-dim": textDim,
       "--accent": acc,
-      "--accent-soft": rgba(acc, isLight ? 0.14 : 0.17),
+      "--accent-soft": rgba(acc, softAlpha),
       "--accent-ink": onAcc,
-      "--accent-fg": acc,
+      "--accent-fg": accentFg,
       "--header-bg": rgba(tc, isLight ? 0.84 : 0.80),
       "--drawer-bg": rgba(tc, isLight ? 0.94 : 0.92),
       "--nav-bg": rgba(surf, isLight ? 0.88 : 0.84),
@@ -286,8 +324,9 @@
 
     document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
       const q = btn.dataset.quickTheme;
-      const on = (q === "system" && valid === "system") || (q === scheme && valid !== "system" && ((q === "dark" && valid === "dark") || (q === "light" && valid === "light")));
+      const on = (q === "system" && valid === "system") || (q === scheme && valid !== "system");
       btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
     });
     document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
       const on = btn.dataset.themeChoice === valid;
@@ -373,10 +412,10 @@
     const prevStyle = styleFilter.value;
     moodFilter.innerHTML = `<option value="ALL">All moods</option>` +
       [...moods.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20)
-        .map(([m, c]) => `<option value="${m}">${m} (${c})</option>`).join("");
+        .map(([m]) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
     styleFilter.innerHTML = `<option value="ALL">All styles</option>` +
       [...styles.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20)
-        .map(([s, c]) => `<option value="${s}">${s} (${c})</option>`).join("");
+        .map(([s]) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
     moodFilter.value = moods.has(prevMood) ? prevMood : "ALL";
     styleFilter.value = styles.has(prevStyle) ? prevStyle : "ALL";
 
@@ -696,7 +735,9 @@
         if (idx >= 0) openModal(idx);
       }
     } catch (err) {
-      stateBox.innerHTML = `Could not load index.json (${err.message}).<br /><br /><button class="btn" onclick="location.reload()">Retry</button>`;
+      stateBox.innerHTML = `Could not load index.json (${esc(err.message)}).<br /><br /><button class="btn" type="button" id="reloadRetryBtn">Retry</button>`;
+      const rb = $("reloadRetryBtn");
+      if (rb) rb.addEventListener("click", () => location.reload());
     }
   }
 
@@ -828,6 +869,7 @@
     if (cardEl) cardEl.classList.toggle("is-fav", added);
     if (btnEl) {
       btnEl.classList.toggle("fav-active", added);
+      btnEl.setAttribute("aria-pressed", String(added));
       btnEl.classList.remove("heart-pop");
       void btnEl.offsetWidth;
       if (added) btnEl.classList.add("heart-pop");
@@ -837,10 +879,12 @@
         const mBtn = $(id);
         if (!mBtn) continue;
         mBtn.classList.toggle("fav-active", added);
+        mBtn.setAttribute("aria-pressed", String(added));
         mBtn.classList.remove("heart-pop");
         void mBtn.offsetWidth;
         if (added) mBtn.classList.add("heart-pop");
       }
+      syncVisibleFavStates();
     }
 
     if (added && navigator.vibrate) try { navigator.vibrate(8); } catch {}
@@ -850,6 +894,18 @@
       renderCategoryChips();
       applyFilters();
     }
+  }
+
+  function syncVisibleFavStates() {
+    grid.querySelectorAll(".card[data-key]").forEach((card) => {
+      const isFav = favorites.has(card.dataset.key);
+      card.classList.toggle("is-fav", isFav);
+      const fb = card.querySelector(".card-fav-btn");
+      if (fb) {
+        fb.classList.toggle("fav-active", isFav);
+        fb.setAttribute("aria-pressed", String(isFav));
+      }
+    });
   }
 
   function renderMore() {
@@ -867,6 +923,7 @@
 
       const card = document.createElement("div");
       card.className = `card${isFav ? " is-fav" : ""}`;
+      card.dataset.key = itemKey(it);
       card.style.animationDelay = `${Math.min((i - renderedCount) * 18, 220)}ms`;
 
       const openBtn = document.createElement("button");
@@ -908,14 +965,15 @@
       favBtn.type = "button";
       favBtn.className = `card-fav-btn${isFav ? " fav-active" : ""}`;
       favBtn.title = "Save to Favorites";
-      favBtn.setAttribute("aria-label", "Toggle favorite");
+      favBtn.setAttribute("aria-label", `Toggle favorite for ${it._title}`);
+      favBtn.setAttribute("aria-pressed", String(isFav));
       favBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
       favBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleFavorite(it, card, favBtn); });
       card.appendChild(favBtn);
 
       const ov = document.createElement("div");
       ov.className = "card-overlay";
-      ov.innerHTML = `<span class="card-title">${it._title}</span>`;
+      ov.innerHTML = `<span class="card-title">${esc(it._title)}</span>`;
       card.appendChild(ov);
 
       frag.appendChild(card);
@@ -964,7 +1022,6 @@
     const media = $("modalMedia");
     modalImg.classList.toggle("zoomed", zoomed);
     if (media) media.classList.toggle("is-zoomed", zoomed);
-    if (viewerScroll) viewerScroll.classList.toggle("zoom-locked", zoomed);
     modalImg.style.transition = animate ? "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
     if (!zoomed) {
       zoomPan.scale = 1;
@@ -996,7 +1053,6 @@
     modalImg.classList.remove("zoomed");
     const media = $("modalMedia");
     if (media) media.classList.remove("is-zoomed");
-    if (viewerScroll) viewerScroll.classList.remove("zoom-locked");
     modalImg.style.transform = "";
   }
 
@@ -1039,6 +1095,7 @@
 
   function stepModal(dir, startOffsetPx = 0) {
     if (slideBusy || filtered.length <= 1 || zoomPan.zoomed) return;
+    clearTimeout(tapTimer);
     slideBusy = true;
     const nextIdx = (activeModalIdx + dir + filtered.length) % filtered.length;
     const mediaEl = $("modalMedia");
@@ -1154,8 +1211,9 @@
 
     $("openRawBtn").href = mainUrl;
     const topFav = $("modalTopFavBtn");
-    if (topFav) topFav.classList.toggle("fav-active", isFavNow);
+    if (topFav) { topFav.classList.toggle("fav-active", isFavNow); topFav.setAttribute("aria-pressed", String(isFavNow)); }
     $("modalFavBtn").classList.toggle("fav-active", isFavNow);
+    $("modalFavBtn").setAttribute("aria-pressed", String(isFavNow));
     modalImg.alt = d.scene_description || it.file_name;
 
     modalImg.src = cacheUrl;
@@ -1186,7 +1244,7 @@
     const chars = (d.character_names || []).filter((c) => c && c.toLowerCase() !== "unknown");
     if (chars.length) tiles.push(["Character", chars.join(", "), false]);
     $("modalDetailsGrid").innerHTML = tiles
-      .map(([k, v, noCap]) => `<div class="detail-tile"><div class="detail-label">${k}</div><div class="detail-val${noCap ? " no-cap" : ""}">${v}</div></div>`)
+      .map(([k, v, noCap]) => `<div class="detail-tile"><div class="detail-label">${esc(k)}</div><div class="detail-val${noCap ? " no-cap" : ""}">${esc(v)}</div></div>`)
       .join("");
 
     const desc = $("modalDesc");
@@ -1295,6 +1353,7 @@
 
     // Preserve chrome-hidden fullscreen state when swiping horizontally!
     if (!keepScroll) {
+      lastViewerFocus = document.activeElement;
       modalBackdrop.classList.remove("chrome-hidden", "in-details");
       const sh = $("viewerSheet");
       if (sh) sh.scrollTop = 0;
@@ -1302,10 +1361,15 @@
     modalBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
     syncStatusBarMeta();
-    if (!keepScroll) enterTrueFullscreen();
+    if (!keepScroll) {
+      enterTrueFullscreen();
+      setTimeout(() => { try { $("closeModal").focus(); } catch {} }, 60);
+    }
   }
 
+  let lastViewerFocus = null;
   function closeModalUI() {
+    clearTimeout(tapTimer);
     exitTrueFullscreen();
     resetZoom();
     clearSwipeGhosts();
@@ -1317,6 +1381,10 @@
     document.body.style.overflow = "";
     activeModalIdx = -1;
     syncStatusBarMeta();
+    if (lastViewerFocus && typeof lastViewerFocus.focus === "function") {
+      try { lastViewerFocus.focus(); } catch {}
+      lastViewerFocus = null;
+    }
   }
 
   function closeModal() {
@@ -1377,11 +1445,12 @@
     if (q.length < 2) { suggestList.classList.remove("open"); suggestActive = -1; return; }
     const hits = suggestTerms.filter((t) => t.lower.includes(q) && t.lower !== q).slice(0, 7);
     if (!hits.length) { suggestList.classList.remove("open"); suggestActive = -1; return; }
+    suggestActive = -1;
     suggestList.innerHTML = "";
     hits.forEach((h, i) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = `suggest-item${i === suggestActive ? " active" : ""}`;
-      b.innerHTML = `<span>${h.term}</span>`;
+      b.innerHTML = `<span>${esc(h.term)}</span>`;
       b.addEventListener("mousedown", (e) => {
         e.preventDefault();
         searchInput.value = h.term;
@@ -1402,10 +1471,15 @@
     if (settingsThemesView) settingsThemesView.hidden = !showThemes;
     if (showThemes) renderThemeGrid();
   };
+  let lastSettingsFocus = null;
   const closeSettingsUI = () => {
     settingsBackdrop.classList.remove("open");
     document.body.style.overflow = "";
     showSettingsView("main");
+    if (lastSettingsFocus && typeof lastSettingsFocus.focus === "function") {
+      try { lastSettingsFocus.focus(); } catch {}
+      lastSettingsFocus = null;
+    }
   };
   const closeSettings = () => {
     if (settingsHistoryPushed) {
@@ -1416,6 +1490,7 @@
     closeSettingsUI();
   };
   $("settingsBtn").addEventListener("click", () => {
+    lastSettingsFocus = document.activeElement;
     if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
     showSettingsView("main");
     if (!settingsHistoryPushed) {
@@ -1424,6 +1499,7 @@
     }
     settingsBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
+    setTimeout(() => { try { $("closeSettings").focus(); } catch {} }, 60);
   });
   const openThemesBtn = $("openThemesBtn");
   const backToSettingsBtn = $("backToSettingsBtn");
@@ -1483,8 +1559,10 @@
     if (!favorites.size) { showToast("No favorites to back up yet"); return; }
     const blob = new Blob([JSON.stringify([...favorites], null, 2)], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "mywalls-favorites.json";
+    const dlUrl = URL.createObjectURL(blob);
+    a.href = dlUrl; a.download = "mywalls-favorites.json";
     document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(dlUrl), 5000);
     showToast(`Backed up ${favorites.size} favorites`);
   });
 
@@ -1497,6 +1575,7 @@
       let added = 0;
       for (const k of list) if (typeof k === "string" && !favorites.has(k)) { favorites.add(k); added++; }
       saveFavs();
+      syncVisibleFavStates();
       showToast(`Restored ${added} new favorites`);
       if (currentMode === "favorites") loadMode("favorites");
     } catch {
@@ -1508,7 +1587,10 @@
   $("clearFavsBtn").addEventListener("click", () => {
     if (!favorites.size) return;
     if (confirm(`Remove all ${favorites.size} saved favorites from this device?`)) {
-      favorites.clear(); saveFavs();
+      favorites.clear(); saveFavs(); syncVisibleFavStates();
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "CLEAR_FAVS" });
+      }
       if (currentMode === "favorites") { activeItems = []; renderCategoryChips(); applyFilters(); }
       showToast("Cleared favorites");
     }
@@ -1557,6 +1639,23 @@
         startHeroTimer();
       }
     }, { passive: true });
+    heroCard.addEventListener("mouseenter", stopHeroTimer);
+    heroCard.addEventListener("mouseleave", startHeroTimer);
+    heroCard.addEventListener("focusin", stopHeroTimer);
+    heroCard.addEventListener("focusout", startHeroTimer);
+    heroCard.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" && heroItems.length > 1) {
+        e.preventDefault();
+        showHeroSlide(heroSlideIdx + 1, 1);
+      } else if (e.key === "ArrowLeft" && heroItems.length > 1) {
+        e.preventDefault();
+        showHeroSlide(heroSlideIdx - 1, -1);
+      } else if ((e.key === "Enter" || e.key === " ") && e.target === heroCard && heroItem) {
+        e.preventDefault();
+        const idx = filtered.findIndex((it) => itemKey(it) === itemKey(heroItem));
+        if (idx >= 0) openModal(idx);
+      }
+    });
     heroCard.addEventListener("click", (e) => {
       if (hSwiped || e.target.closest(".hero-dot")) { hSwiped = false; return; }
       if (!heroItem) return;
@@ -1576,6 +1675,30 @@
     clearTimeout(searchTimer);
     renderSuggestions();
     searchTimer = setTimeout(applyFilters, 150);
+  });
+  searchInput.addEventListener("keydown", (e) => {
+    const items = suggestList.querySelectorAll(".suggest-item");
+    if (!suggestList.classList.contains("open") || !items.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      suggestActive = (suggestActive + 1) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === suggestActive));
+      items[suggestActive].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      suggestActive = (suggestActive - 1 + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === suggestActive));
+      items[suggestActive].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && suggestActive >= 0 && items[suggestActive]) {
+      e.preventDefault();
+      searchInput.value = items[suggestActive].textContent.trim();
+      suggestList.classList.remove("open");
+      suggestActive = -1;
+      applyFilters();
+    } else if (e.key === "Escape") {
+      suggestList.classList.remove("open");
+      suggestActive = -1;
+    }
   });
   searchInput.addEventListener("blur", () => setTimeout(() => suggestList.classList.remove("open"), 150));
   clearSearch.addEventListener("click", () => { searchInput.value = ""; suggestList.classList.remove("open"); applyFilters(); searchInput.focus(); });
@@ -1918,23 +2041,27 @@
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
+    const uploadBackdrop = $("uploadBackdrop");
+    if (settingsBackdrop.classList.contains("open") || (uploadBackdrop && uploadBackdrop.classList.contains("open"))) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     if (modalBackdrop.classList.contains("open")) {
+      const cur = filtered[activeModalIdx];
       if (e.key === "Escape") {
         if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
         else closeModal();
       }
       else if (e.key === "ArrowLeft") stepModal(-1);
       else if (e.key === "ArrowRight") stepModal(1);
-      else if (e.key.toLowerCase() === "f") toggleFavorite(filtered[activeModalIdx], null, null);
-      else if (e.key.toLowerCase() === "i") scrollToDetails();
-      else if (e.key.toLowerCase() === "d") {
-        const it = filtered[activeModalIdx];
-        downloadFile(`${baseRaw(it._src)}/main/${encodeURIComponent(it.file_main_name)}`, it.file_main_name);
-      } else if (e.key.toLowerCase() === "z") toggleZoom();
-    } else if (e.key === "/" && document.activeElement !== searchInput) {
+      else if (!inField && cur && e.key.toLowerCase() === "f") toggleFavorite(cur, null, null);
+      else if (!inField && e.key.toLowerCase() === "i") scrollToDetails();
+      else if (!inField && cur && e.key.toLowerCase() === "d") {
+        downloadFile(`${baseRaw(cur._src)}/main/${encodeURIComponent(cur.file_main_name)}`, cur.file_main_name);
+      } else if (!inField && e.key.toLowerCase() === "z") toggleZoom();
+    } else if (e.key === "/" && !inField) {
       e.preventDefault();
       setSearchDrawerOpen(true);
-    } else if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains("open") && !settingsBackdrop.classList.contains("open")) {
+    } else if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains("open")) {
       setSearchDrawerOpen(false);
     }
   });

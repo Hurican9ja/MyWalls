@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v29";
+const SHELL_CACHE = "mywalls-pwa-v30";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHELL_ASSETS = [
   "./",
@@ -29,18 +29,25 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Cache / uncache only favorite preview thumbnails (capped at 200)
+// Cache / uncache / clear favorite preview thumbnails (capped at 200)
 self.addEventListener("message", (event) => {
   const msg = event.data;
-  if (!msg || !msg.url) return;
+  if (!msg || !msg.type) return;
+  if (msg.type === "CLEAR_FAVS") {
+    caches.delete(FAV_CACHE).catch(() => {});
+    return;
+  }
+  if (!msg.url) return;
   if (msg.type === "CACHE_FAV") {
-    caches.open(FAV_CACHE).then((cache) => {
-      cache.keys().then((keys) => {
-        if (keys.length >= 200) cache.delete(keys[0]);
-      });
-      fetch(msg.url, { mode: "cors" })
-        .then((res) => { if (res && res.ok) cache.put(msg.url, res); })
-        .catch(() => {});
+    caches.open(FAV_CACHE).then(async (cache) => {
+      const existing = await cache.match(msg.url);
+      if (existing) return;
+      const keys = await cache.keys();
+      if (keys.length >= 200) await cache.delete(keys[0]);
+      try {
+        const res = await fetch(msg.url, { mode: "cors" });
+        if (res && res.ok) await cache.put(msg.url, res);
+      } catch {}
     });
   } else if (msg.type === "UNCACHE_FAV") {
     caches.open(FAV_CACHE).then((cache) => cache.delete(msg.url)).catch(() => {});
@@ -79,17 +86,20 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Network-first for same-origin app shell so updates always land on first refresh
+  // Normalize HTML navigation cache keys so deep links (?c=pc&w=...) work offline without bloating cache
   if (url.origin === self.location.origin) {
+    const isNav = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
+    const cacheKey = isNav ? new Request(url.origin + url.pathname) : req;
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+            caches.open(SHELL_CACHE).then((c) => c.put(cacheKey, copy));
           }
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(cacheKey, { ignoreSearch: isNav }).then((hit) => hit || caches.match("./index.html")))
     );
   }
 });

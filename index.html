@@ -22,6 +22,8 @@
   <meta name="twitter:image" content="https://hurican9ja.github.io/MyWalls/og-image.png" />
   <meta name="twitter:image:alt" content="MyWalls — Curated wallpapers for Mobile and PC" />
   <meta name="theme-color" content="#0c0e13" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="canonical" href="https://hurican9ja.github.io/MyWalls/" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MyWalls" />
@@ -35,6 +37,7 @@
   </script>
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Skip to wallpapers</a>
   <div class="ambient-bg" aria-hidden="true"></div>
 
   <header class="site-header" id="siteHeader">
@@ -121,7 +124,7 @@
   </header>
 
   <!-- Full-bleed Hero Showcase Carousel -->
-  <section class="hero-stage" id="heroCard" hidden aria-label="Featured wallpapers">
+  <section class="hero-stage" id="heroCard" hidden role="region" aria-roledescription="carousel" aria-label="Featured wallpapers" tabindex="0">
     <div class="hero-track" id="heroTrack">
       <img id="heroImg" src="" alt="" decoding="async" />
     </div>
@@ -187,7 +190,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
       <span class="viewer-badge-pill" id="viewerTopPill"></span>
-      <button class="viewer-circle-btn" id="modalTopFavBtn" aria-label="Toggle favorite" title="Favorite (F)">
+      <button class="viewer-circle-btn" id="modalTopFavBtn" type="button" aria-label="Toggle favorite" aria-pressed="false" title="Favorite (F)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
       </button>
     </div>
@@ -206,10 +209,10 @@
           </button>
         </div>
         <div class="viewer-card-actions">
-          <button class="viewer-circle-sm" id="shareBtn" aria-label="Share link" title="Share">
+          <button class="viewer-circle-sm" id="shareBtn" type="button" aria-label="Share link" title="Share">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
           </button>
-          <button class="viewer-circle-sm" id="downloadBtn" aria-label="Download wallpaper" title="Download (D)">
+          <button class="viewer-circle-sm" id="downloadBtn" type="button" aria-label="Download wallpaper" title="Download (D)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           </button>
           <button class="viewer-download-cta" id="applyBtn" type="button">
@@ -261,7 +264,7 @@
           <button class="viewer-circle-sm" id="sheetDownloadBtn" aria-label="Download wallpaper">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           </button>
-          <button class="viewer-circle-sm" id="modalFavBtn" aria-label="Toggle favorite">
+          <button class="viewer-circle-sm" id="modalFavBtn" type="button" aria-label="Toggle favorite" aria-pressed="false">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
           <a class="viewer-circle-sm" id="openRawBtn" target="_blank" rel="noopener noreferrer" aria-label="Open original">

@@ -134,15 +134,19 @@
         st.textContent = "Queued ✓";
       } catch (err) {
         st.className = "status-err";
-        st.textContent = err.message.slice(0, 32);
+        st.textContent = err.message.length > 48 ? `${err.message.slice(0, 45)}…` : err.message;
+        st.title = err.message;
       }
     }
 
-    window.wallwidgyToast?.(`Uploaded to ${SOURCES[target].label} — Actions will index in ~1 min`);
+    const okCount = listEl.querySelectorAll(".status-ok").length;
+    if (okCount > 0) window.wallwidgyToast?.(`Uploaded to ${SOURCES[target].label} — Actions will index in ~1 min`);
   }
 
   let uploadHistoryPushed = false;
+  let lastTriggerEl = null;
   uploadBtn.addEventListener("click", () => {
+    lastTriggerEl = document.activeElement;
     refreshTokenUI();
     updateTargetUI(target);
     if (!uploadHistoryPushed) {
@@ -151,18 +155,28 @@
     }
     backdrop.classList.add("open");
     document.body.style.overflow = "hidden";
+    setTimeout(() => closeBtn.focus(), 60);
   });
+  const finishCloseUI = () => {
+    backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+    if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+      try { lastTriggerEl.focus(); } catch {}
+    }
+  };
   const closeModal = () => {
     if (uploadHistoryPushed) {
       uploadHistoryPushed = false;
       history.back();
       return;
     }
-    backdrop.classList.remove("open");
-    document.body.style.overflow = "";
+    finishCloseUI();
   };
   window.addEventListener("popstate", () => {
-    if (uploadHistoryPushed) uploadHistoryPushed = false;
+    if (uploadHistoryPushed) {
+      uploadHistoryPushed = false;
+      finishCloseUI();
+    }
   });
   closeBtn.addEventListener("click", closeModal);
   backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
@@ -195,5 +209,13 @@
     e.preventDefault();
     dropzone.classList.remove("dragover");
     if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files);
+  });
+  dropzone.setAttribute("role", "button");
+  dropzone.setAttribute("tabindex", "0");
+  dropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
   });
 })();
