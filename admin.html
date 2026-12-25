@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=39" />
+  <link rel="stylesheet" href="./app.css?v=40" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}}catch(x){}})();
   </script>
@@ -82,7 +82,7 @@
       <div class="search-drawer-inner">
         <div class="search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="searchInput" type="search" placeholder="Search anime, mood, character, color…" autocomplete="off" />
+          <input id="searchInput" type="search" placeholder="Search anime, mood, color, or -exclude…" autocomplete="off" />
           <button class="clear-search" id="clearSearch" aria-label="Clear search">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
@@ -96,6 +96,7 @@
           </select>
           <select class="filter-select" id="aspectFilter" aria-label="Aspect ratio">
             <option value="ALL">All ratios</option>
+            <option value="fit">Fits my screen</option>
             <option value="ultrawide">Ultrawide</option>
             <option value="wide">Widescreen</option>
             <option value="tall">Tall Phone</option>
@@ -105,6 +106,10 @@
           <select class="filter-select" id="styleFilter" aria-label="Art style"><option value="ALL">All styles</option></select>
         </div>
         <div class="color-row" id="colorRow" role="group" aria-label="Filter by color"></div>
+        <div class="quick-search-wrap" id="quickSearchWrap">
+          <div class="quick-chips" id="recentSearches" hidden></div>
+          <div class="quick-chips" id="popularSearches"></div>
+        </div>
       </div>
     </div>
 
@@ -130,7 +135,11 @@
   <main id="mainContent">
     <div class="meta-bar" id="metaBar" hidden>
       <span id="resultsCount"></span>
-      <button class="meta-reset" id="quickResetBtn" type="button">Clear</button>
+      <div class="meta-actions">
+        <button class="meta-reset" id="reshuffleBtn" type="button">Reshuffle</button>
+        <button class="meta-reset" id="copyFilterLinkBtn" type="button">Share view</button>
+        <button class="meta-reset" id="quickResetBtn" type="button">Clear</button>
+      </div>
     </div>
 
     <div id="stateBox" class="state-box"><div class="m3e-loader-wrap" aria-hidden="true"><svg class="m3e-loader-svg" viewBox="0 0 48 48"><path class="m3e-loader-shape" d="M24 4c2.8 0 4.8 3.2 7.4 4.3 2.6 1.1 6.3-.1 8.3 1.9 2 2 .8 5.7 1.9 8.3 1.1 2.6 4.4 4.6 4.4 7.5 0 2.8-3.3 4.8-4.4 7.4-1.1 2.6.1 6.3-1.9 8.3-2 2-5.7.8-8.3 1.9-2.6 1.1-4.6 4.4-7.4 4.4-2.8 0-4.8-3.3-7.4-4.4-2.6-1.1-6.3.1-8.3-1.9-2-2-.8-5.7-1.9-8.3C5.3 30.8 2 28.8 2 26c0-2.9 3.3-4.9 4.4-7.5 1.1-2.6-.1-6.3 1.9-8.3 2-2 5.7-.8 8.3-1.9C19.2 7.2 21.2 4 24 4Z" transform="translate(0 -1)"/></svg></div>Loading wallpapers…</div>
@@ -199,10 +208,13 @@
           </button>
         </div>
         <div class="viewer-card-actions">
-          <button class="viewer-circle-sm" id="shareBtn" aria-label="Share link" title="Share">
+          <button class="viewer-circle-sm" id="copyImgBtn" type="button" aria-label="Copy image" title="Copy image (C)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="viewer-circle-sm" id="shareBtn" type="button" aria-label="Share link" title="Share (S)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
           </button>
-          <button class="viewer-circle-sm" id="downloadBtn" aria-label="Download wallpaper" title="Download (D)">
+          <button class="viewer-circle-sm" id="downloadBtn" type="button" aria-label="Download wallpaper" title="Download (D)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
           </button>
           <button class="viewer-download-cta" id="applyBtn" type="button">
@@ -242,13 +254,23 @@
           <div class="tag-list" id="modalTags"></div>
         </div>
         <div id="similarSection" hidden>
-          <div class="section-label">Similar wallpapers</div>
+          <div class="palette-head">
+            <span class="section-label">Similar wallpapers</span>
+            <button type="button" class="more-like-btn" id="moreLikeBtn">More like this</button>
+          </div>
           <div class="similar-grid" id="similarGrid"></div>
         </div>
-        <div class="kbd-hint"><strong>← / →</strong> browse · <strong>F</strong> fav · <strong>D</strong> download · <strong>I</strong> details · <strong>Z</strong> zoom · <strong>Esc</strong> close</div>
+        <div class="rail-nav-row" aria-label="Browse adjacent wallpapers">
+          <button type="button" class="btn btn-sm" id="railPrevBtn">← Prev</button>
+          <button type="button" class="btn btn-sm" id="railNextBtn">Next →</button>
+        </div>
+        <div class="kbd-hint"><strong>←/→</strong> or <strong>J/K</strong> browse · <strong>Space</strong> hide UI · <strong>F</strong> fav · <strong>C</strong> copy image · <strong>S</strong> link · <strong>D</strong> download · <strong>Z</strong> zoom · <strong>Esc</strong> close</div>
 
         <div class="sheet-actions">
-          <button class="viewer-circle-sm" id="sheetShareBtn" aria-label="Share link">
+          <button class="viewer-circle-sm" id="sheetCopyImgBtn" type="button" aria-label="Copy image" title="Copy image (C)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="viewer-circle-sm" id="sheetShareBtn" type="button" aria-label="Share link">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
           </button>
           <button class="viewer-circle-sm" id="sheetDownloadBtn" aria-label="Download wallpaper">
@@ -307,12 +329,13 @@
       <div>
         <div class="section-label">3. Pick or Drop Wallpapers (max 25 MB each)</div>
         <div class="dropzone" id="uploadDropzone">
-          <strong>Tap to select from gallery or drag &amp; drop</strong>
+          <strong>Tap, drop, or Ctrl+V paste images</strong>
           <span>Supports JPG, PNG, WebP, BMP, HEIC, AVIF</span>
           <input id="uploadFileInput" type="file" accept="image/*" multiple hidden />
         </div>
       </div>
 
+      <div class="upload-actions-status" id="actionsStatusPill" hidden></div>
       <div class="upload-list" id="uploadList" hidden></div>
 
       <div class="upload-note">
@@ -350,6 +373,16 @@
             <button type="button" class="theme-quick-btn" data-quick-theme="system">System</button>
             <button type="button" class="theme-quick-btn" data-quick-theme="dark">Dark</button>
             <button type="button" class="theme-quick-btn" data-quick-theme="light">Light</button>
+          </div>
+          <div class="settings-row" id="systemPairRow" hidden>
+            <div class="settings-row-text">
+              <strong>System pair</strong>
+              <span>Pick your Dark &amp; Light themes for System mode</span>
+            </div>
+            <div class="sys-pair-selects">
+              <select class="filter-select" id="sysDarkSelect" aria-label="System dark theme"></select>
+              <select class="filter-select" id="sysLightSelect" aria-label="System light theme"></select>
+            </div>
           </div>
           <div class="settings-row settings-row-end">
             <div class="settings-row-text">
@@ -435,8 +468,12 @@
     </div>
   </div>
 
+  <div id="updateBanner" class="update-banner" hidden role="status" aria-live="polite">
+    <span>New version ready</span>
+    <button type="button" id="updateReloadBtn">Refresh</button>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=39"></script>
-  <script src="./admin-upload.js?v=39"></script>
+  <script src="./app.js?v=40"></script>
+  <script src="./admin-upload.js?v=40"></script>
 </body>
 </html>

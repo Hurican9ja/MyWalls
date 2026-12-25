@@ -23,6 +23,44 @@
   const listEl = $("uploadList");
   const fallbackLink = $("githubFallbackLink");
   const actionsLink = $("githubActionsLink");
+  const actionsStatusPill = $("actionsStatusPill");
+  let actionsPollTimer = null;
+
+  function pollActionsStatus(repo, label) {
+    if (!actionsStatusPill) return;
+    clearInterval(actionsPollTimer);
+    actionsStatusPill.hidden = false;
+    actionsStatusPill.classList.remove("is-done");
+    actionsStatusPill.textContent = `Indexing ${label} wallpaper on GitHub Actions…`;
+    const started = Date.now();
+    const check = async () => {
+      if (Date.now() - started > 180000) {
+        clearInterval(actionsPollTimer);
+        actionsStatusPill.textContent = `Still running — check Actions tab`;
+        return;
+      }
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${repo}/actions/runs?per_page=1`, { headers: { Accept: "application/vnd.github+json" } });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const run = data.workflow_runs && data.workflow_runs[0];
+        if (!run) return;
+        if (run.status === "completed") {
+          clearInterval(actionsPollTimer);
+          if (run.conclusion === "success") {
+            actionsStatusPill.classList.add("is-done");
+            actionsStatusPill.textContent = `${label} indexing complete ✓ Refresh to view`;
+          } else {
+            actionsStatusPill.textContent = `${label} run finished (${run.conclusion || "check Actions"})`;
+          }
+        } else {
+          actionsStatusPill.textContent = `Indexing ${label} wallpaper (${run.status})…`;
+        }
+      } catch {}
+    };
+    setTimeout(check, 6000);
+    actionsPollTimer = setInterval(check, 12000);
+  }
 
   function getToken() {
     try { return (localStorage.getItem(TOKEN_KEY) || "").trim(); } catch { return ""; }
@@ -140,7 +178,10 @@
     }
 
     const okCount = listEl.querySelectorAll(".status-ok").length;
-    if (okCount > 0) window.wallwidgyToast?.(`Uploaded to ${SOURCES[target].label} — Actions will index in ~1 min`);
+    if (okCount > 0) {
+      window.wallwidgyToast?.(`Uploaded to ${SOURCES[target].label} — Actions will index in ~1 min`);
+      pollActionsStatus(repo, SOURCES[target].label);
+    }
   }
 
   let uploadHistoryPushed = false;
@@ -218,4 +259,51 @@
       fileInput.click();
     }
   });
+
+  // Ctrl+V paste image upload directly inside Admin
+  document.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    const files = [];
+    for (const item of items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (!files.length) return;
+    e.preventDefault();
+    if (!backdrop.classList.contains("open")) uploadBtn.click();
+    uploadFiles(files);
+  });
+
+  // Android Web Share Target (?shared=1) & App Shortcut (?upload=1)
+  function openSharedFromIDB() {
+    const req = indexedDB.open("mywalls-share", 1);
+    req.onsuccess = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("files")) { db.close(); return; }
+      const tx = db.transaction("files", "readwrite");
+      const store = tx.objectStore("files");
+      const getAll = store.getAll();
+      getAll.onsuccess = () => {
+        const files = (getAll.result || []).filter(Boolean);
+        store.clear();
+        if (files.length) {
+          uploadBtn.click();
+          window.wallwidgyToast?.(`Received ${files.length} shared wallpaper${files.length > 1 ? "s" : ""} — ready to upload`);
+          if (getToken()) uploadFiles(files);
+        }
+      };
+      tx.oncomplete = () => db.close();
+    };
+  }
+  const sp = new URLSearchParams(location.search);
+  if (sp.get("upload") === "1") setTimeout(() => uploadBtn.click(), 120);
+  if (sp.get("shared") === "1") {
+    const clean = new URL(location.href);
+    clean.searchParams.delete("shared");
+    history.replaceState(null, "", clean);
+    setTimeout(openSharedFromIDB, 180);
+  }
 })();

@@ -9,6 +9,12 @@
   "orientation": "any",
   "background_color": "#0f1116",
   "theme_color": "#0f1116",
+  "shortcuts": [
+    { "name": "Mobile Walls", "short_name": "Mobile", "url": "./?c=mobile", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "PC Walls", "short_name": "PC", "url": "./?c=pc", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Favorites", "short_name": "Favs", "url": "./?c=favorites", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Random Wallpaper", "short_name": "Random", "url": "./?c=random", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

@@ -41,19 +41,45 @@
   const PAGE_SIZE = 60;
   const FAV_KEY = "wallwidgy_custom_favs_v1";
   const RECENT_KEY = "wallwidgy_custom_recent_v1";
+  const RECENT_SEARCHES_KEY = "mywalls_recent_searches_v1";
+  const SYS_DARK_KEY = "mywalls_sys_dark_v1";
+  const SYS_LIGHT_KEY = "mywalls_sys_light_v1";
+  const POPULAR_SEARCHES = ["amoled", "minimal", "anime", "cyberpunk", "cozy", "nature", "cars", "dark"];
   const MAX_RECENT = 30;
+  const MAX_RECENT_SEARCHES = 5;
 
   const params = new URLSearchParams(location.search);
   const paramC = params.get("c");
   const paramW = params.get("w");
+  let pendingRandomOpen = paramC === "random";
   let currentMode = ["all", "mobile", "pc", "favorites", "recent"].includes(paramC) ? paramC : "all";
+  let initialFilterParams = {
+    q: params.get("q") || "",
+    cat: params.get("cat") || "ALL",
+    colors: (params.get("color") || "").split(",").map((c) => c.trim().toLowerCase()).filter(Boolean),
+    mood: params.get("mood") || "ALL",
+    style: params.get("style") || "ALL",
+    aspect: params.get("aspect") || "ALL",
+  };
+  let hasInitialFilterParams = Boolean(
+    initialFilterParams.q ||
+    (initialFilterParams.cat && initialFilterParams.cat !== "ALL") ||
+    initialFilterParams.colors.length ||
+    (initialFilterParams.mood && initialFilterParams.mood !== "ALL") ||
+    (initialFilterParams.style && initialFilterParams.style !== "ALL") ||
+    (initialFilterParams.aspect && initialFilterParams.aspect !== "ALL")
+  );
+  let moreLikeItem = null;
+  let moreLikeList = null;
+  const tabScrollY = {};
+  let pendingRestoreScroll = null;
 
   const loadedSources = {};
   let activeItems = [];
   let filtered = [];
   let renderedCount = 0;
   let activeCategory = "ALL";
-  let activeColor = "ALL";
+  let activeColors = new Set();
   let activeModalIdx = -1;
   let shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
   let pendingDeepLink = paramW ? { c: paramC || "all", w: paramW } : null;
@@ -69,8 +95,10 @@
 
   let favorites = new Set();
   let recentKeys = [];
+  let recentSearches = [];
   try { const s = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); if (Array.isArray(s)) favorites = new Set(s); } catch {}
   try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); if (Array.isArray(r)) recentKeys = r.slice(0, MAX_RECENT); } catch {}
+  try { const rs = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || "[]"); if (Array.isArray(rs)) recentSearches = rs.filter((x) => typeof x === "string").slice(0, MAX_RECENT_SEARCHES); } catch {}
 
   const $ = (id) => document.getElementById(id);
   const grid = $("grid");
@@ -91,7 +119,14 @@
   const colorRow = $("colorRow");
   const resultsCount = $("resultsCount");
   const metaBar = $("metaBar");
+  const reshuffleBtn = $("reshuffleBtn");
+  const copyFilterLinkBtn = $("copyFilterLinkBtn");
   const quickResetBtn = $("quickResetBtn");
+  const recentSearchesEl = $("recentSearches");
+  const popularSearchesEl = $("popularSearches");
+  const systemPairRow = $("systemPairRow");
+  const sysDarkSelect = $("sysDarkSelect");
+  const sysLightSelect = $("sysLightSelect");
   const heroCard = $("heroCard");
   const heroTrack = $("heroTrack");
   const heroImg = $("heroImg");
@@ -389,11 +424,35 @@
     gridEl.appendChild(frag);
   }
 
+  function getSysPair() {
+    let darkId = "dark";
+    let lightId = "light";
+    try {
+      const sd = localStorage.getItem(SYS_DARK_KEY);
+      const sl = localStorage.getItem(SYS_LIGHT_KEY);
+      if (sd && THEME_MAP.has(sd) && THEME_MAP.get(sd)[3] === "dark") darkId = sd;
+      if (sl && THEME_MAP.has(sl) && THEME_MAP.get(sl)[3] === "light") lightId = sl;
+    } catch {}
+    return { darkId, lightId };
+  }
+
+  function renderSystemPairSelects() {
+    if (!sysDarkSelect || !sysLightSelect) return;
+    const { darkId, lightId } = getSysPair();
+    sysDarkSelect.innerHTML = THEME_DEFS.filter((t) => t[3] === "dark")
+      .map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join("");
+    sysLightSelect.innerHTML = THEME_DEFS.filter((t) => t[3] === "light")
+      .map(([id, label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join("");
+    sysDarkSelect.value = darkId;
+    sysLightSelect.value = lightId;
+  }
+
   function applyTheme(choice) {
     const valid = choice === "system" || THEME_MAP.has(choice) ? choice : "dark";
     try { localStorage.setItem(THEME_KEY, valid); } catch {}
+    const { darkId, lightId } = getSysPair();
     const effective = valid === "system"
-      ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+      ? (window.matchMedia("(prefers-color-scheme: light)").matches ? lightId : darkId)
       : valid;
     const def = THEME_MAP.get(effective) || THEME_MAP.get("dark");
     const [, label, , scheme, tc, bg, surf, , , , acc] = def;
@@ -408,6 +467,10 @@
     } catch {}
     currentThemeMeta = tc;
     syncStatusBarMeta();
+
+    if (systemPairRow) systemPairRow.hidden = valid !== "system";
+    if (sysDarkSelect) sysDarkSelect.value = darkId;
+    if (sysLightSelect) sysLightSelect.value = lightId;
 
     const lbl = $("currentThemeLabel");
     if (lbl) lbl.textContent = valid === "system" ? `System (${label})` : label;
@@ -779,35 +842,173 @@
     startHeroTimer();
   }
 
+  function recordRecentSearch(q) {
+    const clean = String(q || "").trim();
+    if (clean.length < 2) return;
+    recentSearches = [clean, ...recentSearches.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, MAX_RECENT_SEARCHES);
+    try { localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recentSearches)); } catch {}
+    renderQuickSearches();
+  }
+
+  function renderQuickSearches() {
+    if (recentSearchesEl) {
+      if (!recentSearches.length) {
+        recentSearchesEl.hidden = true;
+        recentSearchesEl.innerHTML = "";
+      } else {
+        recentSearchesEl.hidden = false;
+        const frag = document.createDocumentFragment();
+        const lbl = document.createElement("span");
+        lbl.className = "quick-chip-label";
+        lbl.textContent = "Recent";
+        frag.appendChild(lbl);
+        for (const term of recentSearches) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "quick-chip";
+          b.textContent = term;
+          b.addEventListener("click", () => {
+            moreLikeItem = null; moreLikeList = null;
+            searchInput.value = term;
+            suggestList.classList.remove("open");
+            recordRecentSearch(term);
+            applyFilters();
+          });
+          frag.appendChild(b);
+        }
+        const clr = document.createElement("button");
+        clr.type = "button";
+        clr.className = "quick-chip-clear";
+        clr.textContent = "Clear";
+        clr.addEventListener("click", () => {
+          recentSearches = [];
+          try { localStorage.removeItem(RECENT_SEARCHES_KEY); } catch {}
+          renderQuickSearches();
+        });
+        frag.appendChild(clr);
+        recentSearchesEl.innerHTML = "";
+        recentSearchesEl.appendChild(frag);
+      }
+    }
+    if (popularSearchesEl && !popularSearchesEl.childNodes.length) {
+      const frag = document.createDocumentFragment();
+      const lbl = document.createElement("span");
+      lbl.className = "quick-chip-label";
+      lbl.textContent = "Quick";
+      frag.appendChild(lbl);
+      for (const term of POPULAR_SEARCHES) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "quick-chip";
+        b.textContent = term;
+        b.addEventListener("click", () => {
+          moreLikeItem = null; moreLikeList = null;
+          searchInput.value = term;
+          suggestList.classList.remove("open");
+          recordRecentSearch(term);
+          applyFilters();
+        });
+        frag.appendChild(b);
+      }
+      popularSearchesEl.appendChild(frag);
+    }
+  }
+
   function resetAllFilters() {
+    moreLikeItem = null;
+    moreLikeList = null;
     searchInput.value = "";
     aspectFilter.value = "ALL";
     moodFilter.value = "ALL";
     styleFilter.value = "ALL";
     sortSelect.value = "random";
     activeCategory = "ALL";
-    activeColor = "ALL";
+    activeColors.clear();
     renderColorDots();
     renderCategoryChips();
     applyFilters();
   }
 
+  function syncFilterUrl() {
+    const url = new URL(location.href);
+    if (currentMode === "all") url.searchParams.delete("c");
+    else url.searchParams.set("c", currentMode);
+    if (!modalBackdrop.classList.contains("open") && !pendingDeepLink) url.searchParams.delete("w");
+    const q = searchInput.value.trim();
+    if (q) url.searchParams.set("q", q); else url.searchParams.delete("q");
+    if (activeCategory !== "ALL") url.searchParams.set("cat", activeCategory); else url.searchParams.delete("cat");
+    if (activeColors.size) url.searchParams.set("color", [...activeColors].join(",")); else url.searchParams.delete("color");
+    if (moodFilter.value !== "ALL") url.searchParams.set("mood", moodFilter.value); else url.searchParams.delete("mood");
+    if (styleFilter.value !== "ALL") url.searchParams.set("style", styleFilter.value); else url.searchParams.delete("style");
+    if (aspectFilter.value !== "ALL") url.searchParams.set("aspect", aspectFilter.value); else url.searchParams.delete("aspect");
+    history.replaceState(modalBackdrop.classList.contains("open") ? { mywallsOverlay: "viewer" } : null, "", url);
+  }
+
+  function applyPendingFilterParams() {
+    if (!hasInitialFilterParams) return;
+    hasInitialFilterParams = false;
+    if (initialFilterParams.q) searchInput.value = initialFilterParams.q;
+    if (initialFilterParams.cat && initialFilterParams.cat !== "ALL") activeCategory = initialFilterParams.cat;
+    if (initialFilterParams.colors.length) {
+      activeColors = new Set(initialFilterParams.colors.filter((c) => c !== "all" && COLOR_FILTERS.some((cf) => cf.id === c)));
+      renderColorDots();
+    }
+    if (initialFilterParams.aspect && [...aspectFilter.options].some((o) => o.value === initialFilterParams.aspect)) {
+      aspectFilter.value = initialFilterParams.aspect;
+    }
+    if (initialFilterParams.mood && [...moodFilter.options].some((o) => o.value === initialFilterParams.mood)) {
+      moodFilter.value = initialFilterParams.mood;
+    }
+    if (initialFilterParams.style && [...styleFilter.options].some((o) => o.value === initialFilterParams.style)) {
+      styleFilter.value = initialFilterParams.style;
+    }
+  }
+
+  function maybeOpenPendingDeepLinkOrRandom() {
+    if (pendingDeepLink) {
+      const target = pendingDeepLink;
+      const idx = filtered.findIndex((it) => it.file_name === target.w && (it._src === target.c || target.c === "all" || target.c === "favorites" || target.c === "recent"));
+      if (idx >= 0) { pendingDeepLink = null; openModal(idx); return; }
+    }
+    if (pendingRandomOpen && filtered.length) {
+      pendingRandomOpen = false;
+      const rIdx = Math.floor(Math.random() * filtered.length);
+      openModal(rIdx);
+    }
+  }
+
+  function restorePendingScroll() {
+    if (pendingRestoreScroll === null) return;
+    const y = pendingRestoreScroll;
+    pendingRestoreScroll = null;
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }
+
   async function loadMode(mode) {
     currentMode = mode;
+    moreLikeItem = null;
+    moreLikeList = null;
     updateTabUI();
 
-    const url = new URL(location.href);
-    if (mode === "all") url.searchParams.delete("c");
-    else url.searchParams.set("c", mode);
-    if (!pendingDeepLink) url.searchParams.delete("w");
-    history.replaceState(null, "", url);
-
-    activeCategory = "ALL";
-    activeColor = "ALL";
-    moodFilter.value = "ALL";
-    styleFilter.value = "ALL";
-    aspectFilter.value = "ALL";
-    renderColorDots();
+    if (!hasInitialFilterParams) {
+      activeCategory = "ALL";
+      activeColors.clear();
+      moodFilter.value = "ALL";
+      styleFilter.value = "ALL";
+      aspectFilter.value = "ALL";
+      renderColorDots();
+      const url = new URL(location.href);
+      if (mode === "all") url.searchParams.delete("c");
+      else url.searchParams.set("c", mode);
+      if (!pendingDeepLink) url.searchParams.delete("w");
+      url.searchParams.delete("q");
+      url.searchParams.delete("cat");
+      url.searchParams.delete("color");
+      url.searchParams.delete("mood");
+      url.searchParams.delete("style");
+      url.searchParams.delete("aspect");
+      history.replaceState(null, "", url);
+    }
 
     grid.hidden = true;
     sentinel.hidden = true;
@@ -831,13 +1032,11 @@
         if (currentMode !== "all") return;
         activeItems = firstReady.items;
         populateDynamicFilters(activeItems);
+        applyPendingFilterParams();
         renderCategoryChips();
         applyFilters();
-        if (pendingDeepLink) {
-          const t0 = pendingDeepLink;
-          const idx0 = filtered.findIndex((it) => it.file_name === t0.w && (it._src === t0.c || t0.c === "all"));
-          if (idx0 >= 0) { pendingDeepLink = null; openModal(idx0); }
-        }
+        restorePendingScroll();
+        maybeOpenPendingDeepLinkOrRandom();
         const [mob, pc] = await Promise.all([mobP, pcP]);
         if (currentMode !== "all") return;
         activeItems = [...mob, ...pc];
@@ -854,12 +1053,8 @@
             sentinel.hidden = renderedCount >= filtered.length;
           }
         }
-        if (pendingDeepLink) {
-          const target = pendingDeepLink;
-          pendingDeepLink = null;
-          const idx = filtered.findIndex((it) => it.file_name === target.w && (it._src === target.c || target.c === "all"));
-          if (idx >= 0) openModal(idx);
-        }
+        maybeOpenPendingDeepLinkOrRandom();
+        pendingDeepLink = null;
         return;
       } else {
         const [mob, pc] = await Promise.all([ensureSource("mobile"), ensureSource("pc")]);
@@ -874,15 +1069,12 @@
         }
       }
       populateDynamicFilters(activeItems);
+      applyPendingFilterParams();
       renderCategoryChips();
       applyFilters();
-
-      if (pendingDeepLink) {
-        const target = pendingDeepLink;
-        pendingDeepLink = null;
-        const idx = filtered.findIndex((it) => it.file_name === target.w && (it._src === target.c || target.c === "all" || target.c === "favorites" || target.c === "recent"));
-        if (idx >= 0) openModal(idx);
-      }
+      restorePendingScroll();
+      maybeOpenPendingDeepLinkOrRandom();
+      pendingDeepLink = null;
     } catch (err) {
       stateBox.innerHTML = `Could not load index.json (${esc(err.message)}).<br /><br /><button class="btn" type="button" id="reloadRetryBtn">Retry</button>`;
       const rb = $("reloadRetryBtn");
@@ -893,15 +1085,30 @@
   function renderColorDots() {
     colorRow.innerHTML = "";
     for (const cf of COLOR_FILTERS) {
+      const isActive = cf.id === "ALL" ? activeColors.size === 0 : activeColors.has(cf.id);
       const b = document.createElement("button");
-      b.className = `color-dot${activeColor === cf.id ? " active" : ""}`;
+      b.type = "button";
+      b.className = `color-dot${isActive ? " active" : ""}`;
       b.dataset.color = cf.id;
-      b.title = cf.label;
+      b.title = cf.id === "ALL" ? cf.label : `${cf.label} (multi-select)`;
       b.setAttribute("aria-label", cf.label);
+      b.setAttribute("aria-pressed", String(isActive));
       if (cf.hex) b.style.background = cf.hex;
       b.addEventListener("click", () => {
-        activeColor = activeColor === cf.id ? "ALL" : cf.id;
-        for (const el of colorRow.children) el.classList.toggle("active", el.dataset.color === activeColor);
+        moreLikeItem = null; moreLikeList = null;
+        if (cf.id === "ALL") {
+          activeColors.clear();
+        } else if (activeColors.has(cf.id)) {
+          activeColors.delete(cf.id);
+        } else {
+          activeColors.add(cf.id);
+        }
+        for (const el of colorRow.children) {
+          const id = el.dataset.color;
+          const on = id === "ALL" ? activeColors.size === 0 : activeColors.has(id);
+          el.classList.toggle("active", on);
+          el.setAttribute("aria-pressed", String(on));
+        }
         applyFilters();
       });
       colorRow.appendChild(b);
@@ -918,9 +1125,11 @@
     categoryChips.innerHTML = "";
     const addChip = (label, value) => {
       const b = document.createElement("button");
+      b.type = "button";
       b.className = `chip${activeCategory === value ? " active" : ""}`;
       b.textContent = label;
       b.addEventListener("click", () => {
+        moreLikeItem = null; moreLikeList = null;
         activeCategory = value;
         for (const el of categoryChips.children) el.classList.remove("active");
         b.classList.add("active");
@@ -932,51 +1141,84 @@
     for (const [cat] of sorted) addChip(cat, cat);
   }
 
+  function matchesScreenFit(it) {
+    const w = Number(it.width);
+    const h = Number(it.height);
+    if (!w || !h) return false;
+    const screenRatio = window.innerWidth / Math.max(1, window.innerHeight);
+    const itemRatio = w / h;
+    const sameOrient = (screenRatio >= 1 && itemRatio >= 1) || (screenRatio < 1 && itemRatio < 1);
+    if (!sameOrient) return false;
+    return Math.abs(Math.log(itemRatio / screenRatio)) <= 0.36;
+  }
+
   function applyFilters() {
     const query = searchInput.value.trim().toLowerCase();
     const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const includeTokens = [];
+    const excludeTokens = [];
+    for (const t of tokens) {
+      if (t.startsWith("-") && t.length > 1) excludeTokens.push(t.slice(1));
+      else includeTokens.push(t);
+    }
     const aspect = aspectFilter.value;
     const mood = moodFilter.value;
     const style = styleFilter.value;
     const sort = sortSelect.value;
-    const colorSpec = COLOR_FILTERS.find((c) => c.id === activeColor);
+    const colorMatchTerms = new Set();
+    for (const cid of activeColors) {
+      const spec = COLOR_FILTERS.find((c) => c.id === cid);
+      if (spec) for (const m of spec.match) colorMatchTerms.add(m);
+    }
     clearSearch.classList.toggle("visible", query.length > 0);
 
-    filtered = activeItems.filter((it) => {
-      if (activeCategory !== "ALL" && it.category !== activeCategory) return false;
-      if (aspect !== "ALL" && it._aspect !== aspect) return false;
-      if (mood !== "ALL" && it._mood !== mood) return false;
-      if (style !== "ALL" && it._style !== style) return false;
-      if (colorSpec && colorSpec.match.length) {
-        let hit = false;
-        for (const m of colorSpec.match) if (it._colors.has(m)) { hit = true; break; }
-        if (!hit) return false;
-      }
-      if (tokens.length) {
-        const q = getSearchText(it);
-        for (const t of tokens) if (!q.includes(t)) return false;
-      }
-      return true;
-    });
+    if (moreLikeItem && Array.isArray(moreLikeList)) {
+      filtered = moreLikeList.slice();
+    } else {
+      filtered = activeItems.filter((it) => {
+        if (activeCategory !== "ALL" && it.category !== activeCategory) return false;
+        if (aspect === "fit") { if (!matchesScreenFit(it)) return false; }
+        else if (aspect !== "ALL" && it._aspect !== aspect) return false;
+        if (mood !== "ALL" && it._mood !== mood) return false;
+        if (style !== "ALL" && it._style !== style) return false;
+        if (colorMatchTerms.size) {
+          let hit = false;
+          for (const m of colorMatchTerms) if (it._colors.has(m)) { hit = true; break; }
+          if (!hit) return false;
+        }
+        if (includeTokens.length || excludeTokens.length) {
+          const q = getSearchText(it);
+          for (const t of includeTokens) if (!q.includes(t)) return false;
+          for (const x of excludeTokens) if (q.includes(x)) return false;
+        }
+        return true;
+      });
 
-    if (currentMode !== "recent") {
-      if (sort === "newest") filtered.sort((a, b) => b._ts - a._ts);
-      else if (sort === "name") filtered.sort((a, b) => (a._title < b._title ? -1 : a._title > b._title ? 1 : 0));
-      else if (sort === "random") {
-        if (!shuffleSeed) shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
-        filtered.sort((a, b) => seededHash(itemKey(a), shuffleSeed) - seededHash(itemKey(b), shuffleSeed));
+      if (currentMode !== "recent") {
+        if (sort === "newest") filtered.sort((a, b) => b._ts - a._ts);
+        else if (sort === "name") filtered.sort((a, b) => (a._title < b._title ? -1 : a._title > b._title ? 1 : 0));
+        else if (sort === "random") {
+          if (!shuffleSeed) shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
+          filtered.sort((a, b) => seededHash(itemKey(a), shuffleSeed) - seededHash(itemKey(b), shuffleSeed));
+        }
+      } else if (sort === "name") {
+        filtered.sort((a, b) => (a._title < b._title ? -1 : a._title > b._title ? 1 : 0));
       }
-    } else if (sort === "name") {
-      filtered.sort((a, b) => (a._title < b._title ? -1 : a._title > b._title ? 1 : 0));
     }
 
-    const hasActiveFilter = query.length > 0 || activeCategory !== "ALL" || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL";
-    const hasTrayFilter = query.length > 0 || activeColor !== "ALL" || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "random";
+    const hasActiveFilter = Boolean(moreLikeItem) || query.length > 0 || activeCategory !== "ALL" || activeColors.size > 0 || aspect !== "ALL" || mood !== "ALL" || style !== "ALL";
+    const hasTrayFilter = query.length > 0 || activeColors.size > 0 || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "random";
     const dot = $("filterActiveDot");
     if (dot) dot.hidden = !hasTrayFilter;
     if (dockFilterDot) dockFilterDot.hidden = !hasTrayFilter;
     if (metaBar) metaBar.hidden = !hasActiveFilter;
-    if (resultsCount) resultsCount.textContent = activeCategory !== "ALL" ? activeCategory : "Filtered view";
+    if (resultsCount) {
+      if (moreLikeItem) resultsCount.textContent = `Similar to ${moreLikeItem._title}`;
+      else if (activeCategory !== "ALL") resultsCount.textContent = activeCategory;
+      else if (aspect === "fit") resultsCount.textContent = "Fits your screen";
+      else resultsCount.textContent = "Filtered view";
+    }
+    if (!moreLikeItem) syncFilterUrl();
 
     renderHero(!hasActiveFilter);
 
@@ -1249,6 +1491,9 @@
       const card = document.createElement("div");
       card.className = `card${isFav ? " is-fav" : ""}`;
       card.dataset.key = itemKey(it);
+      const firstCol = it.data && Array.isArray(it.data.primary_colors) ? it.data.primary_colors[0] : "";
+      const domHex = firstCol ? COLOR_HEX[String(firstCol).toLowerCase()] : "";
+      if (domHex) card.style.backgroundColor = domHex;
       if (!justified) {
         card.style.aspectRatio = ratio.toFixed(4);
         card.style.containIntrinsicSize = `auto 240px auto ${Math.round(240 / ratio)}px`;
@@ -1265,11 +1510,37 @@
       img.decoding = "async";
       img.fetchPriority = i < 12 ? "high" : "low";
       img.alt = (it.data && it.data.scene_description) || it.file_name;
-      const markReady = () => { img.classList.add("loaded"); card.classList.add("img-ready"); };
+      const markReady = () => {
+        img.classList.add("loaded");
+        card.classList.add("img-ready");
+        card.style.backgroundColor = "";
+        const oldRetry = card.querySelector(".card-retry");
+        if (oldRetry) oldRetry.remove();
+      };
+      const showRetry = () => {
+        card.classList.add("img-ready");
+        if (card.querySelector(".card-retry")) return;
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "card-retry";
+        retryBtn.setAttribute("aria-label", `Retry loading ${it._title}`);
+        retryBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Retry</span>`;
+        retryBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          retryBtn.remove();
+          card.classList.remove("img-ready");
+          img.classList.remove("loaded");
+          if (domHex) card.style.backgroundColor = domHex;
+          img.addEventListener("load", markReady, { once: true });
+          img.addEventListener("error", showRetry, { once: true });
+          img.src = `${cacheUrl}${cacheUrl.includes("?") ? "&" : "?"}r=${Date.now()}`;
+        });
+        card.appendChild(retryBtn);
+      };
       img.addEventListener("load", markReady, { once: true });
-      img.addEventListener("error", markReady, { once: true });
+      img.addEventListener("error", showRetry, { once: true });
       img.src = cacheUrl;
-      if (img.complete) markReady();
+      if (img.complete && img.naturalWidth > 0) markReady();
       openBtn.appendChild(img);
       openBtn.addEventListener("click", () => openModal(i));
       card.appendChild(openBtn);
@@ -1325,9 +1596,8 @@
     if (!sentinel.hidden) sentinel.textContent = "Loading more…";
   }
 
-  function findSimilar(target) {
+  function scoreSimilarPool(target, pool, limit = 0) {
     const k0 = itemKey(target);
-    const pool = (loadedSources[target._src] || activeItems);
     const scored = [];
     for (const it of pool) {
       if (itemKey(it) === k0) continue;
@@ -1340,7 +1610,18 @@
       if (score >= 4) scored.push([score, it]);
     }
     scored.sort((a, b) => b[0] - a[0]);
-    return scored.slice(0, 6).map((x) => x[1]);
+    const list = scored.map((x) => x[1]);
+    return limit > 0 ? list.slice(0, limit) : list;
+  }
+
+  function findSimilar(target) {
+    const pool = (loadedSources[target._src] || activeItems);
+    return scoreSimilarPool(target, pool, 6);
+  }
+
+  function rankSimilarAll(target) {
+    const pool = [...(loadedSources.mobile || []), ...(loadedSources.pc || [])];
+    return scoreSimilarPool(target, pool.length ? pool : activeItems, 0);
   }
 
   const MAX_ZOOM = 4;
@@ -1583,7 +1864,7 @@
       for (const t of tags) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "tag-btn"; b.textContent = t;
-        b.addEventListener("click", () => { closeModal(); searchInput.value = t; activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        b.addEventListener("click", () => { moreLikeItem = null; moreLikeList = null; closeModal(); searchInput.value = t; recordRecentSearch(t); activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
         tFrag.appendChild(b);
       }
       tagsEl.innerHTML = "";
@@ -1690,24 +1971,21 @@
     clearTimeout(preloadTimer);
     preloadTimer = setTimeout(() => { if (activeModalIdx === idx) preloadAdjacent(idx); }, 140);
 
-    // Defer heavy details/similar scan during horizontal swipes for locked 120fps motion
-    scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details"));
+    // Defer heavy details/similar scan during mobile horizontal swipes; always populate desktop side rail
+    scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details") || window.innerWidth >= 1100);
 
     const doDownload = () => downloadFile(mainUrl, it.file_main_name);
     const doApply = () => applyWallpaper(it, mainUrl);
     const doFav = () => toggleFavorite(it, null, null);
-    const doShare = async () => {
-      const shareUrl = `${location.origin}${location.pathname.replace(/admin\.html$/, "")}?c=${it._src}&w=${encodeURIComponent(it.file_name)}`;
-      try {
-        if (navigator.share) await navigator.share({ title: it._title, url: shareUrl });
-        else { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); }
-      } catch {
-        try { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); } catch {}
-      }
-    };
+    const doCopyImg = () => copyViewerImage(it, mainUrl, cacheUrl);
+    const doShare = () => shareViewerItem(it);
     $("downloadBtn").onclick = doDownload;
     const sheetDl = $("sheetDownloadBtn");
     if (sheetDl) sheetDl.onclick = doDownload;
+    const copyImgBtn = $("copyImgBtn");
+    if (copyImgBtn) copyImgBtn.onclick = doCopyImg;
+    const sheetCopyImgBtn = $("sheetCopyImgBtn");
+    if (sheetCopyImgBtn) sheetCopyImgBtn.onclick = doCopyImg;
     const applyBtn = $("applyBtn");
     if (applyBtn) applyBtn.onclick = doApply;
     const sheetApplyBtn = $("sheetApplyBtn");
@@ -1718,6 +1996,18 @@
     $("shareBtn").onclick = doShare;
     const sheetSh = $("sheetShareBtn");
     if (sheetSh) sheetSh.onclick = doShare;
+    const moreLikeBtn = $("moreLikeBtn");
+    if (moreLikeBtn) {
+      moreLikeBtn.onclick = () => {
+        const list = rankSimilarAll(it);
+        if (!list.length) { showToast("No similar wallpapers found"); return; }
+        moreLikeItem = it;
+        moreLikeList = list;
+        closeModal();
+        applyFilters();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+    }
 
     const url = new URL(location.href);
     url.searchParams.set("c", it._src);
@@ -1801,6 +2091,58 @@
     showToast("Saved — open in Gallery to set as wallpaper");
   }
 
+  async function shareViewerItem(it) {
+    if (!it) return;
+    const shareUrl = `${location.origin}${location.pathname.replace(/admin\.html$/, "")}?c=${it._src}&w=${encodeURIComponent(it.file_name)}`;
+    try {
+      if (navigator.share) await navigator.share({ title: it._title, url: shareUrl });
+      else { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); }
+    } catch {
+      try { await navigator.clipboard.writeText(shareUrl); showToast("Share link copied!"); } catch {}
+    }
+  }
+
+  async function blobToPng(blob) {
+    if (blob.type === "image/png") return blob;
+    const bmp = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bmp, 0, 0);
+    if (typeof bmp.close === "function") bmp.close();
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((out) => out ? resolve(out) : reject(new Error("PNG encode failed")), "image/png");
+    });
+  }
+
+  async function copyViewerImage(it, mainUrl, cacheUrl) {
+    if (!it) return;
+    if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+      showToast("Copy image isn't supported on this browser");
+      return;
+    }
+    showToast("Copying image…");
+    try {
+      const fetchPng = async () => {
+        let resp = await fetch(mainUrl);
+        if (!resp.ok && cacheUrl) resp = await fetch(cacheUrl);
+        if (!resp.ok) throw new Error("fetch failed");
+        const blob = await resp.blob();
+        return await blobToPng(blob);
+      };
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": fetchPng() })]);
+      } catch {
+        const pngBlob = await fetchPng();
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      }
+      showToast("Image copied to clipboard!");
+    } catch {
+      showToast("Couldn't copy image — try Download instead");
+    }
+  }
+
   async function downloadFile(url, filename) {
     showToast("Downloading wallpaper…");
     try {
@@ -1831,8 +2173,10 @@
       b.innerHTML = `<span>${esc(h.term)}</span>`;
       b.addEventListener("mousedown", (e) => {
         e.preventDefault();
+        moreLikeItem = null; moreLikeList = null;
         searchInput.value = h.term;
         suggestList.classList.remove("open");
+        recordRecentSearch(h.term);
         applyFilters();
       });
       suggestList.appendChild(b);
@@ -1895,6 +2239,18 @@
       if (activeModalIdx >= 0 && filtered[activeModalIdx]) applyViewerDynamicTheme(filtered[activeModalIdx]);
       else clearViewerDynamicTheme();
       showToast(dynamicViewerEnabled ? "Dynamic viewer colors enabled" : "Viewer uses app theme");
+    });
+  }
+  if (sysDarkSelect) {
+    sysDarkSelect.addEventListener("change", () => {
+      try { localStorage.setItem(SYS_DARK_KEY, sysDarkSelect.value); } catch {}
+      applyTheme("system");
+    });
+  }
+  if (sysLightSelect) {
+    sysLightSelect.addEventListener("change", () => {
+      try { localStorage.setItem(SYS_LIGHT_KEY, sysLightSelect.value); } catch {}
+      applyTheme("system");
     });
   }
   document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
@@ -1986,10 +2342,11 @@
     }
   });
 
-  // Wire navigation (desktop tabs + mobile scope pill + floating split bottom dock)
+  // Wire navigation (desktop tabs + mobile scope pill + floating split bottom dock) with per-tab scroll memory
   const switchMode = (m) => {
     if (currentMode !== m) {
-      window.scrollTo({ top: 0 });
+      tabScrollY[currentMode] = window.scrollY;
+      pendingRestoreScroll = typeof tabScrollY[m] === "number" ? tabScrollY[m] : 0;
       loadMode(m);
     } else if (window.scrollY > 40) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2058,16 +2415,40 @@
       setSearchDrawerOpen(!searchDrawer.classList.contains("open"));
     });
   }
+  if (reshuffleBtn) {
+    reshuffleBtn.addEventListener("click", () => {
+      moreLikeItem = null; moreLikeList = null;
+      shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
+      sortSelect.value = "random";
+      applyFilters();
+      showToast("Shuffled!");
+    });
+  }
+  if (copyFilterLinkBtn) {
+    copyFilterLinkBtn.addEventListener("click", async () => {
+      const url = new URL(location.href);
+      url.searchParams.delete("w");
+      try { await navigator.clipboard.writeText(url.toString()); showToast("View link copied!"); }
+      catch { prompt("Copy filtered view URL:", url.toString()); }
+    });
+  }
   if (quickResetBtn) quickResetBtn.addEventListener("click", resetAllFilters);
 
   let searchTimer;
   searchInput.addEventListener("input", () => {
     clearTimeout(searchTimer);
+    moreLikeItem = null; moreLikeList = null;
     renderSuggestions();
     searchTimer = setTimeout(applyFilters, 150);
   });
   searchInput.addEventListener("keydown", (e) => {
     const items = suggestList.querySelectorAll(".suggest-item");
+    if (e.key === "Enter" && (!suggestList.classList.contains("open") || suggestActive < 0)) {
+      recordRecentSearch(searchInput.value);
+      suggestList.classList.remove("open");
+      applyFilters();
+      return;
+    }
     if (!suggestList.classList.contains("open") || !items.length) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -2084,14 +2465,18 @@
       searchInput.value = items[suggestActive].textContent.trim();
       suggestList.classList.remove("open");
       suggestActive = -1;
+      recordRecentSearch(searchInput.value);
       applyFilters();
     } else if (e.key === "Escape") {
       suggestList.classList.remove("open");
       suggestActive = -1;
     }
   });
-  searchInput.addEventListener("blur", () => setTimeout(() => suggestList.classList.remove("open"), 150));
-  clearSearch.addEventListener("click", () => { searchInput.value = ""; suggestList.classList.remove("open"); applyFilters(); searchInput.focus(); });
+  searchInput.addEventListener("blur", () => {
+    if (searchInput.value.trim().length >= 2) recordRecentSearch(searchInput.value);
+    setTimeout(() => suggestList.classList.remove("open"), 150);
+  });
+  clearSearch.addEventListener("click", () => { moreLikeItem = null; moreLikeList = null; searchInput.value = ""; suggestList.classList.remove("open"); applyFilters(); searchInput.focus(); });
 
   if (searchToggleBtn && searchDrawer) {
     searchToggleBtn.addEventListener("click", () => {
@@ -2120,6 +2505,10 @@
 
   // Fullscreen Viewer controls
   $("closeModal").addEventListener("click", closeModal);
+  const railPrevBtn = $("railPrevBtn");
+  const railNextBtn = $("railNextBtn");
+  if (railPrevBtn) railPrevBtn.addEventListener("click", () => stepModal(-1));
+  if (railNextBtn) railNextBtn.addEventListener("click", () => stepModal(1));
 
   // True Slide-Up Details Sheet controls
   const viewerSheet = $("viewerSheet");
@@ -2241,27 +2630,40 @@
     window.addEventListener("pointerup", onUp);
   });
 
-  // Trackpad pinch-to-zoom on desktop (ctrl + wheel)
+  // Trackpad pinch-to-zoom on desktop (ctrl + wheel) + horizontal/Shift wheel step between wallpapers
   const mediaEl = $("modalMedia");
+  let lastWheelStepAt = 0;
   mediaEl.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey || !modalBackdrop.classList.contains("open")) return;
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const next = Math.max(1, Math.min(MAX_ZOOM, zoomPan.scale * factor));
-    const ratio = next / zoomPan.scale;
-    const rect = mediaEl.getBoundingClientRect();
-    const ox = e.clientX - (rect.left + rect.width / 2);
-    const oy = e.clientY - (rect.top + rect.height / 2);
-    zoomPan.x = (zoomPan.x - ox) * ratio + ox;
-    zoomPan.y = (zoomPan.y - oy) * ratio + oy;
-    zoomPan.scale = next;
-    applyZoomTransform(false);
+    if (!modalBackdrop.classList.contains("open")) return;
+    if (e.ctrlKey) {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      const next = Math.max(1, Math.min(MAX_ZOOM, zoomPan.scale * factor));
+      const ratio = next / zoomPan.scale;
+      const rect = mediaEl.getBoundingClientRect();
+      const ox = e.clientX - (rect.left + rect.width / 2);
+      const oy = e.clientY - (rect.top + rect.height / 2);
+      zoomPan.x = (zoomPan.x - ox) * ratio + ox;
+      zoomPan.y = (zoomPan.y - oy) * ratio + oy;
+      zoomPan.scale = next;
+      applyZoomTransform(false);
+      return;
+    }
+    if (!zoomPan.zoomed && filtered.length > 1) {
+      const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2 ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+      if (Math.abs(horiz) >= 24 && Date.now() - lastWheelStepAt > 340) {
+        e.preventDefault();
+        lastWheelStepAt = Date.now();
+        stepModal(horiz > 0 ? 1 : -1);
+      }
+    }
   }, { passive: false });
 
-  // Two-finger pinch zoom + 1-finger pan when zoomed + live horizontal swipe carousel
+  // Two-finger pinch zoom + 1-finger pan when zoomed + live horizontal swipe carousel + swipe DOWN to close
   let touchStartX = 0;
   let touchStartY = 0;
   let touchDraggingX = false;
+  let touchDraggingY = false;
   let panStartX = 0;
   let panStartY = 0;
   let panBaseX = 0;
@@ -2316,6 +2718,7 @@
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchDraggingX = false;
+      touchDraggingY = false;
       if (zoomPan.zoomed) {
         panStartX = touchStartX;
         panStartY = touchStartY;
@@ -2364,6 +2767,22 @@
     const dx = e.touches[0].clientX - touchStartX;
     const dy = e.touches[0].clientY - touchStartY;
     if (Math.abs(dy) > 18) touchMovedThisGesture = true;
+    if (!touchDraggingX && !touchDraggingY && !modalBackdrop.classList.contains("in-details") && dy > 22 && dy > Math.abs(dx) * 1.3) {
+      touchDraggingY = true;
+      touchMovedThisGesture = true;
+      lastTouchTapHandledAt = Date.now();
+      clearTimeout(tapTimer);
+      lastTapAt = 0;
+      modalImg.classList.add("dragging");
+      modalImg.style.transition = "none";
+    }
+    if (touchDraggingY) {
+      const clampedDy = Math.max(0, dy);
+      const scale = Math.max(0.84, 1 - clampedDy / 920);
+      modalImg.style.transform = `translate3d(0, ${clampedDy}px, 0) scale(${scale})`;
+      modalBackdrop.style.backgroundColor = `rgba(0, 0, 0, ${Math.max(0.25, 1 - clampedDy / 420).toFixed(3)})`;
+      return;
+    }
     if (!touchDraggingX && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.25) {
       touchDraggingX = true;
       touchMovedThisGesture = true;
@@ -2420,7 +2839,27 @@
     }
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (touchDraggingX) lastTouchTapHandledAt = Date.now();
+    if (touchDraggingX || touchDraggingY) lastTouchTapHandledAt = Date.now();
+    if (touchDraggingY) {
+      touchDraggingY = false;
+      modalImg.classList.remove("dragging");
+      if (dy > 110) {
+        modalImg.style.transition = "transform 0.18s ease";
+        modalImg.style.transform = `translate3d(0, ${Math.max(dy + 120, 260)}px, 0) scale(0.85)`;
+        setTimeout(() => {
+          modalBackdrop.style.backgroundColor = "";
+          modalImg.style.transition = "";
+          modalImg.style.transform = "";
+          closeModal();
+        }, 120);
+      } else {
+        modalImg.style.transition = SWIPE_EASE;
+        modalImg.style.transform = "translate3d(0, 0, 0)";
+        modalBackdrop.style.backgroundColor = "";
+        setTimeout(() => { if (!touchDraggingY && !touchDraggingX && !slideBusy) modalImg.style.transition = ""; }, 440);
+      }
+      return;
+    }
     if (touchDraggingX && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.05 && filtered.length > 1) {
       touchDraggingX = false;
       stepModal(dx < 0 ? 1 : -1, dx);
@@ -2454,6 +2893,14 @@
       applyZoomTransform(true);
       return;
     }
+    if (touchDraggingY) {
+      touchDraggingY = false;
+      modalImg.classList.remove("dragging");
+      modalImg.style.transition = SWIPE_EASE;
+      modalImg.style.transform = "translate3d(0, 0, 0)";
+      modalBackdrop.style.backgroundColor = "";
+      return;
+    }
     if (!touchDraggingX) return;
     modalImg.classList.remove("dragging");
     modalImg.style.transition = SWIPE_EASE;
@@ -2470,17 +2917,29 @@
     const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     if (modalBackdrop.classList.contains("open")) {
       const cur = filtered[activeModalIdx];
+      const low = e.key.toLowerCase();
       if (e.key === "Escape") {
         if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
         else closeModal();
       }
-      else if (e.key === "ArrowLeft") stepModal(-1);
-      else if (e.key === "ArrowRight") stepModal(1);
-      else if (!inField && cur && e.key.toLowerCase() === "f") toggleFavorite(cur, null, null);
-      else if (!inField && e.key.toLowerCase() === "i") scrollToDetails();
-      else if (!inField && cur && e.key.toLowerCase() === "d") {
+      else if (e.key === "ArrowLeft" || (!inField && low === "k")) stepModal(-1);
+      else if (e.key === "ArrowRight" || (!inField && low === "j")) stepModal(1);
+      else if (!inField && tag !== "BUTTON" && tag !== "A" && e.key === " ") {
+        e.preventDefault();
+        modalBackdrop.classList.toggle("chrome-hidden");
+      }
+      else if (!inField && cur && low === "f") toggleFavorite(cur, null, null);
+      else if (!inField && low === "i") scrollToDetails();
+      else if (!inField && cur && low === "c") {
+        const raw = baseRaw(cur._src);
+        copyViewerImage(cur, `${raw}/main/${encodeURIComponent(cur.file_main_name)}`, `${raw}/cache/${encodeURIComponent(cur.file_cache_name)}`);
+      }
+      else if (!inField && cur && low === "s") shareViewerItem(cur);
+      else if (!inField && cur && low === "d") {
         downloadFile(`${baseRaw(cur._src)}/main/${encodeURIComponent(cur.file_main_name)}`, cur.file_main_name);
-      } else if (!inField && e.key.toLowerCase() === "z") toggleZoom();
+      } else if (!inField && e.shiftKey && e.key === "R" && filtered.length > 1) {
+        openModal(Math.floor(Math.random() * filtered.length), true);
+      } else if (!inField && low === "z") toggleZoom();
     } else if (e.key === "/" && !inField) {
       e.preventDefault();
       setSearchDrawerOpen(true);
@@ -2510,10 +2969,44 @@
     deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null; $("installBtn").hidden = true;
   });
-  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  // Service Worker + Update Snackbar ("New version ready — Refresh")
+  if ("serviceWorker" in navigator) {
+    const updateBanner = $("updateBanner");
+    const updateReloadBtn = $("updateReloadBtn");
+    let pendingWorker = null;
+    let swReloading = false;
+    const showUpdateBanner = (worker) => {
+      if (!worker || !updateBanner) return;
+      pendingWorker = worker;
+      updateBanner.hidden = false;
+    };
+    if (updateReloadBtn) {
+      updateReloadBtn.addEventListener("click", () => {
+        if (pendingWorker) pendingWorker.postMessage({ type: "SKIP_WAITING" });
+        else location.reload();
+      });
+    }
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (swReloading) return;
+      swReloading = true;
+      location.reload();
+    });
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").then((reg) => {
+        if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdateBanner(nw);
+          });
+        });
+      }).catch(() => {});
+    });
+  }
 
   // Zero-reflow M3E GPU ink ripple (transform + opacity only, honors reduced motion)
-  const RIPPLE_SEL = ".icon-action, .chip, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
+  const RIPPLE_SEL = ".icon-action, .chip, .quick-chip, .more-like-btn, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
   const POS_SET_SEL = ".card-fav-btn, .to-top, .clear-search, .dock-search-btn, .icon-action, .bnav-btn, .mode-pill-btn, .desk-nav button";
   document.addEventListener("pointerdown", (e) => {
     if (prefersReducedMotion()) return;
@@ -2538,6 +3031,8 @@
   }, { passive: true });
 
   saveFavs();
+  renderQuickSearches();
+  renderSystemPairSelects();
   renderThemeGrid();
   try { applyTheme(localStorage.getItem(THEME_KEY) || "dark"); } catch { applyTheme("dark"); }
   renderColorDots();

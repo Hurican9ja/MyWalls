@@ -1,12 +1,14 @@
-const SHELL_CACHE = "mywalls-pwa-v39";
+const SHELL_CACHE = "mywalls-pwa-v40";
 const FAV_CACHE = "mywalls-favs-v2";
+const SHARE_DB = "mywalls-share";
+const SHARE_STORE = "files";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=39",
-  "./app.js?v=39",
-  "./admin-upload.js?v=39",
+  "./app.css?v=40",
+  "./app.js?v=40",
+  "./admin-upload.js?v=40",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -15,9 +17,28 @@ const SHELL_ASSETS = [
   "./apple-touch-icon.png"
 ];
 
+function saveSharedFiles(files) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(SHARE_DB, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(SHARE_STORE)) req.result.createObjectStore(SHARE_STORE);
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(SHARE_STORE, "readwrite");
+      const store = tx.objectStore(SHARE_STORE);
+      store.clear();
+      files.forEach((f, i) => store.put(f, `shared-${i}`));
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL_ASSETS))
   );
 });
 
@@ -29,10 +50,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Cache / uncache / clear favorite preview thumbnails (capped at 200)
+// Cache / uncache / clear favorite preview thumbnails + allow client-initiated skipWaiting update
 self.addEventListener("message", (event) => {
   const msg = event.data;
   if (!msg || !msg.type) return;
+  if (msg.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
   if (msg.type === "CLEAR_FAVS") {
     caches.delete(FAV_CACHE).catch(() => {});
     return;
@@ -56,8 +81,22 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
   const url = new URL(req.url);
+
+  // Android Web Share Target (Admin): intercept shared images and pass to admin.html via IndexedDB
+  if (req.method === "POST" && url.origin === self.location.origin && url.pathname.endsWith("/upload-share")) {
+    event.respondWith((async () => {
+      try {
+        const form = await req.formData();
+        const files = form.getAll("media").filter((x) => x && typeof x === "object" && x.size > 0);
+        if (files.length) await saveSharedFiles(files);
+      } catch {}
+      return Response.redirect("./admin.html?shared=1", 303);
+    })());
+    return;
+  }
+
+  if (req.method !== "GET") return;
 
   // Stale-while-revalidate for index-lite.json / index.json: instant load + background refresh
   if (url.hostname === "raw.githubusercontent.com" && (url.pathname.endsWith("/index-lite.json") || url.pathname.endsWith("/index.json"))) {
@@ -85,8 +124,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for same-origin app shell so updates always land on first refresh
-  // Normalize HTML navigation cache keys so deep links (?c=pc&w=...) work offline without bloating cache
+  // Network-first for same-origin app shell so updates always land cleanly
   if (url.origin === self.location.origin) {
     const isNav = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
     const cacheKey = isNav ? new Request(url.origin + url.pathname) : req;

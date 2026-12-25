@@ -1109,6 +1109,96 @@ main {
 .m3e-switch[aria-checked="true"]:active .m3e-switch-thumb { width: 26px; height: 26px; transform: translate3d(18px, -50%, 0); }
 
 .viewer-sheet .viewer-handle-btn span { background: var(--text-muted); opacity: 0.45; }
+
+/* Quick Search Pills & Recent Searches (inside Search drawer) */
+.quick-search-wrap { display: flex; flex-direction: column; gap: 7px; }
+.quick-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quick-chip-label { font-size: 11px; font-weight: 750; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); margin-right: 2px; }
+.quick-chip {
+  border: 0; background: var(--md-surface-container); color: var(--text);
+  font-size: 12px; font-weight: 650; padding: 6px 12px; border-radius: var(--shape-full);
+  transition: background 0.14s var(--m3e-effects-fast), color 0.14s var(--m3e-effects-fast);
+}
+.quick-chip:hover { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.quick-chip-clear {
+  border: 0; background: transparent; color: var(--text-dim);
+  font-size: 11.5px; font-weight: 650; padding: 4px 8px; border-radius: var(--shape-full);
+}
+.quick-chip-clear:hover { color: var(--text); background: var(--md-surface-high); }
+
+/* Meta Bar Actions */
+.meta-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* Failed Image Retry Overlay */
+.card-retry {
+  position: absolute; inset: 0; z-index: 4; border: 0; padding: 10px;
+  background: var(--md-surface-container); color: var(--text-muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.card-retry:hover { background: var(--md-surface-high); color: var(--text); }
+
+/* More Like This & Desktop Rail Nav */
+.more-like-btn {
+  border: 0; background: var(--md-primary-container); color: var(--md-on-primary-container);
+  font-size: 11.5px; font-weight: 750; padding: 5px 11px; border-radius: var(--shape-full);
+  transition: transform 0.24s var(--m3e-spatial-fast);
+}
+.more-like-btn:active { transform: scale(0.94); }
+.rail-nav-row { display: none; gap: 8px; }
+.rail-nav-row .btn { flex: 1; }
+
+/* System Dark/Light Paired Selectors */
+.sys-pair-selects { display: flex; flex-wrap: wrap; gap: 6px; max-width: 240px; justify-content: flex-end; }
+.sys-pair-selects select.filter-select { height: 34px; font-size: 12px; width: auto; min-width: 112px; flex: 1 1 112px; }
+
+/* Live GitHub Actions Indexing Status Pill (Admin) */
+.upload-actions-status {
+  font-size: 12.5px; font-weight: 700; padding: 10px 14px; border-radius: 14px;
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.upload-actions-status.is-done { background: var(--green-soft); color: var(--green-fg); }
+
+/* Service Worker Update Snackbar */
+.update-banner {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 230; display: flex; align-items: center; gap: 14px;
+  padding: 10px 12px 10px 20px; border-radius: var(--shape-full);
+  background: var(--md-inverse-surface); color: var(--md-inverse-on-surface);
+  box-shadow: var(--elev-3); font-size: 13.5px; font-weight: 700;
+}
+.update-banner button {
+  border: 0; border-radius: var(--shape-full); padding: 7px 14px;
+  background: var(--btn-primary-bg); color: var(--btn-primary-ink);
+  font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+@media (max-width: 760px) {
+  .update-banner { bottom: calc(94px + env(safe-area-inset-bottom)); }
+  .sys-pair-selects { max-width: none; width: 100%; margin-top: 4px; }
+  .settings-row:has(.sys-pair-selects) { flex-direction: column; align-items: stretch; }
+}
+
+/* Desktop Side-by-Side Viewer Layout (>= 1100px) */
+@media (min-width: 1100px) {
+  .viewer-stage { right: 376px; transition: right 0.28s var(--m3e-spatial-default); }
+  .viewer-top { right: 376px; transition: right 0.28s var(--m3e-spatial-default), opacity 0.2s ease, transform 0.34s var(--m3e-spatial-default); }
+  .viewer-card-wrap, .viewer-sheet-scrim, #collapseSheetHandle, #collapseDetailsBtn { display: none !important; }
+  .viewer-details {
+    left: auto; top: 0; right: 0; bottom: 0; width: 376px; padding: 0;
+    transform: translate3d(0, 0, 0); visibility: visible; pointer-events: auto;
+    transition: transform 0.28s var(--m3e-spatial-default);
+  }
+  .viewer.chrome-hidden .viewer-stage,
+  .viewer.chrome-hidden .viewer-top { right: 0; }
+  .viewer.chrome-hidden .viewer-details { transform: translate3d(100%, 0, 0); pointer-events: none; }
+  .viewer-sheet {
+    height: 100%; max-height: 100dvh; max-width: none; border-radius: 0;
+    border-left: 1px solid var(--md-outline-variant); padding: 20px 20px 24px;
+    box-shadow: none;
+  }
+  .rail-nav-row { display: flex; }
+}
 .viewer-sheet .viewer-circle-sm { background: var(--md-surface-high); color: var(--text); }
 .viewer-sheet .viewer-circle-sm.fav-active { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
 .viewer-sheet .viewer-download-cta { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
