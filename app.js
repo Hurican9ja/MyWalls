@@ -1597,6 +1597,80 @@
     }
   }
 
+  function isHybridMasonry() {
+    return !isDesktopJustified() && getMasonryColCount() >= 2 && ["all", "favorites", "recent"].includes(currentMode);
+  }
+
+  function appendHybridBatch(entries, cols, targetParent) {
+    const hybrid = isHybridMasonry();
+    const frag = document.createDocumentFragment();
+    if (!hybrid) {
+      const band = document.createElement("div");
+      band.className = "masonry-band";
+      const localCols = [];
+      const localH = new Array(cols).fill(0);
+      for (let c = 0; c < cols; c++) {
+        const col = document.createElement("div");
+        col.className = "masonry-col";
+        localCols.push(col);
+        band.appendChild(col);
+      }
+      for (const entry of entries) {
+        entry.el.classList.remove("card-wide");
+        let best = 0;
+        for (let c = 1; c < localH.length; c++) if (localH[c] < localH[best]) best = c;
+        localCols[best].appendChild(entry.el);
+        localH[best] += 1 / entry.ratio + 0.04;
+      }
+      frag.appendChild(band);
+      targetParent.appendChild(frag);
+      return;
+    }
+
+    const pairBuf = [];
+    const wideBuf = [];
+    const flushBand = () => {
+      if (!pairBuf.length) return;
+      const band = document.createElement("div");
+      band.className = "masonry-band";
+      const localCols = [];
+      const localH = new Array(cols).fill(0);
+      for (let c = 0; c < cols; c++) {
+        const col = document.createElement("div");
+        col.className = "masonry-col";
+        localCols.push(col);
+        band.appendChild(col);
+      }
+      while (pairBuf.length) {
+        const entry = pairBuf.shift();
+        entry.el.classList.remove("card-wide");
+        let best = 0;
+        for (let c = 1; c < localH.length; c++) if (localH[c] < localH[best]) best = c;
+        localCols[best].appendChild(entry.el);
+        localH[best] += 1 / entry.ratio + 0.04;
+      }
+      frag.appendChild(band);
+    };
+    const flushOneWide = () => {
+      if (!wideBuf.length) return;
+      const w = wideBuf.shift();
+      w.el.classList.add("card-wide");
+      frag.appendChild(w.el);
+    };
+
+    for (const entry of entries) {
+      if (entry.wide) wideBuf.push(entry);
+      else pairBuf.push(entry);
+      if (pairBuf.length >= cols * 2 && wideBuf.length) {
+        flushBand();
+        flushOneWide();
+      }
+    }
+    flushBand();
+    while (wideBuf.length) flushOneWide();
+    targetParent.appendChild(frag);
+  }
+
   function relayoutMasonryIfNeeded() {
     if (!masonryNodes.length || grid.hidden) return;
     const needed = getMasonryColCount();
@@ -1604,25 +1678,8 @@
     masonryColCount = needed;
     masonryCols = [];
     masonryHeights = new Array(needed).fill(0);
-    const colFrags = [];
-    for (let c = 0; c < needed; c++) {
-      const col = document.createElement("div");
-      col.className = "masonry-col";
-      masonryCols.push(col);
-      colFrags.push(document.createDocumentFragment());
-    }
-    for (const entry of masonryNodes) {
-      const ci = shortestColIdx();
-      colFrags[ci].appendChild(entry.el);
-      masonryHeights[ci] += 1 / entry.ratio + 0.04;
-    }
-    const gridFrag = document.createDocumentFragment();
-    for (let c = 0; c < needed; c++) {
-      masonryCols[c].appendChild(colFrags[c]);
-      gridFrag.appendChild(masonryCols[c]);
-    }
     grid.innerHTML = "";
-    grid.appendChild(gridFrag);
+    appendHybridBatch(masonryNodes, needed, grid);
   }
 
   function renderMore() {
@@ -1633,10 +1690,12 @@
       lastLayoutMode = targetMode;
       grid.className = `grid ${justified ? "is-justified" : "is-masonry"} mode-${currentMode}`;
     }
-    if (!justified) ensureMasonryCols();
-    const colFrags = justified ? null : masonryCols.map(() => document.createDocumentFragment());
+    const cols = justified ? 0 : getMasonryColCount();
+    if (!justified) masonryColCount = cols;
+    const batchEntries = [];
     const end = Math.min(renderedCount + PAGE_SIZE, filtered.length);
     const showSrcBadge = currentMode === "all" || currentMode === "favorites" || currentMode === "recent";
+    const highPriorityLimit = justified ? 12 : 6;
 
     for (let i = renderedCount; i < end; i++) {
       const it = filtered[i];
@@ -1668,7 +1727,7 @@
       const img = document.createElement("img");
       img.loading = "lazy";
       img.decoding = "async";
-      img.fetchPriority = i < 12 ? "high" : "low";
+      img.fetchPriority = i < highPriorityLimit ? "high" : "low";
       img.alt = (it.data && it.data.scene_description) || it.file_name;
       let fellBackToRaw = false;
       const markReady = () => {
@@ -1750,20 +1809,15 @@
       ov.innerHTML = `<span class="card-title">${esc(it._title)}</span>`;
       card.appendChild(ov);
 
-      masonryNodes.push({ el: card, ratio, jRatio });
-      if (!justified) {
-        const ci = shortestColIdx();
-        colFrags[ci].appendChild(card);
-        masonryHeights[ci] += 1 / ratio + 0.04;
-      }
+      const entry = { el: card, ratio, jRatio, wide: it._src === "pc" && ratio >= 1.25 };
+      masonryNodes.push(entry);
+      if (!justified) batchEntries.push(entry);
     }
 
     if (justified) {
       renderJustifiedLayout();
     } else {
-      for (let c = 0; c < masonryCols.length; c++) {
-        if (colFrags[c].childNodes.length) masonryCols[c].appendChild(colFrags[c]);
-      }
+      appendHybridBatch(batchEntries, cols, grid);
     }
     renderedCount = end;
     sentinel.hidden = renderedCount >= filtered.length;
