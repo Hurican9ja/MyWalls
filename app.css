@@ -1608,23 +1608,77 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
 /* ==========================================================================
    Responsive — Mobile Full-Bleed Hero & M3E Floating Toolbar
    ========================================================================== */
-/* Minimalist Google Photos-style desktop layout + compact Wallpaper of the Day banner */
+/* Desktop Curated Bento Strip (All tab only — crisp cache/ sizes, natural PC + Mobile shapes) */
+.bento-showcase { display: none; }
 @media (min-width: 761px) {
-  .hero-stage {
-    max-width: 1896px;
-    height: clamp(240px, 26vw, 360px);
-    margin: 10px 12px 4px;
-    border-radius: 20px;
+  .hero-stage { display: none !important; }
+  .bento-showcase:not([hidden]) {
+    display: block;
+    max-width: 1920px;
+    margin: 6px auto 4px;
+    padding: 4px 12px 2px;
+    will-change: transform, opacity;
   }
-  .hero-stage:hover { box-shadow: var(--elev-3); }
+  .bento-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin: 0 2px 8px;
+  }
+  .bento-eyebrow {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--text-dim);
+  }
+  .bento-shuffle-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 0; border-radius: var(--shape-full); padding: 6px 12px;
+    background: var(--md-surface-container); color: var(--text-muted);
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.24s var(--m3e-spatial-fast);
+  }
+  .bento-shuffle-btn:hover { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+  .bento-shuffle-btn:active { transform: scale(0.95); }
+  .bento-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 0.72fr 0.72fr 1.2fr;
+    gap: 8px;
+    height: clamp(205px, 21vw, 286px);
+  }
+  .bento-tile {
+    position: relative; border: 0; padding: 0; margin: 0;
+    border-radius: 14px; overflow: hidden; cursor: pointer;
+    background: var(--card-bg); display: block; width: 100%; height: 100%;
+    text-align: left;
+  }
+  .bento-tile img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 26%;
+    display: block; opacity: 0; transition: opacity 0.24s ease;
+  }
+  .bento-tile img.loaded { opacity: 1; }
+  .bento-tile-scrim {
+    position: absolute; inset: auto 0 0 0; padding: 26px 12px 10px;
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 100%);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    opacity: 0; transition: opacity 0.18s ease; pointer-events: none;
+  }
+  .bento-tile:hover .bento-tile-scrim,
+  .bento-tile:focus-visible .bento-tile-scrim { opacity: 1; }
+  .bento-tile-title {
+    color: #f4f5f7; font-size: 12.5px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bento-tile-tag {
+    flex-shrink: 0; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #f4f5f7;
+    background: rgba(16, 18, 24, 0.72); padding: 3px 8px; border-radius: var(--shape-full);
+  }
   .header-inner { max-width: 1920px; height: 56px; padding: 0 18px; }
   .search-drawer-inner { max-width: 1920px; padding-left: 18px; padding-right: 18px; }
   .cat-strip-wrap { max-width: 1920px; padding: 2px 18px 10px; }
   main { max-width: 1920px; padding: 6px 12px 64px; }
   .meta-bar { padding: 4px 4px 10px; }
 }
-@media (min-width: 1920px) {
-  .hero-stage { margin: 10px auto 4px; }
+@media (min-width: 761px) and (max-width: 1099px) {
+  .bento-grid { grid-template-columns: 1.5fr 0.75fr 0.75fr; }
+  .bento-tile:nth-child(4) { display: none; }
 }
 @media (max-width: 920px) {
   .viewer-title { font-size: 23px; }

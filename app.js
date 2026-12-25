@@ -130,6 +130,10 @@
   const sysDarkSelect = $("sysDarkSelect");
   const sysLightSelect = $("sysLightSelect");
   const heroCard = $("heroCard");
+  const bentoShowcase = $("bentoShowcase");
+  const bentoGrid = $("bentoGrid");
+  const bentoShuffleBtn = $("bentoShuffleBtn");
+  let bentoSeed = 0;
   const heroTrack = $("heroTrack");
   const heroImg = $("heroImg");
   const heroDots = $("heroDots");
@@ -686,13 +690,23 @@
     if (heroTrack) heroTrack.style.transform = "";
     if (heroFooterEl) { heroFooterEl.style.transform = ""; heroFooterEl.style.opacity = ""; }
     if (heroCard) heroCard.style.opacity = "";
+    if (bentoShowcase) { bentoShowcase.style.transform = ""; bentoShowcase.style.opacity = ""; }
   }
   function updateHeroParallax() {
-    if (!heroCard || heroCard.hidden || prefersReducedMotion()) { resetHeroParallax(); return; }
-    if (!heroCardHeight) refreshHeroHeight();
-    const h = heroCardHeight || 300;
+    if (prefersReducedMotion()) { resetHeroParallax(); return; }
     const y = window.scrollY;
     if (y <= 1) { resetHeroParallax(); return; }
+    if (bentoShowcase && !bentoShowcase.hidden && window.innerWidth > 760) {
+      const bp = Math.min(1, y / 280);
+      if (y <= 360) {
+        bentoShowcase.style.transform = `translate3d(0, ${(bp * 16).toFixed(1)}px, 0)`;
+        bentoShowcase.style.opacity = String((1 - bp * 0.25).toFixed(3));
+      }
+      return;
+    }
+    if (!heroCard || heroCard.hidden) { resetHeroParallax(); return; }
+    if (!heroCardHeight) refreshHeroHeight();
+    const h = heroCardHeight || 300;
     if (y > h + 80) return;
     const p = Math.min(1, y / h);
     if (heroTrack) heroTrack.style.transform = `translate3d(0, ${(p * 62).toFixed(1)}px, 0) scale(${(1 + p * 0.065).toFixed(4)})`;
@@ -829,7 +843,83 @@
     }, 520);
   }
 
+  function pickFromPool(pool, count, seed, seen) {
+    const out = [];
+    if (!pool.length) return out;
+    for (let step = 0; step < count * 5 && out.length < count; step++) {
+      const idx = seededHash(`bento:${seed}:${step}`, seed + step * 37) % pool.length;
+      const cand = pool[idx];
+      const k = itemKey(cand);
+      if (!seen.has(k)) { seen.add(k); out.push(cand); }
+    }
+    return out;
+  }
+
+  function renderBento(show) {
+    if (!bentoShowcase || !bentoGrid) return;
+    if (!show || currentMode !== "all" || !filtered.length) {
+      bentoShowcase.hidden = true;
+      bentoGrid.innerHTML = "";
+      return;
+    }
+    const pcWide = filtered.filter((it) => it._src === "pc" && (it._aspect === "wide" || it._aspect === "ultrawide"));
+    const mobTall = filtered.filter((it) => it._src === "mobile" && it._aspect === "tall");
+    const mobAny = mobTall.length ? mobTall : filtered.filter((it) => it._src === "mobile");
+    const pcAny = pcWide.length ? pcWide : filtered.filter((it) => it._src === "pc");
+    if (!pcAny.length || !mobAny.length) {
+      bentoShowcase.hidden = true;
+      return;
+    }
+    const now = new Date();
+    const seed = bentoSeed || (now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate());
+    const seen = new Set();
+    const pcPicks = pickFromPool(pcAny, 2, seed + 11, seen);
+    const mobPicks = pickFromPool(mobAny, 2, seed + 73, seen);
+    const ordered = [pcPicks[0], mobPicks[0], mobPicks[1], pcPicks[1]].filter(Boolean);
+    if (ordered.length < 3) { bentoShowcase.hidden = true; return; }
+
+    const frag = document.createDocumentFragment();
+    ordered.forEach((it) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bento-tile";
+      btn.dataset.key = itemKey(it);
+      btn.setAttribute("aria-label", `Preview ${it._title}`);
+      const firstCol = it.data && Array.isArray(it.data.primary_colors) ? it.data.primary_colors[0] : "";
+      const domHex = firstCol ? COLOR_HEX[String(firstCol).toLowerCase()] : "";
+      if (domHex) btn.style.backgroundColor = domHex;
+      const img = document.createElement("img");
+      img.decoding = "async";
+      img.fetchPriority = "high";
+      img.alt = (it.data && it.data.scene_description) || it._title;
+      const cUrl = thumbUrl(it);
+      const rUrl = thumbFallbackUrl(it);
+      img.addEventListener("load", () => { img.classList.add("loaded"); btn.style.backgroundColor = ""; }, { once: true });
+      img.addEventListener("error", () => {
+        if (rUrl !== cUrl && img.src !== rUrl) img.src = rUrl;
+      }, { once: true });
+      img.src = cUrl;
+      if (img.complete && img.naturalWidth > 0) { img.classList.add("loaded"); btn.style.backgroundColor = ""; }
+      btn.appendChild(img);
+
+      const scrim = document.createElement("span");
+      scrim.className = "bento-tile-scrim";
+      scrim.innerHTML = `<span class="bento-tile-title">${esc(it._title)}</span><span class="bento-tile-tag">${it._src === "pc" ? "PC" : "Mobile"}</span>`;
+      btn.appendChild(scrim);
+
+      btn.addEventListener("click", () => {
+        const idx = filtered.findIndex((x) => itemKey(x) === itemKey(it));
+        if (idx >= 0) openModal(idx);
+      });
+      frag.appendChild(btn);
+    });
+    bentoGrid.innerHTML = "";
+    bentoGrid.appendChild(frag);
+    bentoShowcase.hidden = false;
+  }
+
   function renderHero(show) {
+    renderBento(show);
     if (!heroCard || !heroImg) return;
     if (!show || !filtered.length || currentMode !== "all") {
       stopHeroTimer();
@@ -1085,6 +1175,7 @@
     grid.hidden = true;
     sentinel.hidden = true;
     if (heroCard) heroCard.hidden = true;
+    if (bentoShowcase) bentoShowcase.hidden = true;
     if (metaBar) metaBar.hidden = true;
     stateBox.hidden = false;
     const M3E_LOADER = `<div class="m3e-loader-wrap" aria-hidden="true"><svg class="m3e-loader-svg" viewBox="0 0 48 48"><path class="m3e-loader-shape" d="M24 4c2.8 0 4.8 3.2 7.4 4.3 2.6 1.1 6.3-.1 8.3 1.9 2 2 .8 5.7 1.9 8.3 1.1 2.6 4.4 4.6 4.4 7.5 0 2.8-3.3 4.8-4.4 7.4-1.1 2.6.1 6.3-1.9 8.3-2 2-5.7.8-8.3 1.9-2.6 1.1-4.6 4.4-7.4 4.4-2.8 0-4.8-3.3-7.4-4.4-2.6-1.1-6.3.1-8.3-1.9-2-2-.8-5.7-1.9-8.3C5.3 30.8 2 28.8 2 26c0-2.9 3.3-4.9 4.4-7.5 1.1-2.6-.1-6.3 1.9-8.3 2-2 5.7-.8 8.3-1.9C19.2 7.2 21.2 4 24 4Z" transform="translate(0 -1)"/></svg></div>`;
@@ -2063,9 +2154,12 @@
     if (!it || !grid || grid.hidden) return null;
     const key = itemKey(it);
     const safeKey = (typeof CSS !== "undefined" && CSS.escape) ? CSS.escape(key) : key.replace(/"/g, '\\"');
-    const card = grid.querySelector(`.card[data-key="${safeKey}"]`);
-    if (!card) return null;
-    const img = card.querySelector("img");
+    let el = grid.querySelector(`.card[data-key="${safeKey}"]`);
+    if (!el && bentoGrid && bentoShowcase && !bentoShowcase.hidden && window.innerWidth > 760) {
+      el = bentoGrid.querySelector(`.bento-tile[data-key="${safeKey}"]`);
+    }
+    if (!el) return null;
+    const img = el.querySelector("img");
     if (!img) return null;
     const r = img.getBoundingClientRect();
     if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > window.innerHeight) return null;
@@ -2727,6 +2821,12 @@
       if (!heroItem) return;
       const idx = filtered.findIndex((it) => itemKey(it) === itemKey(heroItem));
       if (idx >= 0) openModal(idx);
+    });
+  }
+  if (bentoShuffleBtn) {
+    bentoShuffleBtn.addEventListener("click", () => {
+      bentoSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
+      renderBento(true);
     });
   }
   if (dockSearchBtn && searchDrawer) {
