@@ -463,16 +463,21 @@
       const primary = thumbUrl(it);
       const fallback = thumbFallbackUrl(it);
       img.hidden = false;
+      const cardEl = img.parentElement;
+      if (cardEl) cardEl.classList.remove("has-img");
       let triedFallback = false;
+      img.onload = () => { if (cardEl) cardEl.classList.add("has-img"); };
       img.onerror = () => {
         if (!triedFallback && fallback !== primary) {
           triedFallback = true;
           img.src = fallback;
         } else {
           img.hidden = true;
+          if (cardEl) cardEl.classList.remove("has-img");
         }
       };
       img.src = primary;
+      if (img.complete && img.naturalWidth > 0 && cardEl) cardEl.classList.add("has-img");
     });
     tpMediaReady = true;
   }
