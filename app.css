@@ -674,6 +674,16 @@ main {
   contain: layout style paint;
   transition: transform 0.28s var(--m3e-spatial-fast);
 }
+@keyframes tabSlideFromRight {
+  from { opacity: 0.3; transform: translate3d(34px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes tabSlideFromLeft {
+  from { opacity: 0.3; transform: translate3d(-34px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.tab-enter-right { animation: tabSlideFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tab-enter-left { animation: tabSlideFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .card.img-ready { animation: cardIn 0.34s var(--m3e-spatial-default) both; background: var(--card-bg); }
 .grid:not(.is-masonry):not(.is-justified).mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
 .grid:not(.is-masonry):not(.is-justified).mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }

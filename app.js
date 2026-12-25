@@ -289,10 +289,10 @@
     ["dracula", "Dracula", "classic", "dark", "#21222c", "#282a36", "#343746", "#4b4f66", "#f8f8f2", "#b5b9cf", "#bd93f9", "#21222c"],
     ["warli-earth", "Warli Earth", "heritage", "dark", "#171312", "#1e1917", "#29221f", "#3d322d", "#efe7de", "#baa99c", "#df9472", "#171312"],
     ["warli-night", "Warli Night", "heritage", "dark", "#11100f", "#171514", "#221f1d", "#36312e", "#f1ece5", "#ada49b", "#d9cab3", "#11100f"],
-    ["madhubani-indigo", "Madhubani Indigo", "heritage", "dark", "#101520", "#151c2a", "#1e283c", "#2f3e59", "#ede9df", "#a8b4c9", "#e6b65c", "#101520"],
-    ["madhubani-lotus", "Madhubani Lotus", "heritage", "light", "#edeae3", "#f7f5f0", "#ffffff", "#dcd6ca", "#241f1c", "#5d544d", "#9e3a5c", "#ffffff"],
+    ["madhubani-indigo", "Madhubani Indigo", "heritage", "dark", "#0f1626", "#141d31", "#1e2a45", "#314266", "#edf0f7", "#a6b3cc", "#8ab4f8", "#0f1626"],
+    ["madhubani-lotus", "Madhubani Lotus", "heritage", "light", "#e6e0d4", "#f1ede5", "#ffffff", "#d5cdc0", "#241f1c", "#5b514a", "#9e3a5c", "#ffffff"],
     ["pattachitra", "Pattachitra", "heritage", "dark", "#131110", "#191614", "#24201d", "#3a332d", "#f0e8da", "#b4a796", "#dca954", "#131110"],
-    ["jaipur-blue", "Jaipur Blue", "heritage", "light", "#e8eef2", "#f4f7f9", "#ffffff", "#cfd9e1", "#192836", "#4e6273", "#1e6f7c", "#ffffff"],
+    ["jaipur-blue", "Jaipur Blue", "heritage", "light", "#dce6ee", "#e9f0f5", "#ffffff", "#c8d5e0", "#192836", "#4b5f70", "#1b6d7a", "#ffffff"],
     ["chanderi-silk", "Chanderi Silk", "heritage", "dark", "#141013", "#1b1519", "#261e24", "#3c2f38", "#efe9ec", "#b5a3ad", "#d9b37c", "#141013"],
     ["kalamkari", "Kalamkari", "heritage", "light", "#eae5db", "#f4f0e8", "#fdfbf7", "#d7cfc0", "#26221e", "#5e554c", "#944234", "#ffffff"],
   ];
@@ -2789,12 +2789,34 @@
     }
   });
 
-  // Wire navigation (desktop tabs + mobile scope pill + floating split bottom dock) with per-tab scroll memory
+  const TAB_ORDER = { all: 0, mobile: 1, pc: 2, favorites: 3, recent: 4 };
+  let tabAnimTimer = null;
+  function animateTabTransition(fromMode, toMode) {
+    if (prefersReducedMotion() || fromMode === toMode) return;
+    const cls = (TAB_ORDER[toMode] ?? 0) >= (TAB_ORDER[fromMode] ?? 0) ? "tab-enter-right" : "tab-enter-left";
+    const targets = [$("mainContent"), bentoShowcase, heroCard].filter(Boolean);
+    clearTimeout(tabAnimTimer);
+    for (const el of targets) {
+      el.classList.remove("tab-enter-right", "tab-enter-left");
+    }
+    requestAnimationFrame(() => {
+      for (const el of targets) {
+        if (!el.hidden) el.classList.add(cls);
+      }
+      tabAnimTimer = setTimeout(() => {
+        for (const el of targets) el.classList.remove("tab-enter-right", "tab-enter-left");
+      }, 340);
+    });
+  }
+
+  // Wire navigation (desktop tabs + mobile scope pill + floating split bottom dock) with per-tab scroll memory & side-by-side slide transition
   const switchMode = (m) => {
     if (currentMode !== m) {
-      tabScrollY[currentMode] = window.scrollY;
+      const prevMode = currentMode;
+      tabScrollY[prevMode] = window.scrollY;
       pendingRestoreScroll = typeof tabScrollY[m] === "number" ? tabScrollY[m] : 0;
       loadMode(m);
+      animateTabTransition(prevMode, m);
     } else if (window.scrollY > 40) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
