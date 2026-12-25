@@ -130,35 +130,127 @@
     if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
   }
 
-  const THEMES = [
-    { id: "system", label: "System", meta: "", dots: ["#0c0e13", "#f3f5f9", "#74a8ff"] },
-    { id: "dark", label: "Midnight", meta: "#0c0e13", dots: ["#0c0e13", "#161922", "#74a8ff"] },
-    { id: "light", label: "Paper", meta: "#f3f5f9", dots: ["#f3f5f9", "#ffffff", "#2f74ff"] },
-    { id: "catppuccin-mocha", label: "Catppuccin", meta: "#1e1e2e", dots: ["#1e1e2e", "#313244", "#cba6f7"] },
-    { id: "catppuccin-latte", label: "Catppuccin Latte", meta: "#eff1f5", dots: ["#eff1f5", "#ffffff", "#8839ef"] },
-    { id: "dracula", label: "Dracula", meta: "#282a36", dots: ["#282a36", "#343746", "#bd93f9"] },
-    { id: "tokyo-night", label: "Tokyo Night", meta: "#1a1b26", dots: ["#1a1b26", "#24283b", "#7aa2f7"] },
-    { id: "nord", label: "Nord", meta: "#2e3440", dots: ["#2e3440", "#3b4252", "#88c0d0"] },
-    { id: "gruvbox", label: "Gruvbox", meta: "#282828", dots: ["#282828", "#3c3836", "#fabd2f"] },
-    { id: "rose-pine", label: "Rosé Pine", meta: "#191724", dots: ["#191724", "#26233a", "#ebbcba"] },
-    { id: "everforest", label: "Everforest", meta: "#2d353b", dots: ["#2d353b", "#343f44", "#a7c080"] },
-    { id: "solarized-dark", label: "Solarized", meta: "#002b36", dots: ["#002b36", "#073642", "#268bd2"] },
-    { id: "one-dark", label: "One Dark", meta: "#282c34", dots: ["#282c34", "#323842", "#61afef"] },
+  const THEME_VARS_KEY = "mywalls_theme_vars_v1";
+  // [id, label, category, scheme, themeColor, bg, surface, border, text, muted, accent, onAccent]
+  // Includes all 30 WCAG AA PWA themes (Kanagawa & Nordic muted bumped slightly to pass 4.5:1 on surface) + core & popular extras.
+  const THEME_DEFS = [
+    ["dark", "Midnight", "muted", "dark", "#0c0e13", "#0c0e13", "#161922", "#262b38", "#f4f5f7", "#9da4b2", "#74a8ff", "#0c0e13"],
+    ["light", "Paper", "light", "light", "#e9edf4", "#f3f5f9", "#ffffff", "#d5dbe6", "#111827", "#525d70", "#2f74ff", "#ffffff"],
+    ["papercolor", "PaperColor", "light", "light", "#e4e4e4", "#eeeeee", "#ffffff", "#c8c8c8", "#444444", "#5f5f5f", "#005f87", "#ffffff"],
+    ["catppuccin-latte", "Catppuccin Latte", "light", "light", "#e6e9ef", "#eff1f5", "#ffffff", "#ccd0da", "#4c4f69", "#5c5f77", "#8839ef", "#ffffff"],
+    ["gruvbox", "Gruvbox", "classic", "dark", "#1d2021", "#282828", "#3c3836", "#504945", "#ebdbb2", "#bdae93", "#fe8019", "#1d2021"],
+    ["everforest", "Everforest", "muted", "dark", "#232a2e", "#2d353b", "#343f44", "#475258", "#d3c6aa", "#a7b3a9", "#a7c080", "#232a2e"],
+    ["kanagawa", "Kanagawa", "muted", "dark", "#16161d", "#1f1f28", "#2a2a37", "#363646", "#dcd7ba", "#9e95b5", "#7e9cd8", "#16161d"],
+    ["rose-pine", "Rosé Pine", "muted", "dark", "#191724", "#191724", "#1f1d2e", "#403d52", "#e0def4", "#908caa", "#c4a7e7", "#191724"],
+    ["melange", "Melange", "muted", "dark", "#211e1b", "#292522", "#34302c", "#4d453e", "#ece1d7", "#c1a78e", "#ebc06d", "#211e1b"],
+    ["bamboo", "Bamboo", "muted", "dark", "#1c1e1b", "#252623", "#2f312c", "#42463d", "#f1e9d2", "#9b9e93", "#8fb573", "#1c1e1b"],
+    ["matcha", "Matcha", "muted", "dark", "#151b1c", "#1b2224", "#242d30", "#364246", "#f0f0f0", "#9ca8ab", "#2eb398", "#151b1c"],
+    ["tokyo-night", "Tokyo Night", "classic", "dark", "#16161e", "#1a1b26", "#24283b", "#3b4261", "#c0caf5", "#9aa5ce", "#7aa2f7", "#16161e"],
+    ["nightfox", "Nightfox", "muted", "dark", "#131a24", "#192330", "#212e3f", "#39506d", "#cdcecf", "#96a6b8", "#719cd6", "#131a24"],
+    ["nordic", "Nordic", "muted", "dark", "#1e222a", "#242933", "#2e3440", "#3b4252", "#bbc3d4", "#96a3bb", "#81a1c1", "#1e222a"],
+    ["iceberg", "Iceberg", "muted", "dark", "#0f1117", "#161821", "#1e2132", "#3e445e", "#d2d4de", "#9aa0b8", "#84a0c6", "#0f1117"],
+    ["oceanic-next", "Oceanic Next", "classic", "dark", "#142128", "#1b2b34", "#263945", "#3d5360", "#d8dee9", "#9fb0bd", "#6699cc", "#142128"],
+    ["oxocarbon", "Oxocarbon", "muted", "dark", "#161616", "#161616", "#262626", "#393939", "#f2f4f8", "#a8a8a8", "#78a9ff", "#161616"],
+    ["moonfly", "Moonfly", "muted", "dark", "#080808", "#080808", "#161616", "#323437", "#bdbdbd", "#949494", "#80a0ff", "#080808"],
+    ["poimandres", "Poimandres", "classic", "dark", "#1b1e28", "#1b1e28", "#252936", "#394053", "#e4f0fb", "#a6accd", "#5de4c7", "#1b1e28"],
+    ["synthwave-84", "SynthWave '84", "vibrant", "dark", "#1f1b2c", "#262335", "#34294f", "#495495", "#f4f2f7", "#a79fc2", "#ff7edb", "#1f1b2c"],
+    ["cobalt2", "Cobalt2", "vibrant", "dark", "#122738", "#193549", "#1f4662", "#355f7d", "#f0f4f8", "#9eb7cc", "#ffc600", "#122738"],
+    ["shades-of-purple", "Shades of Purple", "vibrant", "dark", "#222244", "#2d2b55", "#3b3869", "#534f8a", "#e3dfff", "#b5b0df", "#fad000", "#222244"],
+    ["palenight", "Palenight", "classic", "dark", "#1f2233", "#292d3e", "#32374d", "#444b66", "#d6dcef", "#9aa2c3", "#82aaff", "#1f2233"],
+    ["cyberdream", "Cyberdream", "vibrant", "dark", "#16181a", "#16181a", "#1e2124", "#3c4048", "#f5f7f9", "#9ba1a8", "#5ea1ff", "#16181a"],
+    ["eldritch", "Eldritch", "vibrant", "dark", "#171928", "#212337", "#2a2d46", "#3e4366", "#ebfafa", "#a2a8c9", "#37f499", "#171928"],
+    ["one-dark", "One Dark", "classic", "dark", "#21252b", "#282c34", "#313640", "#444b57", "#d7dae0", "#9aa2b1", "#61afef", "#21252b"],
+    ["solarized", "Solarized", "classic", "dark", "#00212b", "#002b36", "#073642", "#586e75", "#eee8d5", "#93a1a1", "#2aa198", "#00212b"],
+    ["monokai", "Monokai", "classic", "dark", "#1e1f1c", "#272822", "#34352e", "#49483e", "#f8f8f2", "#a5a290", "#a6e22e", "#1e1f1c"],
+    ["ayu", "Ayu", "muted", "dark", "#0b0e14", "#0b0e14", "#131721", "#2b3242", "#bfbdb6", "#8b919f", "#ffb454", "#0b0e14"],
+    ["flexoki", "Flexoki", "muted", "dark", "#100f0f", "#100f0f", "#1c1b1a", "#343331", "#cecdc3", "#878580", "#3aa99f", "#100f0f"],
+    ["vesper", "Vesper", "muted", "dark", "#101010", "#101010", "#1a1a1a", "#2e2e2e", "#f0f0f0", "#a0a0a0", "#ffc799", "#101010"],
+    ["night-owl", "Night Owl", "classic", "dark", "#01111d", "#011627", "#0b253a", "#1d3b53", "#d6deeb", "#8ca0b5", "#82aaff", "#01111d"],
+    ["aura", "Aura", "vibrant", "dark", "#121118", "#15141b", "#1f1d28", "#353244", "#edecee", "#9d99ab", "#a277ff", "#121118"],
+    ["catppuccin-mocha", "Catppuccin", "classic", "dark", "#181825", "#1e1e2e", "#313244", "#45475a", "#cdd6f4", "#a6adc8", "#cba6f7", "#1e1e2e"],
+    ["dracula", "Dracula", "classic", "dark", "#21222c", "#282a36", "#343746", "#4b4f66", "#f8f8f2", "#b5b9cf", "#bd93f9", "#21222c"],
   ];
-  const THEME_MAP = new Map(THEMES.map((t) => [t.id, t]));
+  const THEME_MAP = new Map(THEME_DEFS.map((t) => [t[0], t]));
+  let activeThemeCat = "all";
+
+  function hexRgb(hex) {
+    const h = hex.replace("#", "");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function rgba(hex, a) {
+    const [r, g, b] = hexRgb(hex);
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+  }
+  function deriveThemeVars(def) {
+    const [, , , scheme, tc, bg, surf, bdr, txt, mut, acc, onAcc] = def;
+    const isLight = scheme === "light";
+    return {
+      "--bg": bg,
+      "--surface": rgba(surf, isLight ? 0.80 : 0.78),
+      "--surface-solid": surf,
+      "--surface-hover": rgba(surf, isLight ? 0.96 : 0.92),
+      "--surface-subtle": isLight ? rgba(txt, 0.055) : rgba(txt, 0.065),
+      "--border": rgba(bdr, isLight ? 0.65 : 0.58),
+      "--border-hover": rgba(acc, isLight ? 0.42 : 0.40),
+      "--text": txt,
+      "--text-muted": mut,
+      "--text-dim": rgba(mut, 0.82),
+      "--accent": acc,
+      "--accent-soft": rgba(acc, isLight ? 0.14 : 0.17),
+      "--accent-ink": onAcc,
+      "--accent-fg": acc,
+      "--header-bg": rgba(tc, isLight ? 0.84 : 0.80),
+      "--drawer-bg": rgba(tc, isLight ? 0.94 : 0.92),
+      "--nav-bg": rgba(surf, isLight ? 0.88 : 0.84),
+      "--modal-bg": rgba(bg, isLight ? 0.94 : 0.93),
+      "--modal-backdrop": isLight ? "rgba(15, 23, 42, 0.40)" : "rgba(5, 7, 11, 0.72)",
+      "--suggest-bg": rgba(surf, isLight ? 0.98 : 0.96),
+      "--toast-bg": isLight ? rgba(txt, 0.94) : rgba(surf, 0.95),
+      "--toast-ink": isLight ? "#ffffff" : txt,
+      "--input-bg": isLight ? rgba(txt, 0.05) : rgba(txt, 0.06),
+      "--input-focus-bg": isLight ? "#ffffff" : rgba(txt, 0.095),
+      "--chip-bg": isLight ? rgba(txt, 0.06) : rgba(txt, 0.065),
+      "--chip-hover-bg": isLight ? rgba(txt, 0.11) : rgba(txt, 0.12),
+      "--chip-active-bg": acc,
+      "--chip-active-ink": onAcc,
+      "--btn-primary-bg": acc,
+      "--btn-primary-hover": acc,
+      "--btn-primary-ink": onAcc,
+      "--tab-thumb-bg": isLight ? "#ffffff" : rgba(txt, 0.13),
+      "--card-bg": tc,
+      "--card-shimmer": surf,
+      "--ambient-a": rgba(acc, isLight ? 0.10 : 0.11),
+      "--ambient-b": rgba(mut, isLight ? 0.06 : 0.06),
+      "--ambient-top": tc,
+      "--ambient-bot": bg,
+      "--dot-ring": isLight ? rgba(txt, 0.22) : rgba(txt, 0.20),
+      "--dot-active": txt,
+    };
+  }
+
+  function themeDotsHTML(bg, surf, acc) {
+    return `<i style="background:${bg}"></i><i style="background:${surf}"></i><i style="background:${acc}"></i>`;
+  }
 
   function renderThemeGrid() {
     const gridEl = $("themeGrid");
     if (!gridEl) return;
+    let saved = "dark";
+    try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
     const frag = document.createDocumentFragment();
-    for (const t of THEMES) {
+    const list = activeThemeCat === "all"
+      ? THEME_DEFS
+      : THEME_DEFS.filter((t) => t[2] === activeThemeCat);
+    for (const t of list) {
+      const [id, label, , , , bg, surf, , , , acc] = t;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "theme-card";
-      btn.dataset.themeChoice = t.id;
-      btn.setAttribute("aria-pressed", "false");
-      btn.innerHTML = `<span class="theme-dots" aria-hidden="true">${t.dots.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="theme-name">${t.label}</span>`;
-      btn.addEventListener("click", () => applyTheme(t.id));
+      const on = id === saved;
+      btn.className = `theme-card${on ? " active" : ""}`;
+      btn.dataset.themeChoice = id;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.innerHTML = `<span class="theme-dots" aria-hidden="true">${themeDotsHTML(bg, surf, acc)}</span><span class="theme-name">${label}</span>`;
+      btn.addEventListener("click", () => applyTheme(id));
       frag.appendChild(btn);
     }
     gridEl.innerHTML = "";
@@ -166,14 +258,37 @@
   }
 
   function applyTheme(choice) {
-    const valid = THEME_MAP.has(choice) ? choice : "dark";
+    const valid = choice === "system" || THEME_MAP.has(choice) ? choice : "dark";
     try { localStorage.setItem(THEME_KEY, valid); } catch {}
     const effective = valid === "system"
       ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
       : valid;
-    document.documentElement.dataset.theme = effective;
+    const def = THEME_MAP.get(effective) || THEME_MAP.get("dark");
+    const [, label, , scheme, tc, bg, surf, , , , acc] = def;
+    const vars = deriveThemeVars(def);
+    const root = document.documentElement;
+    root.dataset.theme = effective;
+    root.dataset.scheme = scheme;
+    root.style.colorScheme = scheme;
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+    try {
+      localStorage.setItem(THEME_VARS_KEY, JSON.stringify({ theme: effective, scheme, meta: tc, vars }));
+    } catch {}
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", THEME_MAP.get(effective)?.meta || "#0c0e13");
+    if (meta) meta.setAttribute("content", tc);
+
+    const lbl = $("currentThemeLabel");
+    if (lbl) lbl.textContent = valid === "system" ? `System (${label})` : label;
+    const sub = $("activeThemeSubtitle");
+    if (sub) sub.textContent = valid === "system" ? `System (${label})` : label;
+    const dots = $("currentThemeDots");
+    if (dots) dots.innerHTML = themeDotsHTML(bg, surf, acc);
+
+    document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
+      const q = btn.dataset.quickTheme;
+      const on = (q === "system" && valid === "system") || (q === scheme && valid !== "system" && ((q === "dark" && valid === "dark") || (q === "light" && valid === "light")));
+      btn.classList.toggle("active", on);
+    });
     document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
       const on = btn.dataset.themeChoice === valid;
       btn.classList.toggle("active", on);
@@ -1200,7 +1315,7 @@
     hits.forEach((h, i) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = `suggest-item${i === suggestActive ? " active" : ""}`;
-      b.innerHTML = `<span>${h.term}</span><span>${h.count}</span>`;
+      b.innerHTML = `<span>${h.term}</span>`;
       b.addEventListener("mousedown", (e) => {
         e.preventDefault();
         searchInput.value = h.term;
@@ -1212,8 +1327,20 @@
     suggestList.classList.add("open");
   }
 
-  // Settings modal & Theme switcher (with native Back gesture support)
-  const closeSettingsUI = () => { settingsBackdrop.classList.remove("open"); document.body.style.overflow = ""; };
+  // Settings modal + separate Themes sub-panel (with native Back gesture support)
+  const settingsMainView = $("settingsMainView");
+  const settingsThemesView = $("settingsThemesView");
+  const showSettingsView = (view) => {
+    const showThemes = view === "themes";
+    if (settingsMainView) settingsMainView.hidden = showThemes;
+    if (settingsThemesView) settingsThemesView.hidden = !showThemes;
+    if (showThemes) renderThemeGrid();
+  };
+  const closeSettingsUI = () => {
+    settingsBackdrop.classList.remove("open");
+    document.body.style.overflow = "";
+    showSettingsView("main");
+  };
   const closeSettings = () => {
     if (settingsHistoryPushed) {
       settingsHistoryPushed = false;
@@ -1224,6 +1351,7 @@
   };
   $("settingsBtn").addEventListener("click", () => {
     if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
+    showSettingsView("main");
     if (!settingsHistoryPushed) {
       history.pushState({ mywallsOverlay: "settings" }, "", location.href);
       settingsHistoryPushed = true;
@@ -1231,11 +1359,36 @@
     settingsBackdrop.classList.add("open");
     document.body.style.overflow = "hidden";
   });
+  const openThemesBtn = $("openThemesBtn");
+  const backToSettingsBtn = $("backToSettingsBtn");
+  const closeSettingsThemes = $("closeSettingsThemes");
+  if (openThemesBtn) openThemesBtn.addEventListener("click", () => showSettingsView("themes"));
+  if (backToSettingsBtn) backToSettingsBtn.addEventListener("click", () => showSettingsView("main"));
+  if (closeSettingsThemes) closeSettingsThemes.addEventListener("click", closeSettings);
+  document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => applyTheme(btn.dataset.quickTheme));
+  });
+  document.querySelectorAll("[data-theme-cat]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      activeThemeCat = chip.dataset.themeCat;
+      document.querySelectorAll("[data-theme-cat]").forEach((c) => {
+        const on = c === chip;
+        c.classList.toggle("active", on);
+        c.setAttribute("aria-selected", String(on));
+      });
+      renderThemeGrid();
+    });
+  });
   $("closeSettings").addEventListener("click", closeSettings);
   settingsBackdrop.addEventListener("click", (e) => { if (e.target === settingsBackdrop) closeSettings(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && settingsBackdrop.classList.contains("open")) closeSettings(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && settingsBackdrop.classList.contains("open")) {
+      if (settingsThemesView && !settingsThemesView.hidden) showSettingsView("main");
+      else closeSettings();
+    }
+  });
 
-  // Intercept Android/browser Back gesture to close active overlay instead of exiting app
+  // Intercept Android/browser Back gesture to step back cleanly inside overlays
   window.addEventListener("popstate", () => {
     if (settingsBackdrop.classList.contains("open")) {
       settingsHistoryPushed = false;
