@@ -175,14 +175,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 50%;
   background: currentColor;
   opacity: 0.16;
-  transform: scale(0);
+  transform: scale3d(0, 0, 1);
   pointer-events: none;
-  animation: m3eRipple 0.52s var(--m3e-effects-default) forwards;
+  contain: strict;
+  will-change: transform, opacity;
+  animation: m3eRipple 0.42s var(--m3e-effects-default) forwards;
 }
 @keyframes m3eRipple {
-  0% { transform: scale(0); opacity: 0.18; }
-  70% { opacity: 0.10; }
-  100% { transform: scale(1); opacity: 0; }
+  0% { transform: scale3d(0, 0, 1); opacity: 0.18; }
+  65% { opacity: 0.09; }
+  100% { transform: scale3d(1, 1, 1); opacity: 0; }
 }
 
 /* ==========================================================================
@@ -525,8 +527,8 @@ select.filter-select option { background: var(--surface-solid); color: var(--tex
 .hero-track { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .hero-track img {
   width: 100%; height: 100%; object-fit: cover; object-position: center 28%;
-  display: block; will-change: transform;
-  transition: transform 0.52s var(--m3e-spatial-slow);
+  display: block;
+  transition: transform 0.46s var(--m3e-spatial-slow);
 }
 .hero-track img.hero-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .hero-top-vignette {
@@ -622,18 +624,18 @@ main {
   border-radius: var(--shape-lg);
   background: linear-gradient(90deg, var(--card-bg) 25%, var(--card-shimmer) 50%, var(--card-bg) 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite, cardIn 0.4s var(--m3e-spatial-default) both;
+  animation: shimmer 1.4s linear infinite, cardIn 0.34s var(--m3e-spatial-default) both;
   overflow: hidden;
   content-visibility: auto;
   contain-intrinsic-size: auto 220px auto 320px;
   contain: layout style paint;
-  transition: transform 0.36s var(--m3e-spatial-fast), box-shadow 0.24s var(--m3e-effects-default), border-radius 0.32s var(--m3e-spatial-fast);
+  transition: transform 0.28s var(--m3e-spatial-fast);
 }
-.card.img-ready { animation: cardIn 0.42s var(--m3e-spatial-default) both; background: var(--card-bg); }
+.card.img-ready { animation: cardIn 0.34s var(--m3e-spatial-default) both; background: var(--card-bg); }
 .grid.mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
 .grid.mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }
 .grid.mode-all .card, .grid.mode-favorites .card, .grid.mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: auto 225px auto 315px; }
-.card:hover { transform: translateY(-4px); box-shadow: var(--elev-3); border-radius: var(--shape-xl); }
+.card:hover { transform: translate3d(0, -3px, 0); box-shadow: var(--elev-2); }
 
 .card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; display: block; }
 .card img {
@@ -705,32 +707,32 @@ main {
 .state-box h3 { color: var(--text); margin: 0 0 8px; font-size: 21px; font-weight: 800; letter-spacing: -0.025em; }
 .m3e-loader-wrap {
   width: 56px; height: 56px; margin: 0 auto 16px;
-  border-radius: 50%;
+  border-radius: 22px;
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
   display: grid; place-items: center;
   box-shadow: var(--elev-1);
-  animation: m3eLoaderBreath 2.4s var(--m3e-spatial-default) infinite;
+  will-change: transform;
+  animation: m3eLoaderBreath 2.2s var(--m3e-spatial-default) infinite;
 }
 .m3e-loader-svg {
   width: 30px; height: 30px;
   fill: currentColor;
-  animation: m3eLoaderSpin 3.6s linear infinite;
+  will-change: transform;
+  animation: m3eLoaderSpin 3.2s linear infinite;
 }
 .m3e-loader-shape {
   transform-origin: center;
-  animation: m3eMorphShape 2.2s var(--m3e-spatial-fast) infinite;
+  animation: m3eMorphShape 1.8s var(--m3e-spatial-fast) infinite;
 }
 @keyframes m3eLoaderSpin { to { transform: rotate(360deg); } }
 @keyframes m3eLoaderBreath {
-  0%, 100% { border-radius: 50%; transform: scale(1); }
-  25% { border-radius: 18px; transform: scale(1.06); }
-  50% { border-radius: 50% 18px 50% 18px; transform: scale(0.96); }
-  75% { border-radius: 18px; transform: scale(1.04); }
+  0%, 100% { transform: scale3d(1, 1, 1) rotate(0deg); }
+  50% { transform: scale3d(1.07, 1.07, 1) rotate(12deg); }
 }
 @keyframes m3eMorphShape {
-  0%, 100% { transform: scale(1) rotate(0deg); border-radius: 50%; }
-  50% { transform: scale(0.84) rotate(45deg); }
+  0%, 100% { transform: scale3d(1, 1, 1); }
+  50% { transform: scale3d(0.84, 0.84, 1); }
 }
 .sentinel { height: 64px; display: grid; place-items: center; color: var(--text-dim); font-size: 13px; font-weight: 600; }
 
@@ -993,12 +995,14 @@ main {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   display: flex; justify-content: center;
   padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
-  transform: translateY(104%); visibility: hidden; pointer-events: none;
-  transition: transform 0.26s var(--ease-out), visibility 0.26s ease;
+  transform: translate3d(0, 104%, 0); visibility: hidden; pointer-events: none;
+  contain: layout style;
+  will-change: transform;
+  transition: transform 0.24s var(--ease-out), visibility 0.24s ease;
 }
 .viewer.in-details .viewer-details {
-  transform: translateY(0); visibility: visible; pointer-events: auto;
-  transition: transform 0.48s var(--m3e-spatial-default), visibility 0.48s ease;
+  transform: translate3d(0, 0, 0); visibility: visible; pointer-events: auto;
+  transition: transform 0.42s var(--m3e-spatial-default), visibility 0.42s ease;
 }
 .viewer-sheet {
   width: 100%; max-width: 620px; max-height: 85dvh;
@@ -1009,6 +1013,12 @@ main {
   display: flex; flex-direction: column; gap: 16px;
   box-shadow: 0 -14px 48px rgba(0, 0, 0, 0.48);
 }
+/* Prevent Flexbox from ever squishing details tiles, divider, palette, or tags inside scrollable sheets/dialogs */
+.viewer-sheet > *,
+.settings-modal > *,
+.upload-modal > *,
+.settings-view > *,
+.settings-group > * { flex-shrink: 0; }
 .viewer-sheet .viewer-handle-btn span { background: var(--text-muted); opacity: 0.45; }
 .viewer-sheet .viewer-circle-sm { background: var(--md-surface-high); color: var(--text); }
 .viewer-sheet .viewer-circle-sm.fav-active { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
@@ -1028,14 +1038,18 @@ main {
 .modal-desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--text-muted); }
 .sheet-divider { height: 1px; background: var(--md-outline-variant); }
 
-.details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; border-radius: 20px; overflow: hidden; }
+.details-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px; border-radius: 20px; overflow: clip;
+  flex-shrink: 0;
+}
 .detail-tile {
   background: var(--md-surface-container);
   border-radius: 6px;
   padding: 13px 15px; min-width: 0;
 }
 .detail-label { font-size: 10.5px; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 4px; }
-.detail-val { font-size: 14.5px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; text-transform: capitalize; }
+.detail-val { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; text-transform: capitalize; }
 .detail-val.no-cap { text-transform: none; }
 
 /* Connected M3E Color Palette Swatch Strip */
@@ -1044,14 +1058,14 @@ main {
 .palette-hint { font-size: 11.5px; font-weight: 600; color: var(--text-dim); }
 .palette-strip {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  gap: 3px; border-radius: 18px; overflow: hidden;
+  gap: 3px; border-radius: 18px; overflow: clip; flex-shrink: 0;
 }
 .palette-swatch {
-  border: 0; padding: 0; background: var(--md-surface-container);
-  display: flex; flex-direction: column; min-width: 0; border-radius: 6px; overflow: hidden;
-  transition: transform 0.28s var(--m3e-spatial-fast);
+  border: 0; padding: 0; background: var(--md-surface-container); touch-action: manipulation;
+  display: flex; flex-direction: column; min-width: 0; border-radius: 6px; overflow: clip;
+  transition: transform 0.24s var(--m3e-spatial-fast);
 }
-.palette-swatch:active { transform: scale(0.94); }
+.palette-swatch:active { transform: scale3d(0.94, 0.94, 1); }
 .palette-color { width: 100%; height: 44px; display: block; }
 .palette-hex {
   padding: 7px 2px; font-size: 10px; font-weight: 700;
@@ -1062,15 +1076,15 @@ main {
 
 .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-btn {
-  border: 0; background: var(--md-surface-high); color: var(--text);
+  border: 0; background: var(--md-surface-high); color: var(--text); touch-action: manipulation;
   font-size: 12.5px; font-weight: 650; padding: 7px 14px; border-radius: 12px;
-  transition: border-radius 0.28s var(--m3e-spatial-fast), background 0.16s var(--m3e-effects-fast), transform 0.28s var(--m3e-spatial-fast);
+  transition: border-radius 0.24s var(--m3e-spatial-fast), background 0.14s var(--m3e-effects-fast), transform 0.24s var(--m3e-spatial-fast);
 }
 .tag-btn:hover { background: var(--md-primary-container); color: var(--md-on-primary-container); border-radius: var(--shape-full); }
-.tag-btn:active { transform: scale(0.94); }
+.tag-btn:active { transform: scale3d(0.94, 0.94, 1); }
 
 .similar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.similar-item { border: 0; border-radius: 18px; overflow: hidden; padding: 0; background: var(--card-bg); aspect-ratio: 16 / 11; display: block; }
+.similar-item { border: 0; border-radius: 18px; overflow: hidden; padding: 0; background: var(--card-bg); aspect-ratio: 16 / 11; display: block; touch-action: manipulation; }
 .similar-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.34s var(--m3e-spatial-default); }
 .similar-item:hover img { transform: scale(1.06); }
 
@@ -1110,8 +1124,9 @@ main {
   padding: 22px;
   display: flex; flex-direction: column; gap: 18px;
   max-height: 90dvh; overflow-y: auto; overflow-x: hidden;
-  transform: translateY(24px) scale(0.94); opacity: 0;
-  transition: transform 0.22s var(--ease-out), opacity 0.18s var(--ease-out);
+  contain: layout style;
+  transform: translate3d(0, 22px, 0) scale(0.95); opacity: 0;
+  transition: transform 0.2s var(--ease-out), opacity 0.16s var(--ease-out);
 }
 .modal-backdrop.open .upload-modal,
 .modal-backdrop.open .settings-modal {
@@ -1253,14 +1268,14 @@ main {
 .theme-grid-scroll { max-height: min(56dvh, 420px); overflow-y: auto; padding-right: 2px; }
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .theme-card {
-  border: 0; background: var(--md-surface-container); color: var(--text);
+  border: 0; background: var(--md-surface-container); color: var(--text); touch-action: manipulation;
   border-radius: 14px; padding: 11px 12px;
   display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left;
   transition:
-    border-radius 0.34s var(--m3e-spatial-fast),
-    background 0.18s var(--m3e-effects-fast),
-    color 0.18s var(--m3e-effects-fast),
-    transform 0.28s var(--m3e-spatial-fast);
+    border-radius 0.28s var(--m3e-spatial-fast),
+    background 0.14s var(--m3e-effects-fast),
+    color 0.14s var(--m3e-effects-fast),
+    transform 0.24s var(--m3e-spatial-fast);
 }
 .theme-card:hover { background: var(--md-surface-high); }
 .theme-card:active { transform: scale(0.95); }

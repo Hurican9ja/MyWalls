@@ -956,7 +956,7 @@
       const card = document.createElement("div");
       card.className = `card${isFav ? " is-fav" : ""}`;
       card.dataset.key = itemKey(it);
-      card.style.animationDelay = `${Math.min((i - renderedCount) * 18, 220)}ms`;
+      if (renderedCount === 0 && i < 8) card.style.animationDelay = `${i * 16}ms`;
 
       const openBtn = document.createElement("button");
       openBtn.className = "card-open";
@@ -1200,15 +1200,132 @@
     }, 440);
   }
 
+  const preloadedCacheUrls = new Set();
   function preloadAdjacent(idx) {
     if (filtered.length <= 1) return;
     for (const off of [-1, 1]) {
       const nb = filtered[(idx + off + filtered.length) % filtered.length];
       if (!nb) continue;
+      const u = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
+      if (preloadedCacheUrls.has(u)) continue;
+      if (preloadedCacheUrls.size > 80) preloadedCacheUrls.clear();
+      preloadedCacheUrls.add(u);
       const p = new Image();
       p.decoding = "async";
-      p.src = `${baseRaw(nb._src)}/cache/${encodeURIComponent(nb.file_cache_name)}`;
+      p.src = u;
     }
+  }
+
+  let pendingDetailsItem = null;
+  let detailsPrefetchTimer = null;
+  let preloadTimer = null;
+  function populateDetailsSheet(it) {
+    if (!it) return;
+    pendingDetailsItem = null;
+    const d = it.data || {};
+    // Coherent details tiles (zero dimensions, resolution, or format)
+    const orientMap = { tall: "Portrait", wide: "Landscape", ultrawide: "Ultrawide", square: "Square" };
+    const tiles = [
+      ["Collection", it._src === "pc" ? "PC / Desktop" : "Mobile", true],
+      ["Orientation", orientMap[it._aspect] || "Standard", false],
+    ];
+    if (d.art_style && d.art_style !== "unknown") tiles.push(["Art style", d.art_style.replace(/-/g, " "), false]);
+    if (d.series && d.series !== "unknown") tiles.push(["Series", d.series, false]);
+    if (d.mood && d.mood !== "unknown") tiles.push(["Mood", d.mood.replace(/-/g, " "), false]);
+    if (d.environment && d.environment !== "unknown") tiles.push(["Environment", d.environment.replace(/-/g, " "), false]);
+    const chars = (d.character_names || []).filter((c) => c && c.toLowerCase() !== "unknown");
+    if (chars.length) tiles.push(["Character", chars.join(", "), false]);
+    $("modalDetailsGrid").innerHTML = tiles
+      .map(([k, v, noCap]) => `<div class="detail-tile"><div class="detail-label">${esc(k)}</div><div class="detail-val${noCap ? " no-cap" : ""}">${esc(v)}</div></div>`)
+      .join("");
+
+    const desc = $("modalDesc");
+    if (d.scene_description) { desc.textContent = d.scene_description; desc.hidden = false; } else desc.hidden = true;
+
+    // Interactive contiguous color palette strip (tap any swatch to copy hex!)
+    const colorsSec = $("colorsSection");
+    const colorsEl = $("modalColors");
+    const mergedCols = [...new Set([...(d.primary_colors || []), ...(d.secondary_colors || [])].map((c) => String(c).toLowerCase()).filter(Boolean))].slice(0, 5);
+    if (mergedCols.length) {
+      const cFrag = document.createDocumentFragment();
+      for (const c of mergedCols) {
+        const hex = (COLOR_HEX[c] || "#4b5563").toUpperCase();
+        const sw = document.createElement("button");
+        sw.type = "button";
+        sw.className = "palette-swatch";
+        sw.title = `Copy ${hex} (${c})`;
+        sw.setAttribute("aria-label", `Copy color ${hex}`);
+        sw.innerHTML = `<span class="palette-color" style="background:${hex}"></span><span class="palette-hex">${hex.slice(1)}</span>`;
+        sw.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(hex); showToast(`Copied ${hex}`); }
+          catch { showToast(`${c} · ${hex}`); }
+        });
+        cFrag.appendChild(sw);
+      }
+      colorsEl.innerHTML = "";
+      colorsEl.appendChild(cFrag);
+      colorsSec.hidden = false;
+    } else colorsSec.hidden = true;
+
+    const tagsSec = $("tagsSection");
+    const tagsEl = $("modalTags");
+    const tags = (d.tags || []).slice(0, 14);
+    if (tags.length) {
+      const tFrag = document.createDocumentFragment();
+      for (const t of tags) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "tag-btn"; b.textContent = t;
+        b.addEventListener("click", () => { closeModal(); searchInput.value = t; activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        tFrag.appendChild(b);
+      }
+      tagsEl.innerHTML = "";
+      tagsEl.appendChild(tFrag);
+      tagsSec.hidden = false;
+    } else tagsSec.hidden = true;
+
+    // Similar wallpapers strip
+    const simSec = $("similarSection");
+    const simGrid = $("similarGrid");
+    const sims = findSimilar(it);
+    if (sims.length) {
+      const sFrag = document.createDocumentFragment();
+      for (const s of sims) {
+        const sb = document.createElement("button");
+        sb.type = "button"; sb.className = "similar-item"; sb.title = s._title;
+        const simg = document.createElement("img");
+        simg.loading = "lazy"; simg.decoding = "async"; simg.alt = s.file_name;
+        simg.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
+        sb.appendChild(simg);
+        sb.addEventListener("click", () => {
+          let sIdx = filtered.findIndex((x) => itemKey(x) === itemKey(s));
+          if (sIdx >= 0) openModal(sIdx);
+          else {
+            pendingDeepLink = { c: s._src, w: s.file_name };
+            closeModal();
+            searchInput.value = "";
+            loadMode(s._src);
+          }
+        });
+        sFrag.appendChild(sb);
+      }
+      simGrid.innerHTML = "";
+      simGrid.appendChild(sFrag);
+      simSec.hidden = false;
+    } else simSec.hidden = true;
+  }
+
+  function scheduleDetailsPopulate(it, immediate) {
+    clearTimeout(detailsPrefetchTimer);
+    if (immediate) {
+      populateDetailsSheet(it);
+      return;
+    }
+    pendingDetailsItem = it;
+    detailsPrefetchTimer = setTimeout(() => {
+      if (pendingDetailsItem === it && modalBackdrop.classList.contains("open")) {
+        populateDetailsSheet(it);
+      }
+    }, 460);
   }
 
   function openModal(idx, keepScroll = false) {
@@ -1261,91 +1378,11 @@
       else swap();
     };
     hi.src = mainUrl;
-    preloadAdjacent(idx);
+    clearTimeout(preloadTimer);
+    preloadTimer = setTimeout(() => { if (activeModalIdx === idx) preloadAdjacent(idx); }, 140);
 
-    // Coherent details tiles (zero dimensions, resolution, or format)
-    const orientMap = { tall: "Portrait", wide: "Landscape", ultrawide: "Ultrawide", square: "Square" };
-    const tiles = [
-      ["Collection", it._src === "pc" ? "PC / Desktop" : "Mobile", true],
-      ["Orientation", orientMap[it._aspect] || "Standard", false],
-    ];
-    if (d.art_style && d.art_style !== "unknown") tiles.push(["Art style", d.art_style.replace(/-/g, " "), false]);
-    if (d.series && d.series !== "unknown") tiles.push(["Series", d.series, false]);
-    if (d.mood && d.mood !== "unknown") tiles.push(["Mood", d.mood.replace(/-/g, " "), false]);
-    if (d.environment && d.environment !== "unknown") tiles.push(["Environment", d.environment.replace(/-/g, " "), false]);
-    const chars = (d.character_names || []).filter((c) => c && c.toLowerCase() !== "unknown");
-    if (chars.length) tiles.push(["Character", chars.join(", "), false]);
-    $("modalDetailsGrid").innerHTML = tiles
-      .map(([k, v, noCap]) => `<div class="detail-tile"><div class="detail-label">${esc(k)}</div><div class="detail-val${noCap ? " no-cap" : ""}">${esc(v)}</div></div>`)
-      .join("");
-
-    const desc = $("modalDesc");
-    if (d.scene_description) { desc.textContent = d.scene_description; desc.hidden = false; } else desc.hidden = true;
-
-    // Interactive contiguous color palette strip (tap any swatch to copy hex!)
-    const colorsSec = $("colorsSection");
-    const colorsEl = $("modalColors");
-    const mergedCols = [...new Set([...(d.primary_colors || []), ...(d.secondary_colors || [])].map((c) => String(c).toLowerCase()).filter(Boolean))].slice(0, 5);
-    if (mergedCols.length) {
-      colorsEl.innerHTML = "";
-      for (const c of mergedCols) {
-        const hex = (COLOR_HEX[c] || "#4b5563").toUpperCase();
-        const sw = document.createElement("button");
-        sw.type = "button";
-        sw.className = "palette-swatch";
-        sw.title = `Copy ${hex} (${c})`;
-        sw.setAttribute("aria-label", `Copy color ${hex}`);
-        sw.innerHTML = `<span class="palette-color" style="background:${hex}"></span><span class="palette-hex">${hex.slice(1)}</span>`;
-        sw.addEventListener("click", async () => {
-          try { await navigator.clipboard.writeText(hex); showToast(`Copied ${hex}`); }
-          catch { showToast(`${c} · ${hex}`); }
-        });
-        colorsEl.appendChild(sw);
-      }
-      colorsSec.hidden = false;
-    } else colorsSec.hidden = true;
-
-    const tagsSec = $("tagsSection");
-    const tagsEl = $("modalTags");
-    const tags = (d.tags || []).slice(0, 14);
-    if (tags.length) {
-      tagsEl.innerHTML = "";
-      for (const t of tags) {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "tag-btn"; b.textContent = t;
-        b.addEventListener("click", () => { closeModal(); searchInput.value = t; activeCategory = "ALL"; renderCategoryChips(); applyFilters(); window.scrollTo({ top: 0, behavior: "smooth" }); });
-        tagsEl.appendChild(b);
-      }
-      tagsSec.hidden = false;
-    } else tagsSec.hidden = true;
-
-    // Similar wallpapers strip
-    const simSec = $("similarSection");
-    const simGrid = $("similarGrid");
-    const sims = findSimilar(it);
-    if (sims.length) {
-      simGrid.innerHTML = "";
-      for (const s of sims) {
-        const sb = document.createElement("button");
-        sb.type = "button"; sb.className = "similar-item"; sb.title = s._title;
-        const simg = document.createElement("img");
-        simg.loading = "lazy"; simg.alt = s.file_name;
-        simg.src = `${baseRaw(s._src)}/cache/${encodeURIComponent(s.file_cache_name)}`;
-        sb.appendChild(simg);
-        sb.addEventListener("click", () => {
-          let sIdx = filtered.findIndex((x) => itemKey(x) === itemKey(s));
-          if (sIdx >= 0) openModal(sIdx);
-          else {
-            pendingDeepLink = { c: s._src, w: s.file_name };
-            closeModal();
-            searchInput.value = "";
-            loadMode(s._src);
-          }
-        });
-        simGrid.appendChild(sb);
-      }
-      simSec.hidden = false;
-    } else simSec.hidden = true;
+    // Defer heavy details/similar scan during horizontal swipes for locked 120fps motion
+    scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details"));
 
     const doDownload = () => downloadFile(mainUrl, it.file_main_name);
     const doApply = () => applyWallpaper(it, mainUrl);
@@ -1767,6 +1804,7 @@
   const viewerSheet = $("viewerSheet");
   const viewerSheetScrim = $("viewerSheetScrim");
   const openDetailsSheet = () => {
+    if (pendingDetailsItem) populateDetailsSheet(pendingDetailsItem);
     modalBackdrop.classList.remove("chrome-hidden");
     modalBackdrop.classList.add("in-details");
     if (viewerSheet) viewerSheet.scrollTop = 0;
@@ -2121,11 +2159,15 @@
   });
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 
-  // Lightweight M3E GPU ink ripple (transform + opacity only, honors reduced motion)
+  // Zero-reflow M3E GPU ink ripple (transform + opacity only, honors reduced motion)
+  const RIPPLE_SEL = ".icon-action, .chip, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
+  const POS_SET_SEL = ".card-fav-btn, .to-top, .clear-search, .dock-search-btn, .icon-action, .bnav-btn, .mode-pill-btn, .desk-nav button";
   document.addEventListener("pointerdown", (e) => {
     if (prefersReducedMotion()) return;
-    const host = e.target.closest(".icon-action, .chip, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset");
+    const host = e.target.closest(RIPPLE_SEL);
     if (!host || host.disabled) return;
+    const prev = host.querySelector(".m3e-ripple");
+    if (prev) prev.remove();
     const rect = host.getBoundingClientRect();
     const size = Math.max(rect.width, rect.height) * 2.1;
     const rip = document.createElement("span");
@@ -2134,10 +2176,12 @@
     rip.style.height = `${size}px`;
     rip.style.left = `${e.clientX - rect.left - size / 2}px`;
     rip.style.top = `${e.clientY - rect.top - size / 2}px`;
-    if (getComputedStyle(host).position === "static") host.classList.add("m3e-ripple-rel");
+    if (!host.matches(POS_SET_SEL)) host.classList.add("m3e-ripple-rel");
     host.classList.add("m3e-ripple-host");
     host.appendChild(rip);
-    setTimeout(() => rip.remove(), 540);
+    const cleanup = () => rip.remove();
+    rip.addEventListener("animationend", cleanup, { once: true });
+    setTimeout(cleanup, 460);
   }, { passive: true });
 
   saveFavs();
