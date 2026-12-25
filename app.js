@@ -194,6 +194,8 @@
     "--v-prim-cont", "--v-on-prim-cont", "--v-tert-cont", "--v-on-tert-cont",
     "--v-accent", "--v-on-accent", "--v-accent-fg",
     "--v-text", "--v-muted", "--v-dim", "--v-outline",
+    "--v-glass-low", "--v-glass-card", "--v-glass-tile", "--v-glass-high",
+    "--v-glass-prim", "--v-glass-actions", "--v-glass-border",
   ];
   function pickWallpaperSeed(it) {
     const d = (it && it.data) || {};
@@ -245,6 +247,13 @@
       "--v-muted": muted,
       "--v-dim": dim,
       "--v-outline": rgba(mixHex("#ffffff", seed, 0.28), 0.12),
+      "--v-glass-low": rgba(surfLow, 0.38),
+      "--v-glass-card": rgba(mixHex("#13161f", seed, 0.18), 0.36),
+      "--v-glass-tile": rgba(surf, 0.34),
+      "--v-glass-high": rgba(surfHigh, 0.42),
+      "--v-glass-prim": rgba(primCont, 0.48),
+      "--v-glass-actions": rgba(surfLow, 0.46),
+      "--v-glass-border": rgba(mixHex("#ffffff", seed, 0.28), 0.24),
     };
     for (const [k, v] of Object.entries(vars)) modalBackdrop.style.setProperty(k, v);
     modalBackdrop.classList.add("has-dyn-color");
@@ -295,7 +304,7 @@
     ["jaipur-blue", "Jaipur Blue", "heritage", "light", "#dce6ee", "#e9f0f5", "#ffffff", "#c8d5e0", "#192836", "#4b5f70", "#1b6d7a", "#ffffff"],
     ["chanderi-silk", "Chanderi Silk", "heritage", "dark", "#141013", "#1b1519", "#261e24", "#3c2f38", "#efe9ec", "#b5a3ad", "#d9b37c", "#141013"],
     ["kalamkari", "Kalamkari", "heritage", "light", "#eae5db", "#f4f0e8", "#fdfbf7", "#d7cfc0", "#26221e", "#5e554c", "#944234", "#ffffff"],
-    ["frosted-glass", "Frosted Glass", "muted", "dark", "#0e131d", "#0f141f", "#1b2232", "#34415c", "#f1f5fb", "#a9b7cf", "#8ec5fc", "#0e131d"],
+    ["frosted-glass", "Frosted Glass", "muted", "dark", "#101012", "#101012", "#1b1b1e", "#36363c", "#f4f4f5", "#b0b0b8", "#e4e4e7", "#101012"],
   ];
   const THEME_MAP = new Map(THEME_DEFS.map((t) => [t[0], t]));
   let activeThemeCat = "all";
