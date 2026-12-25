@@ -1,12 +1,12 @@
-const SHELL_CACHE = "mywalls-pwa-v37";
+const SHELL_CACHE = "mywalls-pwa-v38";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css",
-  "./app.js",
-  "./admin-upload.js",
+  "./app.css?v=38",
+  "./app.js?v=38",
+  "./admin-upload.js?v=38",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -91,7 +91,7 @@ self.addEventListener("fetch", (event) => {
     const isNav = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
     const cacheKey = isNav ? new Request(url.origin + url.pathname) : req;
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-store" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
