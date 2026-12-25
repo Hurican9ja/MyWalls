@@ -1797,7 +1797,7 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .grid.is-masonry .card-fav-btn { width: 32px; height: 32px; right: 7px; bottom: 7px; }
   body.no-hero main { padding-top: calc(118px + env(safe-area-inset-top)); }
 
-  .grid, .grid.is-masonry, .masonry-col { gap: 10px; }
+  .grid, .grid.is-masonry, .masonry-col, .masonry-band, .m-row { gap: 6px; }
   .grid:not(.is-masonry).mode-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid:not(.is-masonry).mode-all, .grid:not(.is-masonry).mode-favorites, .grid:not(.is-masonry).mode-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid:not(.is-masonry).mode-pc { grid-template-columns: 1fr; }
@@ -1825,4 +1825,79 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .m3e-ripple { display: none; }
+}
+
+/* ==========================================================================
+   Opt-In Frosted Glass Theme (ONLY active when data-theme="frosted-glass")
+   Zero blur cost on every other theme. Warning shown before enabling.
+   ========================================================================== */
+html[data-theme="frosted-glass"] .ambient-bg {
+  background:
+    radial-gradient(62% 48% at 14% 8%, rgba(116, 168, 255, 0.24), transparent 68%),
+    radial-gradient(54% 46% at 88% 12%, rgba(167, 139, 250, 0.20), transparent 66%),
+    radial-gradient(58% 52% at 72% 84%, rgba(56, 189, 248, 0.16), transparent 68%),
+    #0e131d;
+}
+html[data-theme="frosted-glass"] body.header-solid .site-header,
+html[data-theme="frosted-glass"] .site-header {
+  background: rgba(18, 24, 38, 0.56);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  backdrop-filter: blur(20px) saturate(1.45);
+}
+@media (max-width: 760px) {
+  html[data-theme="frosted-glass"] body:not(.header-solid) .site-header {
+    background: transparent;
+    border-bottom-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+html[data-theme="frosted-glass"] .search-drawer {
+  background: rgba(16, 22, 35, 0.62);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+}
+html[data-theme="frosted-glass"] .desk-nav,
+html[data-theme="frosted-glass"] .mode-pill,
+html[data-theme="frosted-glass"] .circle-glass,
+html[data-theme="frosted-glass"] .chip:not(.active),
+html[data-theme="frosted-glass"] .bottom-dock .bnav,
+html[data-theme="frosted-glass"] .dock-search-btn:not(.is-open),
+html[data-theme="frosted-glass"] .bento-showcase:not([hidden]),
+html[data-theme="frosted-glass"] .meta-reset:not(.is-copied),
+html[data-theme="frosted-glass"] .to-top {
+  background: rgba(28, 36, 54, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+html[data-theme="frosted-glass"] .settings-modal,
+html[data-theme="frosted-glass"] .upload-modal,
+html[data-theme="frosted-glass"] .viewer-card,
+html[data-theme="frosted-glass"] .viewer-sheet,
+html[data-theme="frosted-glass"] .viewer-circle-btn,
+html[data-theme="frosted-glass"] .viewer-badge-pill,
+html[data-theme="frosted-glass"] .toast,
+html[data-theme="frosted-glass"] .update-banner {
+  background: rgba(22, 29, 44, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet,
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-card {
+  background: rgba(18, 24, 38, 0.62);
+}
+html[data-theme="frosted-glass"] .sheet-actions,
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions {
+  background: rgba(18, 24, 38, 0.72);
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="frosted-glass"] .settings-group .settings-row,
+html[data-theme="frosted-glass"] .theme-card,
+html[data-theme="frosted-glass"] .theme-trigger,
+html[data-theme="frosted-glass"] .settings-disclaimer {
+  background: rgba(34, 44, 66, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.10);
 }

@@ -295,6 +295,7 @@
     ["jaipur-blue", "Jaipur Blue", "heritage", "light", "#dce6ee", "#e9f0f5", "#ffffff", "#c8d5e0", "#192836", "#4b5f70", "#1b6d7a", "#ffffff"],
     ["chanderi-silk", "Chanderi Silk", "heritage", "dark", "#141013", "#1b1519", "#261e24", "#3c2f38", "#efe9ec", "#b5a3ad", "#d9b37c", "#141013"],
     ["kalamkari", "Kalamkari", "heritage", "light", "#eae5db", "#f4f0e8", "#fdfbf7", "#d7cfc0", "#26221e", "#5e554c", "#944234", "#ffffff"],
+    ["frosted-glass", "Frosted Glass", "muted", "dark", "#0e131d", "#0f141f", "#1b2232", "#34415c", "#f1f5fb", "#a9b7cf", "#8ec5fc", "#0e131d"],
   ];
   const THEME_MAP = new Map(THEME_DEFS.map((t) => [t[0], t]));
   let activeThemeCat = "all";
@@ -435,7 +436,20 @@
       btn.dataset.themeChoice = id;
       btn.setAttribute("aria-pressed", String(on));
       btn.innerHTML = `<span class="theme-dots" aria-hidden="true">${themeDotsHTML(bg, surf, acc)}</span><span class="theme-name">${label}</span>`;
-      btn.addEventListener("click", () => applyTheme(id));
+      btn.addEventListener("click", () => {
+        if (id === "frosted-glass" && saved !== "frosted-glass") {
+          const ok = confirm(
+            "Enable Frosted Glass theme?\n\n" +
+            "This theme uses live frosted blur effects and can be heavier on performance and battery, especially on older or budget devices.\n\n" +
+            "Switch to Frosted Glass anyway?"
+          );
+          if (!ok) return;
+          saved = "frosted-glass";
+        } else {
+          saved = id;
+        }
+        applyTheme(id);
+      });
       frag.appendChild(btn);
     }
     gridEl.innerHTML = "";
@@ -2682,6 +2696,16 @@
   }
   if (sysDarkSelect) {
     sysDarkSelect.addEventListener("change", () => {
+      if (sysDarkSelect.value === "frosted-glass") {
+        const ok = confirm(
+          "Use Frosted Glass for System Dark?\n\n" +
+          "This theme uses live frosted blur effects and can be heavier on performance and battery on older or budget devices."
+        );
+        if (!ok) {
+          sysDarkSelect.value = getSysPair().darkId;
+          return;
+        }
+      }
       try { localStorage.setItem(SYS_DARK_KEY, sysDarkSelect.value); } catch {}
       applyTheme("system");
     });
