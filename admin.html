@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=42" />
+  <link rel="stylesheet" href="./app.css?v=43" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}}catch(x){}})();
   </script>
@@ -184,6 +184,12 @@
   <div id="modalBackdrop" class="viewer" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <section class="viewer-stage" id="modalMedia">
       <img id="modalImg" src="" alt="" />
+      <button class="desk-stage-nav desk-prev" id="deskPrevBtn" type="button" aria-label="Previous wallpaper" title="Previous (← / K)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button class="desk-stage-nav desk-next" id="deskNextBtn" type="button" aria-label="Next wallpaper" title="Next (→ / J)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
     </section>
 
     <div class="viewer-chrome viewer-top" id="viewerTop">
@@ -191,9 +197,24 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
       <span class="viewer-badge-pill" id="viewerTopPill"></span>
-      <button class="viewer-circle-btn" id="modalTopFavBtn" type="button" aria-label="Toggle favorite" aria-pressed="false" title="Favorite (F)">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-      </button>
+      <div class="viewer-top-right">
+        <button class="viewer-circle-btn desk-only-btn" id="deskCopyImgBtn" type="button" aria-label="Copy image" title="Copy image (C)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="viewer-circle-btn desk-only-btn" id="deskShareBtn" type="button" aria-label="Share link" title="Share (S)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </button>
+        <button class="viewer-circle-btn" id="modalTopFavBtn" type="button" aria-label="Toggle favorite" aria-pressed="false" title="Favorite (F)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        <button class="viewer-circle-btn desk-only-btn" id="deskInfoBtn" type="button" aria-label="Toggle wallpaper details" aria-pressed="false" title="Details (I)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        </button>
+        <button class="desk-dl-pill desk-only-btn" id="deskDownloadBtn" type="button" aria-label="Download wallpaper" title="Download (D)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Download</span>
+        </button>
+      </div>
     </div>
 
     <div class="viewer-chrome viewer-card-wrap" id="viewerBottom">
@@ -266,7 +287,7 @@
           <button type="button" class="btn btn-sm" id="railPrevBtn">← Prev</button>
           <button type="button" class="btn btn-sm" id="railNextBtn">Next →</button>
         </div>
-        <div class="kbd-hint"><strong>←/→</strong> or <strong>J/K</strong> browse · <strong>Space</strong> hide UI · <strong>F</strong> fav · <strong>C</strong> copy image · <strong>S</strong> link · <strong>D</strong> download · <strong>Z</strong> zoom · <strong>Esc</strong> close</div>
+        <div class="kbd-hint"><strong>←/→</strong> or <strong>J/K</strong> browse · <strong>I</strong> details · <strong>Space</strong> hide UI · <strong>F</strong> fav · <strong>C</strong> copy · <strong>S</strong> link · <strong>D</strong> download · <strong>Z</strong> zoom · <strong>Esc</strong> close</div>
 
         <div class="sheet-actions">
           <button class="viewer-circle-sm" id="sheetCopyImgBtn" type="button" aria-label="Copy image" title="Copy image (C)">
@@ -275,8 +296,9 @@
           <button class="viewer-circle-sm" id="sheetShareBtn" type="button" aria-label="Share link">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
           </button>
-          <button class="viewer-circle-sm" id="sheetDownloadBtn" aria-label="Download wallpaper">
+          <button class="viewer-circle-sm" id="sheetDownloadBtn" type="button" aria-label="Download wallpaper">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span class="desk-sheet-dl-lbl">Download</span>
           </button>
           <button class="viewer-circle-sm" id="modalFavBtn" type="button" aria-label="Toggle favorite" aria-pressed="false">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -475,7 +497,7 @@
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=42"></script>
-  <script src="./admin-upload.js?v=42"></script>
+  <script src="./app.js?v=43"></script>
+  <script src="./admin-upload.js?v=43"></script>
 </body>
 </html>

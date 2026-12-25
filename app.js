@@ -2013,8 +2013,8 @@
     clearTimeout(preloadTimer);
     preloadTimer = setTimeout(() => { if (activeModalIdx === idx) preloadAdjacent(idx); }, 140);
 
-    // Defer heavy details/similar scan during mobile horizontal swipes; always populate desktop side rail
-    scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details") || window.innerWidth >= 1100);
+    // Defer heavy details/similar scan until Info drawer is opened for instant full-bleed open
+    scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details"));
 
     const doDownload = () => downloadFile(mainUrl, it.file_main_name);
     const doApply = () => applyWallpaper(it, mainUrl);
@@ -2024,10 +2024,14 @@
     $("downloadBtn").onclick = doDownload;
     const sheetDl = $("sheetDownloadBtn");
     if (sheetDl) sheetDl.onclick = doDownload;
+    const deskDl = $("deskDownloadBtn");
+    if (deskDl) deskDl.onclick = doDownload;
     const copyImgBtn = $("copyImgBtn");
     if (copyImgBtn) copyImgBtn.onclick = doCopyImg;
     const sheetCopyImgBtn = $("sheetCopyImgBtn");
     if (sheetCopyImgBtn) sheetCopyImgBtn.onclick = doCopyImg;
+    const deskCopyImgBtn = $("deskCopyImgBtn");
+    if (deskCopyImgBtn) deskCopyImgBtn.onclick = doCopyImg;
     const applyBtn = $("applyBtn");
     if (applyBtn) applyBtn.onclick = doApply;
     const sheetApplyBtn = $("sheetApplyBtn");
@@ -2038,6 +2042,8 @@
     $("shareBtn").onclick = doShare;
     const sheetSh = $("sheetShareBtn");
     if (sheetSh) sheetSh.onclick = doShare;
+    const deskSh = $("deskShareBtn");
+    if (deskSh) deskSh.onclick = doShare;
     const moreLikeBtn = $("moreLikeBtn");
     if (moreLikeBtn) {
       moreLikeBtn.onclick = () => {
@@ -2089,6 +2095,8 @@
     modalImg.style.transform = "";
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
+    const deskInfoBtnEl = $("deskInfoBtn");
+    if (deskInfoBtnEl) { deskInfoBtnEl.classList.remove("active"); deskInfoBtnEl.setAttribute("aria-pressed", "false"); }
     document.body.style.overflow = "";
     activeModalIdx = -1;
     syncStatusBarMeta();
@@ -2564,23 +2572,36 @@
   const railNextBtn = $("railNextBtn");
   if (railPrevBtn) railPrevBtn.addEventListener("click", () => stepModal(-1));
   if (railNextBtn) railNextBtn.addEventListener("click", () => stepModal(1));
+  const deskPrevBtn = $("deskPrevBtn");
+  const deskNextBtn = $("deskNextBtn");
+  if (deskPrevBtn) deskPrevBtn.addEventListener("click", (e) => { e.stopPropagation(); stepModal(-1); });
+  if (deskNextBtn) deskNextBtn.addEventListener("click", (e) => { e.stopPropagation(); stepModal(1); });
 
-  // True Slide-Up Details Sheet controls
+  // True Slide-Up Details Sheet / Desktop Info Drawer controls
   const viewerSheet = $("viewerSheet");
   const viewerSheetScrim = $("viewerSheetScrim");
+  const deskInfoBtn = $("deskInfoBtn");
+  const syncDeskInfoBtn = (open) => {
+    if (!deskInfoBtn) return;
+    deskInfoBtn.classList.toggle("active", open);
+    deskInfoBtn.setAttribute("aria-pressed", String(open));
+  };
   const openDetailsSheet = () => {
     if (pendingDetailsItem) populateDetailsSheet(pendingDetailsItem);
     modalBackdrop.classList.remove("chrome-hidden");
     modalBackdrop.classList.add("in-details");
+    syncDeskInfoBtn(true);
     if (viewerSheet) viewerSheet.scrollTop = 0;
   };
   const closeDetailsSheet = () => {
     modalBackdrop.classList.remove("in-details");
+    syncDeskInfoBtn(false);
   };
   const scrollToDetails = () => {
     if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
     else openDetailsSheet();
   };
+  if (deskInfoBtn) deskInfoBtn.addEventListener("click", scrollToDetails);
   $("detailsBtn").addEventListener("click", openDetailsSheet);
   $("swipeCue").addEventListener("click", openDetailsSheet);
   if (viewerSheetScrim) viewerSheetScrim.addEventListener("click", closeDetailsSheet);
@@ -3071,7 +3092,7 @@
   }
 
   // Zero-reflow M3E GPU ink ripple (transform + opacity only, honors reduced motion)
-  const RIPPLE_SEL = ".icon-action, .chip, .quick-chip, .more-like-btn, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
+  const RIPPLE_SEL = ".icon-action, .chip, .quick-chip, .more-like-btn, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .desk-dl-pill, .desk-stage-nav, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
   const POS_SET_SEL = ".card-fav-btn, .to-top, .clear-search, .dock-search-btn, .icon-action, .bnav-btn, .mode-pill-btn, .desk-nav button";
   document.addEventListener("pointerdown", (e) => {
     if (prefersReducedMotion()) return;
