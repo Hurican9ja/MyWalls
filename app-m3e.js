@@ -1922,10 +1922,11 @@
     }, { passive: true });
   }
 
-  // Instant 1-tap toggle on entire fullscreen stage (timestamp guard avoids stale drag flag!)
+  // Instant, zero-double-tap stage handler (handles clean touch taps on touchend, mouse clicks on click)
   let tapTimer = null;
   let lastTapAt = 0;
-  let lastSwipeEndedAt = 0;
+  let lastTouchTapHandledAt = 0;
+  let touchMovedThisGesture = false;
   function toggleZoom(clientX, clientY) {
     if (zoomPan.zoomed) {
       zoomPan.scale = 1;
@@ -1948,24 +1949,33 @@
     zoomPan.scale = targetScale;
     applyZoomTransform(true);
   }
-  const mediaStageTap = $("modalMedia");
-  mediaStageTap.addEventListener("click", (e) => {
-    if (zoomPan.dragging || zoomPan.pinching || Date.now() - lastSwipeEndedAt < 180) return;
+  function handleStageTap(clientX, clientY) {
     if (modalBackdrop.classList.contains("in-details")) {
+      clearTimeout(tapTimer);
+      lastTapAt = 0;
       closeDetailsSheet();
       return;
     }
     const now = Date.now();
-    if (now - lastTapAt < 210) {
+    if (lastTapAt && now - lastTapAt < 220) {
       clearTimeout(tapTimer);
       lastTapAt = 0;
-      toggleZoom(e.clientX, e.clientY);
+      toggleZoom(clientX, clientY);
       return;
     }
     lastTapAt = now;
+    clearTimeout(tapTimer);
     tapTimer = setTimeout(() => {
+      lastTapAt = 0;
       modalBackdrop.classList.toggle("chrome-hidden");
-    }, 210);
+    }, 220);
+  }
+  const mediaStageTap = $("modalMedia");
+  mediaStageTap.addEventListener("click", (e) => {
+    // Skip synthetic click fired right after a touch tap/swipe already handled on touchend
+    if (Date.now() - lastTouchTapHandledAt < 500) return;
+    if (zoomPan.dragging || zoomPan.pinching || touchDraggingX) return;
+    handleStageTap(e.clientX, e.clientY);
   });
   // Desktop mouse drag-to-pan while zoomed (touch panning handled in touch listeners below)
   modalImg.addEventListener("pointerdown", (e) => {
@@ -2041,13 +2051,15 @@
   mediaEl.addEventListener("touchstart", (e) => {
     if (slideBusy) return;
     if (e.touches.length === 2) {
-      lastSwipeEndedAt = Date.now();
+      touchMovedThisGesture = true;
+      lastTouchTapHandledAt = Date.now();
       // Cancel any active horizontal swipe immediately when starting pinch
       if (touchDraggingX) {
         touchDraggingX = false;
         clearSwipeGhosts();
       }
       clearTimeout(tapTimer);
+      lastTapAt = 0;
       zoomPan.pinching = true;
       zoomPan.startDist = Math.max(1, touchDist(e.touches[0], e.touches[1]));
       zoomPan.startScale = zoomPan.scale;
@@ -2059,6 +2071,7 @@
       return;
     }
     if (e.touches.length === 1) {
+      touchMovedThisGesture = false;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchDraggingX = false;
@@ -2093,9 +2106,12 @@
     }
     if (zoomPan.zoomed && e.touches.length === 1) {
       e.preventDefault();
-      zoomPan.dragging = true;
       const dx = e.touches[0].clientX - panStartX;
       const dy = e.touches[0].clientY - panStartY;
+      if (Math.hypot(dx, dy) > 8) {
+        zoomPan.dragging = true;
+        touchMovedThisGesture = true;
+      }
       const c = clampZoomPan(panBaseX + dx, panBaseY + dy, zoomPan.scale);
       zoomPan.x = c.x;
       zoomPan.y = c.y;
@@ -2106,9 +2122,13 @@
     if (e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - touchStartX;
     const dy = e.touches[0].clientY - touchStartY;
-    if (!touchDraggingX && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (Math.abs(dy) > 18) touchMovedThisGesture = true;
+    if (!touchDraggingX && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.25) {
       touchDraggingX = true;
-      lastSwipeEndedAt = Date.now();
+      touchMovedThisGesture = true;
+      lastTouchTapHandledAt = Date.now();
+      clearTimeout(tapTimer);
+      lastTapAt = 0;
       modalImg.classList.add("dragging");
       modalImg.style.transition = "none";
     }
@@ -2126,7 +2146,7 @@
     if (zoomPan.pinching) {
       if (e.touches.length < 2) {
         zoomPan.pinching = false;
-        lastSwipeEndedAt = Date.now();
+        lastTouchTapHandledAt = Date.now();
         if (zoomPan.scale < 1.06) {
           zoomPan.scale = 1;
           zoomPan.x = 0;
@@ -2145,13 +2165,21 @@
       return;
     }
     if (zoomPan.zoomed) {
+      const wasDrag = zoomPan.dragging || touchMovedThisGesture;
+      lastTouchTapHandledAt = Date.now();
       setTimeout(() => { zoomPan.dragging = false; }, 0);
+      if (!wasDrag && e.changedTouches.length === 1) {
+        handleStageTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
       return;
     }
-    if (slideBusy) return;
+    if (slideBusy) {
+      lastTouchTapHandledAt = Date.now();
+      return;
+    }
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (touchDraggingX) lastSwipeEndedAt = Date.now();
+    if (touchDraggingX) lastTouchTapHandledAt = Date.now();
     if (touchDraggingX && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.05 && filtered.length > 1) {
       touchDraggingX = false;
       stepModal(dx < 0 ? 1 : -1, dx);
@@ -2173,6 +2201,10 @@
       }
       setTimeout(() => { if (!touchDraggingX && !slideBusy) modalImg.style.transition = ""; }, 440);
       touchDraggingX = false;
+    } else if (!touchMovedThisGesture && e.changedTouches.length === 1) {
+      // Clean intentional tap: fire immediately without waiting for Android's delayed click event
+      lastTouchTapHandledAt = Date.now();
+      handleStageTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
     }
   }, { passive: true });
   mediaEl.addEventListener("touchcancel", () => {
