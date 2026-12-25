@@ -1,12 +1,12 @@
-const SHELL_CACHE = "mywalls-pwa-v38";
+const SHELL_CACHE = "mywalls-pwa-v39";
 const FAV_CACHE = "mywalls-favs-v2";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=38",
-  "./app.js?v=38",
-  "./admin-upload.js?v=38",
+  "./app.css?v=39",
+  "./app.js?v=39",
+  "./admin-upload.js?v=39",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
   "./icon.svg",
@@ -59,8 +59,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Stale-while-revalidate for index.json: instant load + background refresh
-  if (url.hostname === "raw.githubusercontent.com" && url.pathname.endsWith("/index.json")) {
+  // Stale-while-revalidate for index-lite.json / index.json: instant load + background refresh
+  if (url.hostname === "raw.githubusercontent.com" && (url.pathname.endsWith("/index-lite.json") || url.pathname.endsWith("/index.json"))) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
         const cached = await cache.match(req);

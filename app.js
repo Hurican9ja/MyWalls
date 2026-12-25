@@ -466,17 +466,31 @@
     return h >>> 0;
   }
 
+  function getSearchText(item) {
+    if (!item._q) item._q = buildSearchText(item);
+    return item._q;
+  }
+
+  async function fetchIndexJson(src) {
+    const base = baseRaw(src);
+    try {
+      const lite = await fetch(`${base}/index-lite.json`);
+      if (lite.ok) return await lite.json();
+    } catch {}
+    const full = await fetch(`${base}/index.json`);
+    if (!full.ok) throw new Error(`HTTP ${full.status}`);
+    return await full.json();
+  }
+
   async function ensureSource(src) {
     if (loadedSources[src]) return loadedSources[src];
-    const resp = await fetch(`${baseRaw(src)}/index.json`);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const json = await resp.json();
+    const json = await fetchIndexJson(src);
     loadedSources[src] = json.map((item) => {
       const d = item.data || {};
       return {
         ...item,
         _src: src,
-        _q: buildSearchText(item),
+        _q: "",
         _aspect: aspectBucket(item.width, item.height),
         _mood: String(d.mood || "").toLowerCase(),
         _style: String(d.art_style || "").toLowerCase(),
@@ -585,10 +599,19 @@
       if (on) btn.setAttribute("aria-current", "page");
       else btn.removeAttribute("aria-current");
     });
-    grid.className = `grid is-masonry mode-${currentMode}`;
+    grid.className = `grid ${isDesktopJustified() ? "is-justified" : "is-masonry"} mode-${currentMode}`;
     requestAnimationFrame(moveTabThumb);
   }
-  window.addEventListener("resize", () => requestAnimationFrame(() => { moveTabThumb(); syncStatusBarMeta(); relayoutMasonryIfNeeded(); }), { passive: true });
+  let resizeRaf = 0;
+  window.addEventListener("resize", () => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      moveTabThumb();
+      syncStatusBarMeta();
+      relayoutGridIfNeeded();
+    });
+  }, { passive: true });
 
   function setSearchDrawerOpen(open) {
     if (!searchDrawer) return;
@@ -632,7 +655,6 @@
 
     const raw = baseRaw(pick._src);
     const cacheUrl = `${raw}/cache/${encodeURIComponent(pick.file_cache_name)}`;
-    const mainUrl = `${raw}/main/${encodeURIComponent(pick.file_main_name)}`;
     const doAnimate = dir !== 0 && heroItem && heroItem !== pick && !prefersReducedMotion();
 
     heroSlideIdx = targetIdx;
@@ -651,18 +673,9 @@
     const applyNewSrc = () => {
       heroImg.style.objectPosition = pick._src === "mobile" ? "center 22%" : "center 28%";
       heroImg.alt = (pick.data && pick.data.scene_description) || pick.file_name;
+      // Use lightweight cache/ thumbnail for hero (only load full main/ inside fullscreen viewer)
       heroImg.src = cacheUrl;
       if (heroHiRes) { heroHiRes.onload = null; heroHiRes = null; }
-      const hi = new Image();
-      hi.decoding = "async";
-      heroHiRes = hi;
-      hi.onload = () => {
-        if (heroItem !== pick || heroHiRes !== hi) return;
-        const swap = () => { if (heroItem === pick && heroHiRes === hi) heroImg.src = mainUrl; };
-        if (typeof hi.decode === "function") hi.decode().then(swap, swap);
-        else swap();
-      };
-      hi.src = mainUrl;
       // Preload next hero slide silently so auto-advance & swipes feel instant
       if (heroItems.length > 1) {
         const nextPick = heroItems[(targetIdx + 1) % heroItems.length];
@@ -807,6 +820,47 @@
     try {
       if (mode === "mobile" || mode === "pc") {
         activeItems = await ensureSource(mode);
+      } else if (mode === "all") {
+        // Progressive boot: render whichever compact index arrives first, then merge the second seamlessly!
+        const mobP = ensureSource("mobile");
+        const pcP = ensureSource("pc");
+        const firstReady = await Promise.race([
+          mobP.then((items) => ({ src: "mobile", items })),
+          pcP.then((items) => ({ src: "pc", items })),
+        ]);
+        if (currentMode !== "all") return;
+        activeItems = firstReady.items;
+        populateDynamicFilters(activeItems);
+        renderCategoryChips();
+        applyFilters();
+        if (pendingDeepLink) {
+          const t0 = pendingDeepLink;
+          const idx0 = filtered.findIndex((it) => it.file_name === t0.w && (it._src === t0.c || t0.c === "all"));
+          if (idx0 >= 0) { pendingDeepLink = null; openModal(idx0); }
+        }
+        const [mob, pc] = await Promise.all([mobP, pcP]);
+        if (currentMode !== "all") return;
+        activeItems = [...mob, ...pc];
+        populateDynamicFilters(activeItems);
+        renderCategoryChips();
+        if (window.scrollY < 180 && !modalBackdrop.classList.contains("open")) {
+          applyFilters();
+        } else {
+          // Avoid disrupting active scrolling/viewing; append new items behind the fold
+          const existingKeys = new Set(filtered.map(itemKey));
+          const extras = activeItems.filter((it) => !existingKeys.has(itemKey(it)));
+          if (extras.length) {
+            filtered.push(...extras);
+            sentinel.hidden = renderedCount >= filtered.length;
+          }
+        }
+        if (pendingDeepLink) {
+          const target = pendingDeepLink;
+          pendingDeepLink = null;
+          const idx = filtered.findIndex((it) => it.file_name === target.w && (it._src === target.c || target.c === "all"));
+          if (idx >= 0) openModal(idx);
+        }
+        return;
       } else {
         const [mob, pc] = await Promise.all([ensureSource("mobile"), ensureSource("pc")]);
         const combined = [...mob, ...pc];
@@ -898,7 +952,10 @@
         for (const m of colorSpec.match) if (it._colors.has(m)) { hit = true; break; }
         if (!hit) return false;
       }
-      for (const t of tokens) if (!it._q.includes(t)) return false;
+      if (tokens.length) {
+        const q = getSearchText(it);
+        for (const t of tokens) if (!q.includes(t)) return false;
+      }
       return true;
     });
 
@@ -927,6 +984,9 @@
     masonryCols = [];
     masonryHeights = [];
     masonryNodes = [];
+    masonryColCount = 0;
+    lastLayoutMode = "";
+    lastJustifiedWidth = 0;
     renderedCount = 0;
 
     if (filtered.length === 0) {
@@ -1010,27 +1070,32 @@
   let masonryHeights = [];
   let masonryNodes = [];
   let masonryColCount = 0;
+  let lastLayoutMode = "";
+  let lastJustifiedWidth = 0;
+  const GP_GAP = 4;
+
+  function isDesktopJustified() {
+    return window.innerWidth > 760;
+  }
+
+  function getTargetRowHeight(cw) {
+    if (cw >= 1440) return 248;
+    if (cw >= 1080) return 224;
+    return 198;
+  }
 
   function getMasonryColCount() {
     const w = window.innerWidth;
-    if (currentMode === "pc") {
-      if (w < 600) return 1;
-      if (w < 920) return 2;
-      if (w < 1280) return 3;
-      return 4;
-    }
-    if (w < 600) return 2;
-    if (w < 920) return 3;
-    if (w < 1280) return 4;
-    return 5;
+    if (currentMode === "pc") return w < 600 ? 1 : 2;
+    return w < 600 ? 2 : 3;
   }
 
-  function getCardRatio(it) {
+  function getCardRatio(it, forJustified = false) {
     const w = Number(it.width);
     const h = Number(it.height);
     const raw = w > 0 && h > 0 ? w / h : (it._src === "pc" ? 16 / 9 : 9 / 19);
-    // Clamp extremes so ultrawides stay readable and ultra-tall walls don't hog a screen
-    return Math.max(0.50, Math.min(1.85, raw));
+    // Desktop justified rows keep natural uncropped proportions; mobile clamps tightly
+    return forJustified ? Math.max(0.46, Math.min(2.45, raw)) : Math.max(0.50, Math.min(1.85, raw));
   }
 
   function shortestColIdx() {
@@ -1056,6 +1121,79 @@
     }
     grid.innerHTML = "";
     grid.appendChild(frag);
+  }
+
+  function renderJustifiedLayout() {
+    const cw = grid.clientWidth || (window.innerWidth - 24);
+    lastJustifiedWidth = cw;
+    const targetH = getTargetRowHeight(cw);
+    const frag = document.createDocumentFragment();
+    let row = [];
+    let rowRatioSum = 0;
+
+    const flushRow = (isLast) => {
+      if (!row.length) return;
+      const gapTotal = GP_GAP * (row.length - 1);
+      const naturalH = (cw - gapTotal) / rowRatioSum;
+      const rowH = isLast ? Math.min(targetH * 1.15, naturalH) : naturalH;
+      const rowEl = document.createElement("div");
+      rowEl.className = "gp-row";
+      let usedW = 0;
+      row.forEach((entry, idx) => {
+        let w = Math.floor(rowH * entry.jRatio);
+        if (!isLast && idx === row.length - 1) w = Math.max(40, cw - gapTotal - usedW);
+        usedW += w;
+        const el = entry.el;
+        el.style.aspectRatio = "";
+        el.style.width = `${w}px`;
+        el.style.height = `${Math.round(rowH)}px`;
+        el.style.containIntrinsicSize = `${w}px ${Math.round(rowH)}px`;
+        rowEl.appendChild(el);
+      });
+      frag.appendChild(rowEl);
+      row = [];
+      rowRatioSum = 0;
+    };
+
+    for (const entry of masonryNodes) {
+      row.push(entry);
+      rowRatioSum += entry.jRatio;
+      const gapTotal = GP_GAP * (row.length - 1);
+      if (rowRatioSum * targetH + gapTotal >= cw) flushRow(false);
+    }
+    flushRow(true);
+    grid.innerHTML = "";
+    grid.appendChild(frag);
+  }
+
+  function relayoutGridIfNeeded() {
+    if (!masonryNodes.length || grid.hidden) return;
+    const justified = isDesktopJustified();
+    const modeName = justified ? "justified" : "masonry";
+    if (modeName !== lastLayoutMode) {
+      lastLayoutMode = modeName;
+      grid.className = `grid ${justified ? "is-justified" : "is-masonry"} mode-${currentMode}`;
+      masonryCols = [];
+      masonryColCount = 0;
+      if (justified) {
+        renderJustifiedLayout();
+      } else {
+        for (const entry of masonryNodes) {
+          entry.el.style.width = "";
+          entry.el.style.height = "";
+          entry.el.style.aspectRatio = entry.ratio.toFixed(4);
+          entry.el.style.containIntrinsicSize = `auto 240px auto ${Math.round(240 / entry.ratio)}px`;
+        }
+        relayoutMasonryIfNeeded();
+      }
+      return;
+    }
+    if (justified) {
+      const cw = grid.clientWidth || (window.innerWidth - 24);
+      if (Math.abs(cw - lastJustifiedWidth) > 16) renderJustifiedLayout();
+    } else {
+      relayoutMasonryIfNeeded();
+    }
   }
 
   function relayoutMasonryIfNeeded() {
@@ -1088,8 +1226,14 @@
 
   function renderMore() {
     if (renderedCount >= filtered.length) { sentinel.hidden = true; return; }
-    ensureMasonryCols();
-    const colFrags = masonryCols.map(() => document.createDocumentFragment());
+    const justified = isDesktopJustified();
+    const targetMode = justified ? "justified" : "masonry";
+    if (lastLayoutMode !== targetMode) {
+      lastLayoutMode = targetMode;
+      grid.className = `grid ${justified ? "is-justified" : "is-masonry"} mode-${currentMode}`;
+    }
+    if (!justified) ensureMasonryCols();
+    const colFrags = justified ? null : masonryCols.map(() => document.createDocumentFragment());
     const end = Math.min(renderedCount + PAGE_SIZE, filtered.length);
     const showSrcBadge = currentMode === "all" || currentMode === "favorites" || currentMode === "recent";
 
@@ -1099,14 +1243,17 @@
       const cacheUrl = `${raw}/cache/${encodeURIComponent(it.file_cache_name)}`;
       const mainUrl = `${raw}/main/${encodeURIComponent(it.file_main_name)}`;
       const isFav = favorites.has(itemKey(it));
-      const ratio = getCardRatio(it);
+      const ratio = getCardRatio(it, false);
+      const jRatio = getCardRatio(it, true);
 
       const card = document.createElement("div");
       card.className = `card${isFav ? " is-fav" : ""}`;
       card.dataset.key = itemKey(it);
-      card.style.aspectRatio = ratio.toFixed(4);
-      card.style.containIntrinsicSize = `auto 240px auto ${Math.round(240 / ratio)}px`;
-      if (renderedCount === 0 && i < 8) card.style.animationDelay = `${i * 16}ms`;
+      if (!justified) {
+        card.style.aspectRatio = ratio.toFixed(4);
+        card.style.containIntrinsicSize = `auto 240px auto ${Math.round(240 / ratio)}px`;
+        if (renderedCount === 0 && i < 8) card.style.animationDelay = `${i * 16}ms`;
+      }
 
       const openBtn = document.createElement("button");
       openBtn.className = "card-open";
@@ -1158,14 +1305,20 @@
       ov.innerHTML = `<span class="card-title">${esc(it._title)}</span>`;
       card.appendChild(ov);
 
-      const ci = shortestColIdx();
-      colFrags[ci].appendChild(card);
-      masonryHeights[ci] += 1 / ratio + 0.04;
-      masonryNodes.push({ el: card, ratio });
+      masonryNodes.push({ el: card, ratio, jRatio });
+      if (!justified) {
+        const ci = shortestColIdx();
+        colFrags[ci].appendChild(card);
+        masonryHeights[ci] += 1 / ratio + 0.04;
+      }
     }
 
-    for (let c = 0; c < masonryCols.length; c++) {
-      if (colFrags[c].childNodes.length) masonryCols[c].appendChild(colFrags[c]);
+    if (justified) {
+      renderJustifiedLayout();
+    } else {
+      for (let c = 0; c < masonryCols.length; c++) {
+        if (colFrags[c].childNodes.length) masonryCols[c].appendChild(colFrags[c]);
+      }
     }
     renderedCount = end;
     sentinel.hidden = renderedCount >= filtered.length;

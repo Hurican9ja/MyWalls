@@ -594,6 +594,19 @@ main {
 .grid.is-masonry { display: flex; align-items: flex-start; gap: 14px; }
 .masonry-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .grid.is-masonry .card { width: 100%; flex-shrink: 0; }
+.grid.is-justified { display: flex; flex-direction: column; gap: 4px; }
+.gp-row { display: flex; flex-direction: row; gap: 4px; width: 100%; }
+.grid.is-justified .card { flex: 0 0 auto; border-radius: 4px; animation: none; }
+.grid.is-justified .card.img-ready { animation: none; }
+.grid.is-justified .card-fav-btn { width: 34px; height: 34px; right: 8px; bottom: 8px; opacity: 0; transition: opacity 0.16s var(--m3e-effects-fast), transform 0.28s var(--m3e-spatial-fast), border-radius 0.28s var(--m3e-spatial-fast), background 0.16s ease; }
+.grid.is-justified .card:hover .card-fav-btn,
+.grid.is-justified .card:focus-within .card-fav-btn,
+.grid.is-justified .card-fav-btn.fav-active { opacity: 1; }
+.grid.is-justified .card-dl-btn { width: 34px; height: 34px; top: 8px; right: 8px; }
+.grid.is-justified .card-src-badge { opacity: 0; transition: opacity 0.16s var(--m3e-effects-fast); top: 8px; left: 8px; }
+.grid.is-justified .card:hover .card-src-badge,
+.grid.is-justified .card:focus-within .card-src-badge { opacity: 1; }
+.grid.is-justified .card-overlay { padding: 24px 46px 9px 10px; }
 .grid > * { min-width: 0; }
 .grid:not(.is-masonry).mode-mobile { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
 .grid:not(.is-masonry).mode-pc { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -635,18 +648,16 @@ main {
   transition: transform 0.28s var(--m3e-spatial-fast);
 }
 .card.img-ready { animation: cardIn 0.34s var(--m3e-spatial-default) both; background: var(--card-bg); }
-.grid:not(.is-masonry).mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
-.grid:not(.is-masonry).mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }
-.grid:not(.is-masonry).mode-all .card, .grid:not(.is-masonry).mode-favorites .card, .grid:not(.is-masonry).mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: auto 225px auto 315px; }
-.card:hover { transform: translate3d(0, -3px, 0); box-shadow: var(--elev-2); }
+.grid:not(.is-masonry):not(.is-justified).mode-mobile .card { aspect-ratio: 9 / 19; contain-intrinsic-size: auto 185px auto 390px; }
+.grid:not(.is-masonry):not(.is-justified).mode-pc .card { aspect-ratio: 16 / 10; contain-intrinsic-size: auto 300px auto 188px; }
+.grid:not(.is-masonry):not(.is-justified).mode-all .card, .grid:not(.is-masonry):not(.is-justified).mode-favorites .card, .grid:not(.is-masonry):not(.is-justified).mode-recent .card { aspect-ratio: 3 / 4.2; contain-intrinsic-size: auto 225px auto 315px; }
 
 .card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; display: block; }
 .card img {
   width: 100%; height: 100%; object-fit: cover; display: block; background: transparent;
-  opacity: 0; transition: opacity 0.28s var(--m3e-effects-default), transform 0.44s var(--m3e-spatial-default);
+  opacity: 0; transition: opacity 0.22s var(--m3e-effects-default);
 }
 .card img.loaded { opacity: 1; }
-.card:hover img.loaded { transform: scale(1.035); }
 
 /* M3E Morphing Heart Button (Circle → Squircle on favorite!) */
 .card-fav-btn {
@@ -1400,6 +1411,15 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
 /* ==========================================================================
    Responsive — Mobile Full-Bleed Hero & M3E Floating Toolbar
    ========================================================================== */
+/* Minimalist Google Photos-style desktop layout */
+@media (min-width: 761px) {
+  .hero-stage { display: none !important; }
+  .header-inner { max-width: 1920px; height: 56px; padding: 0 18px; }
+  .search-drawer-inner { max-width: 1920px; padding-left: 18px; padding-right: 18px; }
+  .cat-strip-wrap { max-width: 1920px; padding: 2px 18px 10px; }
+  main { max-width: 1920px; padding: 6px 12px 64px; }
+  .meta-bar { padding: 4px 4px 10px; }
+}
 @media (max-width: 920px) {
   .viewer-title { font-size: 23px; }
   .kbd-hint { display: none; }
