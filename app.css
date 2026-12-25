@@ -1219,7 +1219,7 @@ main {
 }
 
 /* Desktop Viewer Action Cluster, Hover Nav & Mobile/Tablet-only Apply */
-.viewer-top-right { display: flex; align-items: center; gap: 8px; }
+.viewer-top-right { display: flex; align-items: center; gap: 8px; transition: opacity 0.16s ease; }
 .desk-only-btn, .desk-dl-pill.desk-only-btn, .desk-stage-nav, .desk-sheet-dl-lbl { display: none; }
 .desk-dl-pill {
   height: 44px; padding: 0 16px; border: 0; border-radius: var(--shape-full);
@@ -1269,6 +1269,7 @@ main {
   .viewer.in-details .viewer-stage,
   .viewer.in-details .viewer-top { right: 368px; }
   .viewer.in-details .viewer-badge-pill { opacity: 0; }
+  .viewer.in-details .viewer-top-right { opacity: 0; pointer-events: none; }
   .viewer.in-details .viewer-details {
     transform: translate3d(0, 0, 0); visibility: visible; pointer-events: auto;
     transition: transform 0.28s var(--m3e-spatial-default), visibility 0s;

@@ -1764,6 +1764,28 @@
     modalImg.style.transform = "";
   }
 
+  const isDesktopPointer = () => Boolean(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px)").matches);
+
+  function syncFullscreenBtn() {
+    const btn = $("deskFullscreenBtn");
+    if (!btn) return;
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    btn.setAttribute("aria-pressed", String(active));
+    btn.title = active ? "Exit fullscreen" : "Fullscreen";
+    btn.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+    const enterIc = btn.querySelector(".fs-enter-icon");
+    const exitIc = btn.querySelector(".fs-exit-icon");
+    if (enterIc) enterIc.hidden = active;
+    if (exitIc) exitIc.hidden = !active;
+  }
+  document.addEventListener("fullscreenchange", syncFullscreenBtn);
+  document.addEventListener("webkitfullscreenchange", syncFullscreenBtn);
+
+  function toggleTrueFullscreen() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) exitTrueFullscreen();
+    else enterTrueFullscreen();
+  }
+
   function enterTrueFullscreen() {
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) return;
@@ -2226,7 +2248,7 @@
     document.body.style.overflow = "hidden";
     syncStatusBarMeta();
     if (!keepScroll) {
-      enterTrueFullscreen();
+      if (!isDesktopPointer()) enterTrueFullscreen();
       setTimeout(() => { try { $("closeModal").focus(); } catch {} }, 60);
     }
   }
@@ -2856,6 +2878,8 @@
     if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
     else openDetailsSheet();
   };
+  const deskFullscreenBtn = $("deskFullscreenBtn");
+  if (deskFullscreenBtn) deskFullscreenBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleTrueFullscreen(); });
   if (deskInfoBtn) deskInfoBtn.addEventListener("click", scrollToDetails);
   $("detailsBtn").addEventListener("click", openDetailsSheet);
   $("swipeCue").addEventListener("click", openDetailsSheet);
