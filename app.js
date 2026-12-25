@@ -72,6 +72,7 @@
   let moreLikeItem = null;
   let moreLikeList = null;
   let scrollBeforeMoreLike = null;
+  let pendingSimilarKey = params.get("similar") || "";
   const tabScrollY = {};
   let pendingRestoreScroll = null;
 
@@ -929,6 +930,8 @@
   function resetAllFilters() {
     moreLikeItem = null;
     moreLikeList = null;
+    scrollBeforeMoreLike = null;
+    pendingSimilarKey = "";
     searchInput.value = "";
     aspectFilter.value = "ALL";
     moodFilter.value = "ALL";
@@ -981,6 +984,17 @@
   }
 
   function maybeOpenPendingDeepLinkOrRandom() {
+    if (pendingSimilarKey) {
+      const pool = [...(loadedSources.mobile || []), ...(loadedSources.pc || []), ...activeItems];
+      const found = pool.find((x) => itemKey(x) === pendingSimilarKey);
+      if (found) {
+        pendingSimilarKey = "";
+        moreLikeItem = found;
+        moreLikeList = rankSimilarAll(found);
+        applyFilters();
+        return;
+      }
+    }
     if (pendingDeepLink) {
       const target = pendingDeepLink;
       const idx = filtered.findIndex((it) => it.file_name === target.w && (it._src === target.c || target.c === "all" || target.c === "favorites" || target.c === "recent"));
@@ -2514,8 +2528,9 @@
     });
   }
   if (reshuffleBtn) {
-    reshuffleBtn.addEventListener("click", () => {
-      moreLikeItem = null; moreLikeList = null;
+    reshuffleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      moreLikeItem = null; moreLikeList = null; scrollBeforeMoreLike = null;
       shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
       sortSelect.value = "random";
       applyFilters();
@@ -2523,14 +2538,34 @@
     });
   }
   if (copyFilterLinkBtn) {
-    copyFilterLinkBtn.addEventListener("click", async () => {
+    copyFilterLinkBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
       const url = new URL(location.href);
       url.searchParams.delete("w");
-      try { await navigator.clipboard.writeText(url.toString()); showToast("View link copied!"); }
-      catch { prompt("Copy filtered view URL:", url.toString()); }
+      const flashCopied = () => {
+        copyFilterLinkBtn.classList.add("is-copied");
+        copyFilterLinkBtn.textContent = "Copied!";
+        clearTimeout(copyFilterLinkBtn._t);
+        copyFilterLinkBtn._t = setTimeout(() => {
+          copyFilterLinkBtn.classList.remove("is-copied");
+          copyFilterLinkBtn.textContent = "Share view";
+        }, 1600);
+      };
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        flashCopied();
+        showToast("View link copied!");
+      } catch {
+        prompt("Copy filtered view URL:", url.toString());
+      }
     });
   }
-  if (quickResetBtn) quickResetBtn.addEventListener("click", resetAllFilters);
+  if (quickResetBtn) {
+    quickResetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetAllFilters();
+    });
+  }
 
   let searchTimer;
   searchInput.addEventListener("input", () => {

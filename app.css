@@ -573,16 +573,20 @@ select.filter-select option { background: var(--surface-solid); color: var(--tex
 
 /* Active Filter Bar */
 .meta-bar {
+  position: relative; z-index: 2;
   padding: 6px 2px 14px;
   display: flex; justify-content: space-between; align-items: center;
   font-size: 13px; font-weight: 600; color: var(--text-muted); gap: 10px;
 }
 .meta-reset {
   border: 0; background: var(--md-secondary-container); color: var(--md-on-secondary-container);
-  font-size: 12.5px; font-weight: 700; padding: 7px 16px; border-radius: var(--shape-full);
-  transition: border-radius 0.28s var(--m3e-spatial-fast), transform 0.28s var(--m3e-spatial-fast);
+  font-size: 12.5px; font-weight: 700; padding: 8px 16px; border-radius: var(--shape-full);
+  cursor: pointer; pointer-events: auto;
+  transition: background 0.16s var(--m3e-effects-fast), color 0.16s var(--m3e-effects-fast), border-radius 0.28s var(--m3e-spatial-fast), transform 0.28s var(--m3e-spatial-fast);
 }
+.meta-reset:hover { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 .meta-reset:active { transform: scale(0.95); border-radius: 10px; }
+.meta-reset.is-copied { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
 
 /* ==========================================================================
    Wallpaper Grid & Cards — Expressive Tonal Surfaces
@@ -1570,14 +1574,23 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
 /* ==========================================================================
    Responsive — Mobile Full-Bleed Hero & M3E Floating Toolbar
    ========================================================================== */
-/* Minimalist Google Photos-style desktop layout */
+/* Minimalist Google Photos-style desktop layout + compact Wallpaper of the Day banner */
 @media (min-width: 761px) {
-  .hero-stage { display: none !important; }
+  .hero-stage {
+    max-width: 1896px;
+    height: clamp(240px, 26vw, 360px);
+    margin: 10px 12px 4px;
+    border-radius: 20px;
+  }
+  .hero-stage:hover { box-shadow: var(--elev-3); }
   .header-inner { max-width: 1920px; height: 56px; padding: 0 18px; }
   .search-drawer-inner { max-width: 1920px; padding-left: 18px; padding-right: 18px; }
   .cat-strip-wrap { max-width: 1920px; padding: 2px 18px 10px; }
   main { max-width: 1920px; padding: 6px 12px 64px; }
   .meta-bar { padding: 4px 4px 10px; }
+}
+@media (min-width: 1920px) {
+  .hero-stage { margin: 10px auto 4px; }
 }
 @media (max-width: 920px) {
   .viewer-title { font-size: 23px; }
