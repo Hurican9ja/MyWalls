@@ -427,11 +427,132 @@
     return `<i style="background:${bg}"></i><i style="background:${surf}"></i><i style="background:${acc}"></i>`;
   }
 
+  let draftThemeId = null;
+  let tpRaf = 0;
+  let tpMediaReady = false;
+  let tpFrameMode = window.innerWidth >= 860 ? "desktop" : "mobile";
+
+  function getSavedThemeChoice() {
+    try { return localStorage.getItem(THEME_KEY) || "dark"; } catch { return "dark"; }
+  }
+  function getEffectiveThemeId(choice) {
+    if (choice === "system") {
+      const { darkId, lightId } = getSysPair();
+      return window.matchMedia("(prefers-color-scheme: light)").matches ? lightId : darkId;
+    }
+    return THEME_MAP.has(choice) ? choice : "dark";
+  }
+  function populateThemePreviewMedia() {
+    if (tpMediaReady) return;
+    const pool = [...(loadedSources.mobile || []), ...(loadedSources.pc || []), ...activeItems, ...filtered];
+    if (!pool.length) return;
+    const seen = new Set();
+    const picks = [];
+    for (const it of pool) {
+      if (!it || !it.file_cache_name) continue;
+      const k = itemKey(it);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      picks.push(it);
+      if (picks.length >= 4) break;
+    }
+    if (!picks.length) return;
+    picks.forEach((it, idx) => {
+      const img = $(`tpImg${idx}`);
+      if (!img) return;
+      const primary = thumbUrl(it);
+      const fallback = thumbFallbackUrl(it);
+      img.hidden = false;
+      let triedFallback = false;
+      img.onerror = () => {
+        if (!triedFallback && fallback !== primary) {
+          triedFallback = true;
+          img.src = fallback;
+        } else {
+          img.hidden = true;
+        }
+      };
+      img.src = primary;
+    });
+    tpMediaReady = true;
+  }
+  function setPreviewFrame(frame) {
+    tpFrameMode = frame === "mobile" ? "mobile" : "desktop";
+    const stage = $("themePreviewStage");
+    if (stage) stage.dataset.previewFrame = tpFrameMode;
+    document.querySelectorAll("[data-tp-frame]").forEach((b) => {
+      const on = b.dataset.tpFrame === tpFrameMode;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  function previewTheme(id) {
+    const def = THEME_MAP.get(id) || THEME_MAP.get("dark");
+    const [effId, label, , scheme, , bg, surf, , , , acc] = def;
+    draftThemeId = effId;
+    const savedChoice = getSavedThemeChoice();
+    const savedEff = getEffectiveThemeId(savedChoice);
+    const isDirty = effId !== savedChoice && !(savedChoice === "system" && effId === savedEff);
+
+    if (tpRaf) cancelAnimationFrame(tpRaf);
+    tpRaf = requestAnimationFrame(() => {
+      tpRaf = 0;
+      const stage = $("themePreviewStage");
+      if (stage) {
+        stage.dataset.previewTheme = effId;
+        stage.dataset.previewScheme = scheme;
+        const vars = deriveThemeVars(def);
+        for (const [k, v] of Object.entries(vars)) stage.style.setProperty(k, v);
+      }
+      const tpName = $("tpThemeName");
+      if (tpName) tpName.textContent = label;
+      const tpSw = $("tpSwatches");
+      if (tpSw) tpSw.innerHTML = themeDotsHTML(bg, surf, acc);
+      const badge = $("tpSchemeBadge");
+      if (badge) {
+        badge.textContent = effId === "frosted-glass" ? "Live Blur" : (scheme === "light" ? "Light" : "Dark");
+        badge.classList.toggle("is-blur", effId === "frosted-glass");
+      }
+      const blurNote = $("tpBlurNote");
+      if (blurNote) blurNote.hidden = effId !== "frosted-glass";
+      const status = $("tpStatus");
+      if (status) status.textContent = isDirty ? `Previewing: ${label}` : `Current: ${label}`;
+      const applyBtn = $("tpApplyBtn");
+      if (applyBtn) {
+        applyBtn.disabled = !isDirty;
+        applyBtn.textContent = isDirty ? "Apply theme" : "Applied";
+      }
+      const cancelBtn = $("tpCancelBtn");
+      if (cancelBtn) cancelBtn.textContent = isDirty ? "Cancel" : "Close";
+    });
+
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      const on = btn.dataset.themeChoice === effId;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+  }
+  function commitDraftTheme() {
+    if (!draftThemeId) return;
+    const saved = getSavedThemeChoice();
+    if (draftThemeId === "frosted-glass" && saved !== "frosted-glass") {
+      const ok = confirm(
+        "Enable Frosted Glass theme?\n\n" +
+        "This theme uses live frosted blur effects and can be heavier on performance and battery, especially on older or budget devices.\n\n" +
+        "Switch to Frosted Glass anyway?"
+      );
+      if (!ok) return;
+    }
+    applyTheme(draftThemeId);
+    previewTheme(draftThemeId);
+    const label = (THEME_MAP.get(draftThemeId) || [])[1] || "Theme";
+    showToast(`Applied ${label}`);
+  }
+
   function renderThemeGrid() {
     const gridEl = $("themeGrid");
     if (!gridEl) return;
-    let saved = "dark";
-    try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch {}
+    const activeId = draftThemeId || getEffectiveThemeId(getSavedThemeChoice());
     const frag = document.createDocumentFragment();
     const list = activeThemeCat === "all"
       ? THEME_DEFS
@@ -440,25 +561,14 @@
       const [id, label, , , , bg, surf, , , , acc] = t;
       const btn = document.createElement("button");
       btn.type = "button";
-      const on = id === saved;
+      const on = id === activeId;
       btn.className = `theme-card${on ? " active" : ""}`;
       btn.dataset.themeChoice = id;
-      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", String(on));
       btn.innerHTML = `<span class="theme-dots" aria-hidden="true">${themeDotsHTML(bg, surf, acc)}</span><span class="theme-name">${label}</span>`;
-      btn.addEventListener("click", () => {
-        if (id === "frosted-glass" && saved !== "frosted-glass") {
-          const ok = confirm(
-            "Enable Frosted Glass theme?\n\n" +
-            "This theme uses live frosted blur effects and can be heavier on performance and battery, especially on older or budget devices.\n\n" +
-            "Switch to Frosted Glass anyway?"
-          );
-          if (!ok) return;
-          saved = "frosted-glass";
-        } else {
-          saved = id;
-        }
-        applyTheme(id);
-      });
+      btn.addEventListener("click", () => previewTheme(id));
+      btn.addEventListener("dblclick", () => { previewTheme(id); commitDraftTheme(); });
       frag.appendChild(btn);
     }
     gridEl.innerHTML = "";
@@ -527,9 +637,9 @@
       btn.setAttribute("aria-pressed", String(on));
     });
     document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
-      const on = btn.dataset.themeChoice === valid;
+      const on = btn.dataset.themeChoice === (draftThemeId || effective);
       btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-selected", String(on));
     });
   }
 
@@ -2649,11 +2759,22 @@
   // Settings modal + separate Themes sub-panel (with native Back gesture support)
   const settingsMainView = $("settingsMainView");
   const settingsThemesView = $("settingsThemesView");
+  const settingsModalEl = settingsBackdrop.querySelector(".settings-modal");
   const showSettingsView = (view) => {
     const showThemes = view === "themes";
     if (settingsMainView) settingsMainView.hidden = showThemes;
     if (settingsThemesView) settingsThemesView.hidden = !showThemes;
-    if (showThemes) renderThemeGrid();
+    if (settingsModalEl) settingsModalEl.classList.toggle("is-themes-studio", showThemes);
+    settingsBackdrop.classList.toggle("is-themes-open", showThemes);
+    if (showThemes) {
+      draftThemeId = getEffectiveThemeId(getSavedThemeChoice());
+      setPreviewFrame(window.innerWidth >= 860 ? tpFrameMode : "mobile");
+      populateThemePreviewMedia();
+      renderThemeGrid();
+      previewTheme(draftThemeId);
+    } else {
+      draftThemeId = null;
+    }
   };
   let lastSettingsFocus = null;
   const closeSettingsUI = () => {
@@ -2688,9 +2809,37 @@
   const openThemesBtn = $("openThemesBtn");
   const backToSettingsBtn = $("backToSettingsBtn");
   const closeSettingsThemes = $("closeSettingsThemes");
+  const tpApplyBtn = $("tpApplyBtn");
+  const tpCancelBtn = $("tpCancelBtn");
+  const themeGridEl = $("themeGrid");
   if (openThemesBtn) openThemesBtn.addEventListener("click", () => showSettingsView("themes"));
   if (backToSettingsBtn) backToSettingsBtn.addEventListener("click", () => showSettingsView("main"));
   if (closeSettingsThemes) closeSettingsThemes.addEventListener("click", closeSettings);
+  if (tpApplyBtn) tpApplyBtn.addEventListener("click", commitDraftTheme);
+  if (tpCancelBtn) tpCancelBtn.addEventListener("click", () => showSettingsView("main"));
+  document.querySelectorAll("[data-tp-frame]").forEach((btn) => {
+    btn.addEventListener("click", () => setPreviewFrame(btn.dataset.tpFrame));
+  });
+  if (themeGridEl) {
+    themeGridEl.addEventListener("keydown", (e) => {
+      if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter"].includes(e.key)) return;
+      const cards = [...themeGridEl.querySelectorAll("[data-theme-choice]")];
+      if (!cards.length) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitDraftTheme();
+        return;
+      }
+      e.preventDefault();
+      const idx = Math.max(0, cards.findIndex((c) => c.dataset.themeChoice === draftThemeId));
+      const delta = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" ? 2 : -2;
+      const next = cards[Math.min(cards.length - 1, Math.max(0, idx + delta))];
+      if (next) {
+        previewTheme(next.dataset.themeChoice);
+        next.focus();
+      }
+    });
+  }
   const dynViewerToggle = $("dynViewerToggle");
   if (dynViewerToggle) {
     dynViewerToggle.setAttribute("aria-checked", String(dynamicViewerEnabled));
@@ -3599,7 +3748,7 @@
   }
 
   // Zero-reflow M3E GPU ink ripple (transform + opacity only, honors reduced motion)
-  const RIPPLE_SEL = ".icon-action, .chip, .quick-chip, .more-like-btn, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .desk-dl-pill, .desk-stage-nav, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
+  const RIPPLE_SEL = ".icon-action, .chip, .quick-chip, .more-like-btn, .mode-pill-btn, .desk-nav button, .bnav-btn, .dock-search-btn, .btn, .theme-card, .theme-trigger, .theme-quick-btn, .theme-filter-chip, .ts-frame-btn, .viewer-circle-btn, .viewer-circle-sm, .viewer-download-cta, .viewer-details-pill, .desk-dl-pill, .desk-stage-nav, .palette-swatch, .tag-btn, .card-fav-btn, .target-btn, .close-btn, .settings-back-btn, .meta-reset";
   const POS_SET_SEL = ".card-fav-btn, .to-top, .clear-search, .dock-search-btn, .icon-action, .bnav-btn, .mode-pill-btn, .desk-nav button";
   document.addEventListener("pointerdown", (e) => {
     if (prefersReducedMotion()) return;
