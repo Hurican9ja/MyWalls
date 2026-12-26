@@ -127,7 +127,7 @@
   let aiFilterMode = "all";
   try {
     const savedAi = localStorage.getItem(AI_FILTER_KEY);
-    if (savedAi === "no-gen" || savedAi === "no-ai") aiFilterMode = savedAi;
+    if (savedAi === "gen" || savedAi === "sus") aiFilterMode = savedAi;
   } catch {}
   const dockSearchBtn = $("dockSearchBtn");
   const dockFilterDot = $("dockFilterDot");
@@ -1263,9 +1263,10 @@
 
   function syncDeskAiBtn() {
     if (!deskAiBtn || !deskAiLabel) return;
-    if (aiFilterMode === "no-gen") deskAiLabel.textContent = "No AI Gen";
-    else if (aiFilterMode === "no-ai") deskAiLabel.textContent = "No AI";
-    else deskAiLabel.textContent = "AI: All";
+    if (aiFilterMode === "gen") deskAiLabel.textContent = "AI : Gen";
+    else if (aiFilterMode === "sus") deskAiLabel.textContent = "AI : Sus";
+    else deskAiLabel.textContent = "AI : All";
+    deskAiBtn.dataset.ai = aiFilterMode;
     deskAiBtn.classList.toggle("active", aiFilterMode !== "all");
     deskAiBtn.setAttribute("aria-pressed", String(aiFilterMode !== "all"));
   }
@@ -1597,8 +1598,8 @@
         }
         if (reqAiTags.length || excAiTags.length || aiFilterMode !== "all") {
           const itemTags = new Set(((it.data && it.data.tags) || []).map((x) => String(x).toLowerCase()));
-          if (aiFilterMode === "no-gen" && itemTags.has("ai gen")) return false;
-          if (aiFilterMode === "no-ai" && (itemTags.has("ai gen") || itemTags.has("ai sus"))) return false;
+          if (aiFilterMode === "gen" && !itemTags.has("ai gen")) return false;
+          if (aiFilterMode === "sus" && !itemTags.has("ai sus")) return false;
           for (const at of reqAiTags) if (!itemTags.has(at)) return false;
           for (const at of excAiTags) if (itemTags.has(at)) return false;
         }
@@ -1635,8 +1636,8 @@
       if (moreLikeItem) resultsCount.textContent = `Similar to ${moreLikeItem._title}`;
       else if (activeCategory !== "ALL") resultsCount.textContent = formatCatLabel(activeCategory);
       else if (aspect === "fit") resultsCount.textContent = "Fits your screen";
-      else if (aiFilterMode === "no-gen") resultsCount.textContent = "AI Gen hidden";
-      else if (aiFilterMode === "no-ai") resultsCount.textContent = "AI hidden";
+      else if (aiFilterMode === "gen") resultsCount.textContent = "AI : Gen";
+      else if (aiFilterMode === "sus") resultsCount.textContent = "AI : Sus";
       else resultsCount.textContent = "Filtered view";
     }
     if (!moreLikeItem) syncFilterUrl();
@@ -3483,7 +3484,7 @@
   if (deskAiBtn) {
     syncDeskAiBtn();
     deskAiBtn.addEventListener("click", () => {
-      aiFilterMode = aiFilterMode === "all" ? "no-gen" : aiFilterMode === "no-gen" ? "no-ai" : "all";
+      aiFilterMode = aiFilterMode === "all" ? "gen" : aiFilterMode === "gen" ? "sus" : "all";
       try { localStorage.setItem(AI_FILTER_KEY, aiFilterMode); } catch {}
       syncDeskAiBtn();
       applyFilters();

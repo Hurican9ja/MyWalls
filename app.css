@@ -600,6 +600,26 @@ select.filter-select option { background: var(--surface-solid); color: var(--tex
     background: var(--md-primary-container);
     color: var(--md-on-primary-container);
   }
+  .desk-ai-btn[data-ai="gen"] {
+    background: rgba(239, 68, 68, 0.20);
+    color: #fecaca;
+    box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.45);
+  }
+  .desk-ai-btn[data-ai="sus"] {
+    background: rgba(245, 158, 11, 0.20);
+    color: #fde68a;
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.45);
+  }
+  html[data-scheme="light"] .desk-ai-btn[data-ai="gen"] {
+    background: rgba(220, 38, 38, 0.14);
+    color: #991b1b;
+    box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.36);
+  }
+  html[data-scheme="light"] .desk-ai-btn[data-ai="sus"] {
+    background: rgba(217, 119, 6, 0.14);
+    color: #92400e;
+    box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.36);
+  }
   .desk-nav { margin-left: auto; }
   /* Hide redundant search box inside the Filters drawer on desktop (inline bar is right above) */
   .search-drawer .search-box { display: none; }
@@ -2428,21 +2448,21 @@ html[data-theme="frosted-glass"] .site-header {
 html[data-theme="frosted-glass"] .site-header::before {
   content: "";
   position: absolute;
-  inset: 0 0 -44px 0;
+  inset: 0 0 -64px 0;
   z-index: -1;
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(
     to bottom,
-    rgba(10, 10, 14, 0.76) 0%,
-    rgba(10, 10, 14, 0.54) 56%,
-    rgba(10, 10, 14, 0.24) 80%,
+    rgba(10, 10, 14, 0.80) 0%,
+    rgba(10, 10, 14, 0.68) 64%,
+    rgba(10, 10, 14, 0.34) 84%,
     rgba(10, 10, 14, 0) 100%
   );
-  -webkit-backdrop-filter: blur(24px) saturate(1.32);
-  backdrop-filter: blur(24px) saturate(1.32);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  -webkit-backdrop-filter: blur(26px) saturate(1.32);
+  backdrop-filter: blur(26px) saturate(1.32);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.55) 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.55) 86%, transparent 100%);
   transition: opacity 0.22s var(--m3e-effects-default);
 }
 html[data-theme="frosted-glass"] body.header-solid .site-header {
@@ -2512,9 +2532,21 @@ html[data-theme="frosted-glass"] .desk-filter-btn:not(.is-open) {
   background: rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.94);
 }
+html[data-theme="frosted-glass"] .desk-ai-btn[data-ai="gen"] {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.50);
+  box-shadow: none;
+}
+html[data-theme="frosted-glass"] .desk-ai-btn[data-ai="sus"] {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.50);
+  box-shadow: none;
+}
 html[data-theme="frosted-glass"] .desk-filter-btn:hover,
 html[data-theme="frosted-glass"] .desk-filter-btn.is-open,
-html[data-theme="frosted-glass"] .desk-ai-btn.active {
+html[data-theme="frosted-glass"] .desk-ai-btn.active:not([data-ai="gen"]):not([data-ai="sus"]) {
   background: var(--fg-glass-active);
   color: #ffffff;
   border: 1px solid var(--fg-glass-border-hi);
@@ -3385,7 +3417,7 @@ html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-stage-nav {
   backdrop-filter: none !important;
 }
 html[data-theme="frosted-glass"][data-glass-quality="light"] .site-header::before {
-  background: linear-gradient(to bottom, rgba(12, 12, 16, 0.90) 0%, rgba(12, 12, 16, 0.68) 56%, rgba(12, 12, 16, 0) 100%);
+  background: linear-gradient(to bottom, rgba(12, 12, 16, 0.92) 0%, rgba(12, 12, 16, 0.78) 64%, rgba(12, 12, 16, 0.36) 84%, rgba(12, 12, 16, 0) 100%);
   -webkit-mask-image: none;
   mask-image: none;
 }
