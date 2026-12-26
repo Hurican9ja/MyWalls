@@ -1511,7 +1511,10 @@ main {
   .desk-stage-nav:active { transform: translateY(-50%) scale(0.92); }
   .viewer.chrome-hidden .desk-stage-nav,
   .viewer-stage.is-zoomed .desk-stage-nav { opacity: 0 !important; pointer-events: none !important; }
+  .details-close-mob { display: none; }
+  .details-close-desk { display: block; }
 }
+.details-close-desk { display: none; }
 .viewer-sheet .viewer-circle-sm { background: var(--md-surface-high); color: var(--text); }
 .viewer-sheet .viewer-circle-sm.fav-active { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
 .viewer-sheet .viewer-download-cta { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
