@@ -171,14 +171,27 @@
   }
   window.wallwidgyToast = showToast;
 
+  function triggerNumTick(el) {
+    if (!el || prefersReducedMotion()) return;
+    el.classList.remove("num-tick");
+    void el.offsetWidth;
+    el.classList.add("num-tick");
+  }
   function saveFavs() {
     try { localStorage.setItem(FAV_KEY, JSON.stringify([...favorites])); } catch {}
-    if (favBadge) favBadge.textContent = String(favorites.size);
-    if (bnavFavBadge) {
-      bnavFavBadge.textContent = String(favorites.size);
-      bnavFavBadge.hidden = favorites.size === 0;
+    const nextCount = String(favorites.size);
+    if (favBadge) {
+      const changed = favBadge.textContent !== nextCount;
+      favBadge.textContent = nextCount;
+      if (changed) triggerNumTick(favBadge);
     }
-    if (settingsFavCount) settingsFavCount.textContent = String(favorites.size);
+    if (bnavFavBadge) {
+      const changed = bnavFavBadge.textContent !== nextCount;
+      bnavFavBadge.textContent = nextCount;
+      bnavFavBadge.hidden = favorites.size === 0;
+      if (changed && !bnavFavBadge.hidden) triggerNumTick(bnavFavBadge);
+    }
+    if (settingsFavCount) settingsFavCount.textContent = nextCount;
   }
 
   const THEME_VARS_KEY = "mywalls_theme_vars_v1";
@@ -542,6 +555,21 @@
       btn.setAttribute("aria-selected", String(on));
     });
   }
+  function triggerThemeWipe(originEl, nextBg) {
+    if (!originEl || prefersReducedMotion()) return;
+    const rect = originEl.getBoundingClientRect();
+    const x = Math.round(rect.left + rect.width / 2);
+    const y = Math.round(rect.top + rect.height / 2);
+    const endR = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+    const wipe = document.createElement("div");
+    wipe.className = "theme-wipe-overlay";
+    wipe.style.background = nextBg;
+    wipe.style.setProperty("--wx", `${x}px`);
+    wipe.style.setProperty("--wy", `${y}px`);
+    wipe.style.setProperty("--wr", `${endR}px`);
+    document.body.appendChild(wipe);
+    setTimeout(() => wipe.remove(), 420);
+  }
   function commitDraftTheme() {
     if (!draftThemeId) return;
     const saved = getSavedThemeChoice();
@@ -553,9 +581,11 @@
       );
       if (!ok) return;
     }
+    const def = THEME_MAP.get(draftThemeId);
+    if (def) triggerThemeWipe($("tpApplyBtn"), def[5]);
     applyTheme(draftThemeId);
     previewTheme(draftThemeId);
-    const label = (THEME_MAP.get(draftThemeId) || [])[1] || "Theme";
+    const label = (def || [])[1] || "Theme";
     showToast(`Applied ${label}`);
   }
 
@@ -743,6 +773,7 @@
   let themesHistoryPushed = false;
   let searchHistoryPushed = false;
   let popClosingViewerAll = false;
+  let popClosingSettingsAll = false;
   let nonHomeDepth = 0;
 
   function populateDynamicFilters(items) {
@@ -874,7 +905,6 @@
       history.pushState({ mywallsOverlay: "search" }, "", location.href);
       searchHistoryPushed = true;
     } else if (!open && wasOpen && !opts.fromPopstate && searchHistoryPushed) {
-      searchHistoryPushed = false;
       history.back();
       return;
     }
@@ -2820,7 +2850,6 @@
   };
   const backToSettingsMain = () => {
     if (themesHistoryPushed) {
-      themesHistoryPushed = false;
       history.back();
       return;
     }
@@ -2829,6 +2858,7 @@
   const closeSettings = () => {
     const steps = (themesHistoryPushed ? 1 : 0) + (settingsHistoryPushed ? 1 : 0);
     if (steps > 0) {
+      popClosingSettingsAll = true;
       themesHistoryPushed = false;
       settingsHistoryPushed = false;
       history.go(-steps);
@@ -2917,7 +2947,13 @@
     });
   }
   document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
-    btn.addEventListener("click", () => applyTheme(btn.dataset.quickTheme));
+    btn.addEventListener("click", () => {
+      const q = btn.dataset.quickTheme;
+      const eff = getEffectiveThemeId(q);
+      const def = THEME_MAP.get(eff);
+      if (def) triggerThemeWipe(btn, def[5]);
+      applyTheme(q);
+    });
   });
   document.querySelectorAll("[data-theme-cat]").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -2942,11 +2978,12 @@
   // Intercept Android/browser/Mouse4/Mouse5 Back & Forward gestures cleanly across every layer until Home (then exit)
   window.addEventListener("popstate", (e) => {
     if (settingsBackdrop.classList.contains("open")) {
-      if (settingsThemesView && !settingsThemesView.hidden && themesHistoryPushed) {
+      if (!popClosingSettingsAll && settingsThemesView && !settingsThemesView.hidden && themesHistoryPushed) {
         themesHistoryPushed = false;
         showSettingsView("main", { fromPopstate: true });
         return;
       }
+      popClosingSettingsAll = false;
       themesHistoryPushed = false;
       settingsHistoryPushed = false;
       closeSettingsUI();
@@ -3326,11 +3363,12 @@
     }
   };
   const closeDetailsSheet = (opts = {}) => {
-    if (!opts.fromPopstate && detailsHistoryPushed) {
-      detailsHistoryPushed = false;
+    const isFromPop = Boolean(opts && opts.fromPopstate);
+    if (!isFromPop && detailsHistoryPushed) {
       history.back();
       return;
     }
+    detailsHistoryPushed = false;
     modalBackdrop.classList.remove("in-details");
     syncDeskInfoBtn(false);
   };
@@ -3343,11 +3381,11 @@
   if (deskInfoBtn) deskInfoBtn.addEventListener("click", scrollToDetails);
   $("detailsBtn").addEventListener("click", openDetailsSheet);
   $("swipeCue").addEventListener("click", openDetailsSheet);
-  if (viewerSheetScrim) viewerSheetScrim.addEventListener("click", closeDetailsSheet);
+  if (viewerSheetScrim) viewerSheetScrim.addEventListener("click", () => closeDetailsSheet());
   const collapseDetailsBtn = $("collapseDetailsBtn");
   const collapseSheetHandle = $("collapseSheetHandle");
-  if (collapseDetailsBtn) collapseDetailsBtn.addEventListener("click", closeDetailsSheet);
-  if (collapseSheetHandle) collapseSheetHandle.addEventListener("click", closeDetailsSheet);
+  if (collapseDetailsBtn) collapseDetailsBtn.addEventListener("click", () => closeDetailsSheet());
+  if (collapseSheetHandle) collapseSheetHandle.addEventListener("click", () => closeDetailsSheet());
 
   // Swipe UP on bottom viewer card to open Details sheet
   const viewerCardEl = $("viewerCard");
@@ -3869,14 +3907,23 @@
     if (moreLikeItem && itemKey(moreLikeItem) === k) { moreLikeItem = null; moreLikeList = null; }
     const oldIdx = activeModalIdx;
     const wasOpen = modalBackdrop.classList.contains("open");
-    renderCategoryChips();
-    applyFilters();
-    if (wasOpen) {
-      if (filtered.length > 0) {
-        openModal(Math.min(Math.max(0, oldIdx), filtered.length - 1), true);
-      } else {
-        closeModalThen(null);
+    const domCard = [...grid.querySelectorAll(".card")].find((c) => c.dataset.key === k);
+    const finishRemove = () => {
+      renderCategoryChips();
+      applyFilters();
+      if (wasOpen) {
+        if (filtered.length > 0) {
+          openModal(Math.min(Math.max(0, oldIdx), filtered.length - 1), true);
+        } else {
+          closeModalThen(null);
+        }
       }
+    };
+    if (domCard && !prefersReducedMotion()) {
+      domCard.classList.add("is-deleting");
+      setTimeout(finishRemove, 220);
+    } else {
+      finishRemove();
     }
   };
 

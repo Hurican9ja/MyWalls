@@ -455,9 +455,49 @@
     }
   }
 
+  // Hold-to-delete (650ms) with circular progress ring prevents accidental deletions
+  const HOLD_MS = 650;
   for (const id of ["deskDeleteBtn", "adminDeleteBtn", "sheetDeleteBtn"]) {
     const el = $(id);
-    if (el) el.addEventListener("click", (e) => { e.stopPropagation(); deleteActiveWallpaper(); });
+    if (!el) continue;
+    let holdTimer = null;
+    let holdRaf = 0;
+    let holdStart = 0;
+    let fired = false;
+    const cancelHold = (showHint) => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = 0; }
+      el.classList.remove("is-holding");
+      el.style.removeProperty("--hold-p");
+      if (showHint && !fired) {
+        el.classList.remove("is-error");
+        void el.offsetWidth;
+        el.classList.add("is-error");
+        window.wallwidgyToast?.("Hold briefly to delete wallpaper");
+      }
+    };
+    const tickHold = () => {
+      const p = Math.min(1, (performance.now() - holdStart) / HOLD_MS);
+      el.style.setProperty("--hold-p", String(p.toFixed(3)));
+      if (p < 1 && holdTimer) holdRaf = requestAnimationFrame(tickHold);
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button && e.button !== 0) return;
+      e.stopPropagation();
+      fired = false;
+      holdStart = performance.now();
+      el.classList.add("is-holding");
+      holdRaf = requestAnimationFrame(tickHold);
+      holdTimer = setTimeout(() => {
+        fired = true;
+        cancelHold(false);
+        deleteActiveWallpaper();
+      }, HOLD_MS);
+    });
+    el.addEventListener("pointerup", () => cancelHold(true));
+    el.addEventListener("pointerleave", () => cancelHold(false));
+    el.addEventListener("pointercancel", () => cancelHold(false));
+    el.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); });
   }
 
   const sp = new URLSearchParams(location.search);
