@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=81" />
+  <link rel="stylesheet" href="./app.css?v=89" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}var gq=localStorage.getItem("mywalls_glass_quality_v1");document.documentElement.dataset.glassQuality=(gq==="light")?"light":"full";}catch(x){}})();
   </script>
@@ -256,6 +256,23 @@
       <button class="desk-stage-nav desk-next" id="deskNextBtn" type="button" aria-label="Next wallpaper" title="Next (→ / J)">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
       </button>
+      <!-- Desktop / OS Taskbar & Dock Mockup Overlay (toggled via M or toolbar) -->
+      <div class="os-mockup" id="osMockup" data-os="off" aria-hidden="true">
+        <div class="os-icons">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="os-bar-win11">
+          <div class="os-win-dock">
+            <i class="win-logo"></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="os-win-tray"><span></span><span></span></div>
+        </div>
+        <div class="os-bar-macos">
+          <div class="os-mac-dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <!-- Slideshow ambient progress line (GPU scaleX) -->
+      <div class="slideshow-bar" id="slideshowBar" hidden aria-hidden="true"><span id="slideshowFill"></span></div>
     </section>
 
     <div class="viewer-chrome viewer-top" id="viewerTop">
@@ -275,6 +292,13 @@
         </button>
         <button class="viewer-circle-btn desk-only-btn" id="deskInfoBtn" type="button" aria-label="Toggle wallpaper details" aria-pressed="false" title="Details (I)">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        </button>
+        <button class="viewer-circle-btn desk-only-btn" id="deskMockupBtn" type="button" aria-label="Preview with taskbar or dock" aria-pressed="false" title="Taskbar preview (M)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="4" width="19" height="14" rx="2.2"/><path d="M2.5 14.5h19M7.5 16.3h9"/></svg>
+        </button>
+        <button class="viewer-circle-btn desk-only-btn" id="deskSlideshowBtn" type="button" aria-label="Toggle slideshow" aria-pressed="false" title="Slideshow (P)">
+          <svg class="ss-play-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg class="ss-pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" hidden><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
         </button>
         <button class="viewer-circle-btn desk-only-btn" id="deskFullscreenBtn" type="button" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen">
           <svg class="fs-enter-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
@@ -437,6 +461,17 @@
             <button type="button" class="m3e-switch" id="glassBlurToggle" role="switch" aria-checked="true" aria-label="Live frosted blur">
               <span class="m3e-switch-thumb"></span>
             </button>
+          </div>
+          <div class="settings-row desk-density-row" id="gridDensityRow">
+            <div class="settings-row-text">
+              <strong>Grid density</strong>
+              <span>Adjust wallpaper size on desktop screens</span>
+            </div>
+            <div class="density-group" role="group" aria-label="Grid density">
+              <button type="button" class="density-btn" data-density="compact">Compact</button>
+              <button type="button" class="density-btn active" data-density="default">Default</button>
+              <button type="button" class="density-btn" data-density="large">Large</button>
+            </div>
           </div>
         </div>
 
@@ -608,11 +643,56 @@
     </div>
   </div>
 
+  <!-- Desktop Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmdPaletteBackdrop" class="modal-backdrop cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+    <div class="cmd-modal" id="cmdModal">
+      <div class="cmd-input-row">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.2"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="cmdInput" type="text" placeholder="Type a command or search wallpapers…" autocomplete="off" aria-label="Command palette search" />
+        <kbd class="cmd-kbd">Esc</kbd>
+      </div>
+      <div class="cmd-list" id="cmdList" role="listbox" aria-label="Commands"></div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Cheat Sheet (?) -->
+  <div id="shortcutsBackdrop" class="modal-backdrop shortcuts-backdrop" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden>
+    <div class="shortcuts-modal">
+      <div class="shortcuts-head">
+        <h3>Keyboard Shortcuts</h3>
+        <button type="button" class="close-btn" id="closeShortcutsBtn" aria-label="Close shortcuts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="shortcuts-grid">
+        <div class="sc-col">
+          <div class="section-label">Global</div>
+          <div class="sc-row"><span>Command palette</span><kbd>Ctrl + K</kbd></div>
+          <div class="sc-row"><span>Focus search</span><kbd>/</kbd></div>
+          <div class="sc-row"><span>Random wallpaper</span><kbd>Shift + R</kbd></div>
+          <div class="sc-row"><span>This shortcut list</span><kbd>?</kbd></div>
+          <div class="sc-row"><span>Close / Back</span><kbd>Esc</kbd></div>
+        </div>
+        <div class="sc-col">
+          <div class="section-label">Viewer</div>
+          <div class="sc-row"><span>Previous / Next</span><kbd>← / →</kbd></div>
+          <div class="sc-row"><span>Browse (alt)</span><kbd>K / J</kbd></div>
+          <div class="sc-row"><span>Toggle Details</span><kbd>I</kbd></div>
+          <div class="sc-row"><span>Taskbar / Dock preview</span><kbd>M</kbd></div>
+          <div class="sc-row"><span>Slideshow play / pause</span><kbd>P</kbd></div>
+          <div class="sc-row"><span>Hide controls</span><kbd>Space</kbd></div>
+          <div class="sc-row"><span>Favorite / Copy / Share</span><kbd>F / C / S</kbd></div>
+          <div class="sc-row"><span>Download / Zoom</span><kbd>D / Z</kbd></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="updateBanner" class="update-banner" hidden role="status" aria-live="polite">
     <span>New version ready</span>
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=81"></script>
+  <script src="./app.js?v=89"></script>
 </body>
 </html>
