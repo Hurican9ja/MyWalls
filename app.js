@@ -4259,6 +4259,8 @@
     if (settingsBackdrop.classList.contains("open") || (uploadBackdrop && uploadBackdrop.classList.contains("open"))) return;
     const tag = document.activeElement && document.activeElement.tagName;
     const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    const hasMod = e.ctrlKey || e.metaKey || e.altKey;
+    if (hasMod) return;
     if (!inField && e.key === "?") {
       e.preventDefault();
       openShortcuts();
