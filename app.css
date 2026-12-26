@@ -2820,3 +2820,88 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn:ho
   from { stroke-dashoffset: 24; }
   to { stroke-dashoffset: 0; }
 }
+
+/* Tactile icon, hover & press micro-interactions across every interactive surface */
+.brand-mark,
+.icon-action svg,
+.hero-nav-btn svg,
+.bento-shuffle-btn svg,
+.to-top svg,
+.close-btn svg,
+.settings-back-btn svg,
+.theme-trigger-chevron,
+.theme-dots i,
+.viewer-details-pill svg,
+#collapseDetailsBtn svg,
+.desk-stage-nav svg,
+.bnav-btn svg,
+.dock-search-btn svg,
+.clear-search svg,
+.dropzone svg,
+.similar-item img {
+  transition:
+    transform 0.28s var(--m3e-spatial-fast),
+    margin-left 0.24s var(--m3e-spatial-fast),
+    opacity 0.18s ease;
+}
+
+/* Active tap bounce on mobile & desktop (works everywhere including touch) */
+.bnav-btn.active svg { animation: m3eNavPop 0.3s var(--m3e-spatial-fast); }
+@keyframes m3eNavPop {
+  0% { transform: scale(0.84) translateY(2px); }
+  55% { transform: scale(1.14) translateY(-1px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.brand:active .brand-mark { transform: scale(0.9) rotate(-6deg); }
+#surpriseBtn:active svg { transform: rotate(180deg) scale(0.9); }
+#bentoShuffleBtn:active svg { transform: rotate(180deg) scale(0.9); }
+#settingsBtn:active svg { transform: rotate(60deg) scale(0.92); }
+.close-btn:active svg { transform: rotate(90deg) scale(0.88); }
+.settings-back-btn:active svg { transform: translateX(-3px) scale(0.92); }
+.clear-search:active svg { transform: rotate(90deg) scale(0.85); }
+.to-top:active svg { transform: translateY(-3px) scale(0.92); }
+.ts-frame-btn:active { transform: scale(0.94); }
+.update-banner button:active { transform: scale(0.93); }
+.theme-filter-chip:active { transform: scale(0.94); }
+.quick-chip:active { transform: scale(0.93); }
+.meta-reset:active { transform: scale(0.94); }
+.desk-dl-pill:active { transform: scale(0.95); }
+.hero-nav-btn:active svg { transform: scale(0.86); }
+.desk-stage-nav:active svg { transform: scale(0.86); }
+
+/* Quiet refined desktop hover micro-interactions */
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .brand-mark { transform: scale(1.06) rotate(-4deg); }
+  #surpriseBtn:hover svg { transform: rotate(45deg); }
+  #bentoShuffleBtn:hover svg { transform: rotate(90deg); }
+  #settingsBtn:hover svg { transform: rotate(45deg); }
+  .close-btn:hover svg { transform: rotate(90deg); }
+  .settings-back-btn:hover svg { transform: translateX(-2px); }
+  .theme-trigger:hover .theme-trigger-chevron { transform: translateX(3px); }
+  .theme-card:hover .theme-dots i:not(:first-child) { margin-left: -1px; }
+  .hero-prev:hover svg { transform: translateX(-2px); }
+  .hero-next:hover svg { transform: translateX(2px); }
+  .desk-prev:hover svg { transform: translateX(-2px); }
+  .desk-next:hover svg { transform: translateX(2px); }
+  .to-top:hover svg { transform: translateY(-2px); }
+  .clear-search:hover svg { transform: rotate(90deg); }
+  .bnav-btn:not(.active):hover svg { transform: translateY(-1px) scale(1.06); }
+  .dock-search-btn:hover svg { transform: scale(1.08); }
+  .viewer-details-pill:hover svg { transform: translateY(-2px); }
+  #collapseDetailsBtn:hover svg { transform: translateY(2px); }
+  .palette-swatch:hover { transform: translateY(-2px); }
+  .tag-btn:hover { transform: translateY(-1px); }
+  .quick-chip:hover { transform: translateY(-1px); }
+  .similar-item:hover img { transform: scale(1.05); }
+  .card:hover .card-fav-btn:not(.fav-active) svg { transform: scale(1.1); }
+  .dropzone:hover svg { transform: translateY(-3px); }
+  .settings-disclaimer a { transition: text-underline-offset 0.16s ease, opacity 0.16s ease; }
+  .settings-disclaimer a:hover { text-underline-offset: 4px; opacity: 0.85; }
+}
+
+/* Dragover pulse on admin upload dropzone */
+.dropzone.dragover svg { animation: m3eDropBounce 0.6s var(--m3e-spatial-fast) infinite alternate; }
+@keyframes m3eDropBounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
