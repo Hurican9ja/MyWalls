@@ -4413,10 +4413,16 @@
   }, { passive: true });
   toTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
-  // PWA Install + Service Worker
+  // PWA Install (Android/Desktop prompt + iOS/iPadOS Share tip) + Service Worker
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  if (isIOS && !isStandalone) $("installBtn").hidden = false;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; $("installBtn").hidden = false; });
   $("installBtn").addEventListener("click", async () => {
-    if (!deferredInstallPrompt) return;
+    if (!deferredInstallPrompt) {
+      if (isIOS && !isStandalone) showToast("Tap Share → Add to Home Screen to install");
+      return;
+    }
     deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null; $("installBtn").hidden = true;
   });

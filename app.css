@@ -3889,3 +3889,16 @@ html[data-theme="frosted-glass"] .modal-backdrop.font-browser-backdrop { z-index
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 12px 20px 16px; flex-shrink: 0;
 }
+
+/* Prevent iOS/iPadOS Safari auto-zoom on inputs < 16px (touch devices only; desktop unchanged) */
+@media (hover: none) and (pointer: coarse) {
+  .search-box input,
+  .font-custom-input,
+  .token-row input,
+  select.filter-select,
+  .sys-pair-selects select.filter-select,
+  .upload-modal input[type="text"],
+  .upload-modal textarea {
+    font-size: 16px;
+  }
+}
