@@ -323,9 +323,12 @@
     if (!it) return;
     const token = getToken();
     if (!token) {
-      window.wallwidgyToast?.("Save your GitHub token in Upload settings first");
-      uploadBtn.click();
-      setTimeout(() => tokenInput.focus(), 80);
+      if (confirm("Deleting wallpapers needs a GitHub Personal Access Token saved in this browser.\n\nOpen the token setup box now?")) {
+        uploadBtn.click();
+        setTimeout(() => tokenInput.focus(), 120);
+      } else {
+        window.wallwidgyToast?.("GitHub token required to delete wallpapers");
+      }
       return;
     }
     const srcInfo = SOURCES[it._src];
