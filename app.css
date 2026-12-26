@@ -3808,3 +3808,181 @@ html[data-theme="frosted-glass"][data-glass-quality="light"] .os-mac-dock {
 @media (prefers-reduced-motion: reduce) {
   #slideshowFill.is-running { animation: none; transform: scaleX(1); }
 }
+
+/* ==========================================================================
+   v3.5.0 Design Styles (data-design) & Custom Google Fonts UI
+   Pure CSS skin layer — independent of all 44 color themes, zero cost on M3E!
+   ========================================================================== */
+.settings-row-col { flex-direction: column; align-items: stretch; gap: 10px; }
+.design-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.design-btn {
+  flex: 1 1 auto; min-width: 72px; height: 34px; padding: 0 12px;
+  border: 0; border-radius: var(--shape-full);
+  background: var(--md-surface-highest); color: var(--text-muted);
+  font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.design-btn:hover { color: var(--text); }
+.design-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.font-custom-row { display: flex; align-items: center; gap: 8px; }
+.font-custom-input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 12px;
+  border: 0; border-radius: 12px; background: var(--input-bg);
+  color: var(--text); font-family: inherit; font-size: 13px; font-weight: 500; outline: none;
+}
+.font-custom-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* 1. Cyberpunk / HUD — chamfered corners, neon edge accents, sharp snap motion */
+html[data-design="cyberpunk"] .card,
+html[data-design="cyberpunk"] .bento-tile,
+html[data-design="cyberpunk"] .settings-modal,
+html[data-design="cyberpunk"] .upload-modal,
+html[data-design="cyberpunk"] .viewer-sheet,
+html[data-design="cyberpunk"] .viewer-card {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+html[data-design="cyberpunk"] .chip,
+html[data-design="cyberpunk"] .desk-nav button,
+html[data-design="cyberpunk"] .desk-search-bar,
+html[data-design="cyberpunk"] .desk-sub-select,
+html[data-design="cyberpunk"] .desk-ai-btn,
+html[data-design="cyberpunk"] .desk-filter-btn,
+html[data-design="cyberpunk"] .btn,
+html[data-design="cyberpunk"] .design-btn,
+html[data-design="cyberpunk"] .density-btn,
+html[data-design="cyberpunk"] .detail-tile,
+html[data-design="cyberpunk"] .tag-btn {
+  border-radius: 2px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent) !important;
+}
+html[data-design="cyberpunk"] .icon-action,
+html[data-design="cyberpunk"] .viewer-circle-btn,
+html[data-design="cyberpunk"] .viewer-circle-sm,
+html[data-design="cyberpunk"] .card-fav-btn,
+html[data-design="cyberpunk"] .card-dl-btn,
+html[data-design="cyberpunk"] .card-quick-btn {
+  border-radius: 4px !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent) !important;
+}
+html[data-design="cyberpunk"] .chip.active,
+html[data-design="cyberpunk"] .desk-nav button.active,
+html[data-design="cyberpunk"] .design-btn.active {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+}
+html[data-design="cyberpunk"] .settings-modal,
+html[data-design="cyberpunk"] .viewer-sheet {
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent) !important;
+}
+
+/* 2. Retro (90s OS) — crisp 2px corners, beveled raised buttons, offset shadows */
+html[data-design="retro"] .card,
+html[data-design="retro"] .bento-tile,
+html[data-design="retro"] .settings-modal,
+html[data-design="retro"] .upload-modal,
+html[data-design="retro"] .viewer-sheet,
+html[data-design="retro"] .viewer-card,
+html[data-design="retro"] .desk-search-bar,
+html[data-design="retro"] .dock-pill {
+  border-radius: 2px !important;
+  border-width: 2px !important;
+  border-style: solid !important;
+  border-color: rgba(255, 255, 255, 0.34) rgba(0, 0, 0, 0.65) rgba(0, 0, 0, 0.65) rgba(255, 255, 255, 0.34) !important;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+html[data-design="retro"] .chip,
+html[data-design="retro"] .desk-nav button,
+html[data-design="retro"] .desk-sub-select,
+html[data-design="retro"] .desk-ai-btn,
+html[data-design="retro"] .desk-filter-btn,
+html[data-design="retro"] .btn,
+html[data-design="retro"] .design-btn,
+html[data-design="retro"] .density-btn,
+html[data-design="retro"] .tag-btn,
+html[data-design="retro"] .icon-action,
+html[data-design="retro"] .viewer-circle-btn,
+html[data-design="retro"] .viewer-circle-sm,
+html[data-design="retro"] .card-fav-btn,
+html[data-design="retro"] .card-dl-btn,
+html[data-design="retro"] .card-quick-btn {
+  border-radius: 2px !important;
+  border-width: 2px !important;
+  border-style: solid !important;
+  border-color: rgba(255, 255, 255, 0.40) rgba(0, 0, 0, 0.60) rgba(0, 0, 0, 0.60) rgba(255, 255, 255, 0.40) !important;
+}
+html[data-design="retro"] .chip.active,
+html[data-design="retro"] .desk-nav button.active,
+html[data-design="retro"] .design-btn.active {
+  border-color: rgba(0, 0, 0, 0.65) rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.35) rgba(0, 0, 0, 0.65) !important;
+}
+
+/* 3. Neo-Brutalist — bold 2px ink borders, flat 4px corners, hard 4px offset shadows */
+html[data-design="brutalist"] .card,
+html[data-design="brutalist"] .bento-tile,
+html[data-design="brutalist"] .settings-modal,
+html[data-design="brutalist"] .upload-modal,
+html[data-design="brutalist"] .viewer-sheet,
+html[data-design="brutalist"] .viewer-card,
+html[data-design="brutalist"] .desk-search-bar,
+html[data-design="brutalist"] .dock-pill {
+  border-radius: 4px !important;
+  border: 2px solid var(--text) !important;
+  box-shadow: 4px 4px 0 var(--text) !important;
+}
+html[data-design="brutalist"] .chip,
+html[data-design="brutalist"] .desk-nav button,
+html[data-design="brutalist"] .desk-sub-select,
+html[data-design="brutalist"] .desk-ai-btn,
+html[data-design="brutalist"] .desk-filter-btn,
+html[data-design="brutalist"] .btn,
+html[data-design="brutalist"] .design-btn,
+html[data-design="brutalist"] .density-btn,
+html[data-design="brutalist"] .detail-tile,
+html[data-design="brutalist"] .tag-btn,
+html[data-design="brutalist"] .icon-action,
+html[data-design="brutalist"] .viewer-circle-btn,
+html[data-design="brutalist"] .viewer-circle-sm {
+  border-radius: 4px !important;
+  border: 2px solid var(--text) !important;
+  box-shadow: 2px 2px 0 var(--text) !important;
+}
+html[data-design="brutalist"] .chip:active,
+html[data-design="brutalist"] .btn:active,
+html[data-design="brutalist"] .desk-nav button:active {
+  transform: translate(2px, 2px) !important;
+  box-shadow: 0 0 0 var(--text) !important;
+}
+
+/* 4. Pixel / 8-bit — crisp 0px square corners, stepped transitions */
+html[data-design="pixel"] *,
+html[data-design="pixel"] *::before,
+html[data-design="pixel"] *::after {
+  border-radius: 0 !important;
+  transition-timing-function: steps(2, end) !important;
+}
+html[data-design="pixel"] .chip,
+html[data-design="pixel"] .desk-nav button,
+html[data-design="pixel"] .desk-search-bar,
+html[data-design="pixel"] .desk-sub-select,
+html[data-design="pixel"] .desk-ai-btn,
+html[data-design="pixel"] .desk-filter-btn,
+html[data-design="pixel"] .btn,
+html[data-design="pixel"] .design-btn,
+html[data-design="pixel"] .density-btn,
+html[data-design="pixel"] .icon-action,
+html[data-design="pixel"] .viewer-circle-btn,
+html[data-design="pixel"] .viewer-circle-sm,
+html[data-design="pixel"] .detail-tile,
+html[data-design="pixel"] .tag-btn,
+html[data-design="pixel"] .settings-modal,
+html[data-design="pixel"] .upload-modal {
+  border: 2px solid var(--text) !important;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55) !important;
+}
+html[data-design="pixel"] .card,
+html[data-design="pixel"] .bento-tile {
+  outline: 2px solid rgba(255, 255, 255, 0.16);
+  outline-offset: -2px;
+}

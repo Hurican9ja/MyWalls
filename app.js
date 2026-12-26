@@ -44,6 +44,10 @@
   const RECENT_SEARCHES_KEY = "mywalls_recent_searches_v1";
   const AI_FILTER_KEY = "mywalls_ai_filter_v1";
   const GRID_DENSITY_KEY = "mywalls_grid_density_v1";
+  const DESIGN_STYLE_KEY = "mywalls_design_v1";
+  const CUSTOM_FONT_KEY = "mywalls_font_v1";
+  const DESIGN_STYLES = new Set(["m3e", "cyberpunk", "retro", "brutalist", "pixel"]);
+  const DESIGN_DEFAULT_FONTS = { m3e: "", cyberpunk: "Chakra Petch", retro: "VT323", brutalist: "Space Grotesk", pixel: "Pixelify Sans" };
   const SYS_DARK_KEY = "mywalls_sys_dark_v1";
   const SYS_LIGHT_KEY = "mywalls_sys_light_v1";
   const POPULAR_SEARCHES = ["amoled", "minimal", "anime", "cyberpunk", "cozy", "nature", "cars", "dark"];
@@ -3702,6 +3706,90 @@
     btn.setAttribute("aria-pressed", String(on));
     btn.addEventListener("click", () => setGridDensity(btn.dataset.density));
   });
+
+  // Design Style skins (M3E / Cyberpunk / Retro / Brutalist / Pixel) + Google Fonts loader
+  const fontPresetSelect = $("fontPresetSelect");
+  const customFontInput = $("customFontInput");
+  const applyFontBtn = $("applyFontBtn");
+  const resetFontBtn = $("resetFontBtn");
+
+  function syncFontUI(name) {
+    if (fontPresetSelect) {
+      const hasOpt = [...fontPresetSelect.options].some((o) => o.value === name);
+      fontPresetSelect.value = hasOpt ? name : "";
+    }
+    if (customFontInput) customFontInput.value = name || "";
+  }
+  async function applyGoogleFont(rawName, opts = {}) {
+    const name = String(rawName || "").trim().replace(/['"<>]/g, "");
+    const existing = document.getElementById("customGoogleFontLink");
+    if (!name) {
+      if (existing) existing.remove();
+      document.documentElement.style.removeProperty("--font");
+      try { localStorage.removeItem(CUSTOM_FONT_KEY); } catch {}
+      syncFontUI("");
+      if (!opts.silent) showToast("Font reset to Plus Jakarta Sans");
+      return;
+    }
+    const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, "+")}:wght@400;500;600;700;800&display=swap`;
+    let link = existing;
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "customGoogleFontLink";
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
+    }
+    const loadDone = new Promise((resolve) => {
+      link.onload = () => resolve(true);
+      link.onerror = () => resolve(false);
+    });
+    link.href = href;
+    document.documentElement.style.setProperty("--font", `${JSON.stringify(name)}, "Plus Jakarta Sans", system-ui, sans-serif`);
+    try { localStorage.setItem(CUSTOM_FONT_KEY, name); } catch {}
+    syncFontUI(name);
+    if (!opts.silent) {
+      const ok = await Promise.race([loadDone, new Promise((r) => setTimeout(() => r(null), 4000))]);
+      if (ok === false) {
+        showToast(`Font "${name}" not found on Google Fonts`);
+      } else {
+        showToast(`Font: ${name}`);
+      }
+    }
+  }
+  function setDesignStyle(style, opts = {}) {
+    const s = DESIGN_STYLES.has(style) ? style : "m3e";
+    if (s === "m3e") delete document.documentElement.dataset.design;
+    else document.documentElement.dataset.design = s;
+    try { localStorage.setItem(DESIGN_STYLE_KEY, s); } catch {}
+    document.querySelectorAll(".design-btn").forEach((b) => {
+      const on = b.dataset.design === s;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    if (opts.pairFont && Object.prototype.hasOwnProperty.call(DESIGN_DEFAULT_FONTS, s)) {
+      applyGoogleFont(DESIGN_DEFAULT_FONTS[s], { silent: true });
+    }
+    if (!opts.silent) showToast(`Design: ${s === "m3e" ? "M3E" : s.charAt(0).toUpperCase() + s.slice(1)}`);
+  }
+  let savedDesign = "m3e";
+  try { const d = localStorage.getItem(DESIGN_STYLE_KEY); if (d && DESIGN_STYLES.has(d)) savedDesign = d; } catch {}
+  setDesignStyle(savedDesign, { silent: true });
+  try { syncFontUI(localStorage.getItem(CUSTOM_FONT_KEY) || ""); } catch {}
+  document.querySelectorAll(".design-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setDesignStyle(btn.dataset.design, { pairFont: true }));
+  });
+  if (fontPresetSelect) {
+    fontPresetSelect.addEventListener("change", () => applyGoogleFont(fontPresetSelect.value));
+  }
+  if (applyFontBtn && customFontInput) {
+    applyFontBtn.addEventListener("click", () => applyGoogleFont(customFontInput.value));
+    customFontInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); applyGoogleFont(customFontInput.value); }
+    });
+  }
+  if (resetFontBtn) {
+    resetFontBtn.addEventListener("click", () => applyGoogleFont(""));
+  }
 
   if (deskInfoBtn) deskInfoBtn.addEventListener("click", scrollToDetails);
   $("detailsBtn").addEventListener("click", openDetailsSheet);

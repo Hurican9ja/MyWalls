@@ -37,9 +37,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=99" />
+  <link rel="stylesheet" href="./app.css?v=100" />
   <script>
-    (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}var gq=localStorage.getItem("mywalls_glass_quality_v1");document.documentElement.dataset.glassQuality=(gq==="light")?"light":"full";}catch(x){}})();
+    (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}var gq=localStorage.getItem("mywalls_glass_quality_v1");document.documentElement.dataset.glassQuality=(gq==="light")?"light":"full";var ds=localStorage.getItem("mywalls_design_v1");if(ds&&ds!=="m3e")document.documentElement.dataset.design=ds;var fn=localStorage.getItem("mywalls_font_v1");if(fn){var l=document.createElement("link");l.id="customGoogleFontLink";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(fn).replace(/%20/g,"+")+"\:wght@400;500;600;700;800&display=swap";document.head.appendChild(l);document.documentElement.style.setProperty("--font",JSON.stringify(fn)+', "Plus Jakarta Sans", system-ui, sans-serif');}}catch(x){}})();
   </script>
 </head>
 <body>
@@ -470,6 +470,46 @@
               <button type="button" class="density-btn" data-density="large">Large</button>
             </div>
           </div>
+          <div class="settings-row settings-row-col" id="designStyleRow">
+            <div class="settings-row-text">
+              <strong>Design style</strong>
+              <span>Switch the UI skin independently of color theme</span>
+            </div>
+            <div class="design-grid" role="group" aria-label="Design style">
+              <button type="button" class="design-btn active" data-design="m3e">M3E</button>
+              <button type="button" class="design-btn" data-design="cyberpunk">Cyberpunk</button>
+              <button type="button" class="design-btn" data-design="retro">Retro</button>
+              <button type="button" class="design-btn" data-design="brutalist">Brutalist</button>
+              <button type="button" class="design-btn" data-design="pixel">Pixel</button>
+            </div>
+          </div>
+          <div class="settings-row settings-row-col" id="fontPickerRow">
+            <div class="settings-row-text">
+              <strong>Font (Google Fonts)</strong>
+              <span>Pick a preset or enter any Google Font family</span>
+            </div>
+            <select class="filter-select" id="fontPresetSelect" aria-label="Font preset">
+              <option value="">Default (Plus Jakarta Sans)</option>
+              <option value="Inter">Inter</option>
+              <option value="DM Sans">DM Sans</option>
+              <option value="Space Grotesk">Space Grotesk</option>
+              <option value="Outfit">Outfit</option>
+              <option value="JetBrains Mono">JetBrains Mono</option>
+              <option value="Orbitron">Orbitron</option>
+              <option value="Chakra Petch">Chakra Petch</option>
+              <option value="Pixelify Sans">Pixelify Sans</option>
+              <option value="Silkscreen">Silkscreen</option>
+              <option value="VT323">VT323</option>
+              <option value="Press Start 2P">Press Start 2P</option>
+              <option value="Playfair Display">Playfair Display</option>
+              <option value="Fraunces">Fraunces</option>
+            </select>
+            <div class="font-custom-row">
+              <input type="text" id="customFontInput" class="font-custom-input" placeholder="Any Google Font (e.g. Syne)" autocomplete="off" aria-label="Custom Google Font name" />
+              <button type="button" class="btn btn-sm btn-primary" id="applyFontBtn">Apply</button>
+              <button type="button" class="btn btn-sm" id="resetFontBtn">Reset</button>
+            </div>
+          </div>
         </div>
 
         <div class="settings-group">
@@ -645,6 +685,6 @@
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=95"></script>
+  <script src="./app.js?v=100"></script>
 </body>
 </html>
