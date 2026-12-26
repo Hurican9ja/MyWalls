@@ -934,8 +934,10 @@ main {
 .morph-flyer {
   position: fixed; z-index: 215; pointer-events: none; margin: 0;
   object-fit: cover; transform-origin: top left;
-  will-change: transform, border-radius;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+  border-radius: 12px;
+  will-change: transform;
+  contain: layout style paint;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
 }
 .viewer:fullscreen, .viewer:-webkit-full-screen { width: 100vw; height: 100vh; background: #000000; }
 
@@ -2727,7 +2729,7 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .desk-dl-pill {
     border-color: transparent;
   }
 }
-/* Progressive upward-fading frosted blur sheet behind sticky Viewer Details action bar (zero hard seam!) */
+/* Progressive upward-fading frosted blur sheet behind sticky Viewer Details action bar (extends well above icons to soften tags!) */
 html[data-theme="frosted-glass"] .sheet-actions {
   background: transparent;
   border-top: 0;
@@ -2735,25 +2737,37 @@ html[data-theme="frosted-glass"] .sheet-actions {
 html[data-theme="frosted-glass"] .sheet-actions::before {
   content: "";
   position: absolute;
-  inset: -26px 0 0 0;
+  inset: -52px 0 0 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(12, 12, 16, 0.78) 0%, rgba(12, 12, 16, 0.48) 66%, rgba(12, 12, 16, 0) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
-  backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 66%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 0%, #000 66%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    rgba(10, 10, 14, 0.90) 0%,
+    rgba(10, 10, 14, 0.72) 52%,
+    rgba(10, 10, 14, 0.34) 80%,
+    rgba(10, 10, 14, 0) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(1.3);
+  backdrop-filter: blur(26px) saturate(1.3);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions {
   background: transparent;
   border-top: 0;
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions::before {
-  background: linear-gradient(to top, var(--v-glass-actions) 0%, rgba(14, 14, 18, 0.42) 66%, rgba(14, 14, 18, 0) 100%);
+  background: linear-gradient(
+    to top,
+    var(--v-glass-actions) 0%,
+    rgba(12, 12, 16, 0.68) 54%,
+    rgba(12, 12, 16, 0.30) 80%,
+    rgba(12, 12, 16, 0) 100%
+  );
 }
 html[data-theme="frosted-glass"] .sheet-actions .viewer-circle-sm:not(.fav-active) {
-  background: rgba(20, 20, 24, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(18, 18, 22, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .detail-tile,
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn,

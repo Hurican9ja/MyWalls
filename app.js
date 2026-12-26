@@ -2480,18 +2480,31 @@
     modalImg.src = cacheUrl;
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     modalImg.fetchPriority = "high";
-    const hi = new Image();
-    hi.decoding = "async";
-    activeHiRes = hi;
-    hi.onload = () => {
-      if (activeModalIdx !== idx || activeHiRes !== hi) return;
-      const swap = () => { if (activeModalIdx === idx && activeHiRes === hi) modalImg.src = mainUrl; };
-      if (typeof hi.decode === "function") hi.decode().then(swap, swap);
-      else swap();
+    const startHiResLoad = () => {
+      if (activeModalIdx !== idx) return;
+      const hi = new Image();
+      hi.decoding = "async";
+      activeHiRes = hi;
+      hi.onload = () => {
+        if (activeModalIdx !== idx || activeHiRes !== hi) return;
+        const swap = () => { if (activeModalIdx === idx && activeHiRes === hi) modalImg.src = mainUrl; };
+        if (typeof hi.decode === "function") hi.decode().then(swap, swap);
+        else swap();
+      };
+      hi.src = mainUrl;
     };
-    hi.src = mainUrl;
     clearTimeout(preloadTimer);
-    preloadTimer = setTimeout(() => { if (activeModalIdx === idx) preloadAdjacent(idx); }, 140);
+    if (openOrigin) {
+      // Defer heavy full-res fetch/decode & neighbor preload until the 340ms morph completes (butter-smooth 120fps!)
+      preloadTimer = setTimeout(() => {
+        if (activeModalIdx !== idx) return;
+        startHiResLoad();
+        preloadAdjacent(idx);
+      }, 390);
+    } else {
+      startHiResLoad();
+      preloadTimer = setTimeout(() => { if (activeModalIdx === idx) preloadAdjacent(idx); }, 200);
+    }
 
     // Defer heavy details/similar scan until Info drawer is opened for instant full-bleed open
     scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details"));
@@ -2579,37 +2592,43 @@
         Number(it.height) || openOrigin.img.naturalHeight,
         vw, vh
       );
-      const fromR = cardCornerRadius();
       const flyer = document.createElement("img");
       flyer.className = "morph-flyer";
       flyer.alt = "";
+      flyer.decoding = "async";
       flyer.setAttribute("aria-hidden", "true");
       flyer.src = openOrigin.img.currentSrc || openOrigin.img.src || cacheUrl;
       flyer.style.left = `${toRect.left}px`;
       flyer.style.top = `${toRect.top}px`;
       flyer.style.width = `${toRect.width}px`;
       flyer.style.height = `${toRect.height}px`;
-      flyer.style.borderRadius = `${fromR}px`;
       const dx = fromRect.left - toRect.left;
       const dy = fromRect.top - toRect.top;
       const sx = fromRect.width / Math.max(1, toRect.width);
       const sy = fromRect.height / Math.max(1, toRect.height);
-      flyer.style.transition = "none";
-      flyer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+      const fromTf = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+      const toTf = "translate3d(0, 0, 0) scale(1, 1)";
+      flyer.style.transform = fromTf;
       modalImg.style.opacity = "0";
       modalBackdrop.classList.add("morphing");
       document.body.appendChild(flyer);
       activeMorphFlyer = flyer;
-      void flyer.offsetWidth;
       modalBackdrop.classList.add("open");
-      requestAnimationFrame(() => {
-        flyer.style.transition = `transform 0.36s ${MORPH_EASE}, border-radius 0.36s ${MORPH_EASE}`;
-        flyer.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
-        flyer.style.borderRadius = "0px";
-      });
+      if (typeof flyer.animate === "function") {
+        const anim = flyer.animate(
+          [{ transform: fromTf }, { transform: toTf }],
+          { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+        );
+        anim.onfinish = () => { if (activeMorphFlyer === flyer) clearActiveMorph(); };
+      } else {
+        requestAnimationFrame(() => {
+          flyer.style.transition = `transform 0.32s ${MORPH_EASE}`;
+          flyer.style.transform = toTf;
+        });
+      }
       activeMorphTimer = setTimeout(() => {
         if (activeMorphFlyer === flyer) clearActiveMorph();
-      }, 380);
+      }, 360);
     } else {
       modalBackdrop.classList.add("open");
     }
@@ -2617,7 +2636,7 @@
     syncStatusBarMeta();
     if (!keepScroll) {
       // Avoid auto-entering OS requestFullscreen so Android Chrome doesn't show the persistent "exit full screen" banner over action buttons
-      setTimeout(() => { try { $("closeModal").focus(); } catch {} }, 60);
+      setTimeout(() => { try { $("closeModal").focus(); } catch {} }, openOrigin ? 380 : 60);
     }
   }
 
@@ -2669,23 +2688,29 @@
       flyer.style.top = `${fromRect.top}px`;
       flyer.style.width = `${fromRect.width}px`;
       flyer.style.height = `${fromRect.height}px`;
-      flyer.style.borderRadius = "0px";
-      flyer.style.transition = "none";
-      flyer.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
-      modalImg.style.opacity = "0";
-      modalBackdrop.classList.add("morph-closing");
-      document.body.appendChild(flyer);
-      activeMorphFlyer = flyer;
-      void flyer.offsetWidth;
       const dx = toRect.left - fromRect.left;
       const dy = toRect.top - fromRect.top;
       const sx = toRect.width / Math.max(1, fromRect.width);
       const sy = toRect.height / Math.max(1, fromRect.height);
-      requestAnimationFrame(() => {
-        flyer.style.transition = `transform 0.30s ${MORPH_EASE}, border-radius 0.30s ${MORPH_EASE}`;
-        flyer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-        flyer.style.borderRadius = `${toR}px`;
-      });
+      const fromTf = "translate3d(0, 0, 0) scale(1, 1)";
+      const toTf = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
+      flyer.style.transform = fromTf;
+      modalImg.style.opacity = "0";
+      modalBackdrop.classList.add("morph-closing");
+      document.body.appendChild(flyer);
+      activeMorphFlyer = flyer;
+      if (typeof flyer.animate === "function") {
+        const anim = flyer.animate(
+          [{ transform: fromTf }, { transform: toTf }],
+          { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+        );
+        anim.onfinish = () => { if (activeMorphFlyer === flyer) finishCloseModalUI(); };
+      } else {
+        requestAnimationFrame(() => {
+          flyer.style.transition = `transform 0.28s ${MORPH_EASE}`;
+          flyer.style.transform = toTf;
+        });
+      }
       activeMorphTimer = setTimeout(finishCloseModalUI, 310);
       return;
     }
