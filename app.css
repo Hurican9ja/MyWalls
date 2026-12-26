@@ -2273,6 +2273,7 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .search-drawer-inner { max-width: 1920px; padding-left: 18px; padding-right: 18px; }
   .cat-strip-wrap { max-width: 1920px; padding: 0; }
   main { max-width: 1920px; padding: 6px 12px 64px; }
+  body.no-hero main { padding-top: 18px; }
   .meta-bar { padding: 4px 4px 10px; }
 }
 @media (min-width: 761px) and (max-width: 1099px) {
@@ -2462,6 +2463,12 @@ html[data-theme="frosted-glass"] body.header-solid .site-header {
 }
 html[data-theme="frosted-glass"] body.header-solid .site-header::before {
   opacity: 1;
+}
+/* At scrollY = 0 on desktop tabs without a hero, never bleed the -64px downward blur veil onto Row 1 */
+@media (min-width: 761px) {
+  html[data-theme="frosted-glass"] body.header-solid:not(.is-scrolled) .site-header::before {
+    opacity: 0;
+  }
 }
 /* While the unified header blur sheet is active, skip redundant per-chip/per-button blur passes (faster & zero corner artifacts!) */
 html[data-theme="frosted-glass"] body.header-solid .site-header .chip,

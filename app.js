@@ -851,6 +851,7 @@
     const noHero = document.body.classList.contains("no-hero");
     const drawerOpen = searchDrawer && searchDrawer.classList.contains("open");
     document.body.classList.toggle("header-solid", noHero || drawerOpen || window.scrollY > 40);
+    document.body.classList.toggle("is-scrolled", window.scrollY > 8);
     syncStatusBarMeta();
   }
 
