@@ -3743,11 +3743,14 @@
       link.rel = "stylesheet";
       document.head.appendChild(link);
     }
-    const loadDone = new Promise((resolve) => {
-      link.onload = () => resolve(true);
-      link.onerror = () => resolve(false);
-    });
-    link.href = href;
+    const sameHref = link.getAttribute("href") === href;
+    const loadDone = sameHref
+      ? Promise.resolve(true)
+      : new Promise((resolve) => {
+          link.onload = () => resolve(true);
+          link.onerror = () => resolve(false);
+        });
+    if (!sameHref) link.href = href;
     document.documentElement.style.setProperty("--font", `${JSON.stringify(name)}, "Plus Jakarta Sans", system-ui, sans-serif`);
     try { localStorage.setItem(CUSTOM_FONT_KEY, name); } catch {}
     syncFontUI(name);
@@ -3912,6 +3915,12 @@
     if (!fontBrowserBackdrop) return;
     fontBrowserBackdrop.classList.remove("open");
     fontBrowserBackdrop.setAttribute("aria-hidden", "true");
+    if (previewFlushTimer) {
+      clearTimeout(previewFlushTimer);
+      previewFlushTimer = null;
+      for (const n of pendingPreviewQueue) loadedPreviewFonts.delete(n);
+      pendingPreviewQueue.clear();
+    }
     if (fontRowObserver) { fontRowObserver.disconnect(); fontRowObserver = null; }
   }
   if (browseFontsBtn) browseFontsBtn.addEventListener("click", openFontBrowser);
