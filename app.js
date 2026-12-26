@@ -916,6 +916,9 @@
       refreshHeroHeight();
       updateHeroParallax();
       relayoutGridIfNeeded();
+      if (searchDrawer && searchDrawer.classList.contains("open")) {
+        document.documentElement.style.setProperty("--drawer-h", `${searchDrawer.scrollHeight}px`);
+      }
       if (settingsThemesView && !settingsThemesView.hidden && window.innerWidth < 860 && tpFrameMode !== "mobile") {
         setPreviewFrame("mobile");
       }
