@@ -3265,6 +3265,8 @@
     showToast(`Backed up ${favorites.size} favorites`);
   });
 
+  const importFavsBtn = $("importFavsBtn");
+  if (importFavsBtn) importFavsBtn.addEventListener("click", () => $("importFavsInput").click());
   $("importFavsInput").addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;

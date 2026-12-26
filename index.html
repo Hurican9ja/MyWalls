@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=117" />
+  <link rel="stylesheet" href="./app.css?v=118" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}var gq=localStorage.getItem("mywalls_glass_quality_v1");document.documentElement.dataset.glassQuality=(gq==="light")?"light":"full";var fn=localStorage.getItem("mywalls_font_v1");if(fn){var l=document.createElement("link");l.id="customGoogleFontLink";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(fn).replace(/%20/g,"+")+"\:wght@400;500;600;700;800&display=swap";document.head.appendChild(l);document.documentElement.style.setProperty("--font",JSON.stringify(fn)+', "Space Grotesk", system-ui, sans-serif');}if(sessionStorage.getItem("mywalls_intro_v1")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.dataset.noSplash="1";}}catch(x){}})();
   </script>
@@ -430,7 +430,7 @@
         <div class="modal-head">
           <div>
             <h2 class="modal-title" id="settingsTitle">Settings</h2>
-            <span class="brand-sub">Appearance &amp; favorites backup</span>
+            <span class="brand-sub">Personalize, feeds &amp; local data</span>
           </div>
           <button class="close-btn" id="closeSettings" aria-label="Close settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
@@ -444,6 +444,13 @@
                 <strong>Themes</strong>
                 <span id="currentThemeLabel">Midnight</span>
               </span>
+            </span>
+            <svg class="theme-trigger-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <button type="button" class="settings-row font-trigger" id="browseFontsBtn" aria-label="Choose Google Font">
+            <span class="settings-row-text">
+              <strong>Font</strong>
+              <span id="activeFontSubtitle">Space Grotesk</span>
             </span>
             <svg class="theme-trigger-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
           </button>
@@ -462,24 +469,6 @@
               <select class="filter-select" id="sysLightSelect" aria-label="System light theme"></select>
             </div>
           </div>
-          <div class="settings-row">
-            <div class="settings-row-text">
-              <strong>Dynamic viewer colors</strong>
-              <span>Match fullscreen viewer &amp; details to each wallpaper</span>
-            </div>
-            <button type="button" class="m3e-switch" id="dynViewerToggle" role="switch" aria-checked="true" aria-label="Dynamic viewer colors">
-              <span class="m3e-switch-thumb"></span>
-            </button>
-          </div>
-          <div class="settings-row" id="glassQualityRow" hidden>
-            <div class="settings-row-text">
-              <strong>Frosted blur quality</strong>
-              <span>Turn off live blur for smoother speed &amp; battery</span>
-            </div>
-            <button type="button" class="m3e-switch" id="glassBlurToggle" role="switch" aria-checked="true" aria-label="Live frosted blur">
-              <span class="m3e-switch-thumb"></span>
-            </button>
-          </div>
           <div class="settings-row desk-density-row" id="gridDensityRow">
             <div class="settings-row-text">
               <strong>Grid density</strong>
@@ -491,13 +480,24 @@
               <button type="button" class="density-btn" data-density="large">Large</button>
             </div>
           </div>
-          <button type="button" class="settings-row font-trigger" id="browseFontsBtn" aria-label="Choose Google Font">
-            <span class="settings-row-text">
-              <strong>Font</strong>
-              <span id="activeFontSubtitle">Space Grotesk</span>
-            </span>
-            <svg class="theme-trigger-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
+          <div class="settings-row" id="glassQualityRow" hidden>
+            <div class="settings-row-text">
+              <strong>Frosted blur quality</strong>
+              <span>Turn off live blur for smoother speed &amp; battery</span>
+            </div>
+            <button type="button" class="m3e-switch" id="glassBlurToggle" role="switch" aria-checked="true" aria-label="Live frosted blur">
+              <span class="m3e-switch-thumb"></span>
+            </button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <strong>Dynamic viewer colors</strong>
+              <span>Match fullscreen viewer &amp; details to each wallpaper</span>
+            </div>
+            <button type="button" class="m3e-switch" id="dynViewerToggle" role="switch" aria-checked="true" aria-label="Dynamic viewer colors">
+              <span class="m3e-switch-thumb"></span>
+            </button>
+          </div>
         </div>
 
         <div class="settings-group">
@@ -505,21 +505,21 @@
           <div class="settings-row">
             <div class="settings-row-text">
               <strong>Mobile wallpapers feed</strong>
-              <span>Raw JSON link for Android apps (e.g. Wallwidgy)</span>
+              <span>Portrait JSON feed for apps like Wallwidgy</span>
             </div>
             <button class="btn btn-sm" id="copyMobileLinkBtn">Copy link</button>
           </div>
           <div class="settings-row">
             <div class="settings-row-text">
               <strong>PC wallpapers feed</strong>
-              <span>Raw JSON link for Android apps (e.g. Wallwidgy)</span>
+              <span>Desktop JSON feed for apps like Wallwidgy</span>
             </div>
             <button class="btn btn-sm" id="copyPcLinkBtn">Copy link</button>
           </div>
         </div>
 
         <div class="settings-group">
-          <div class="section-label">Favorites (<span id="settingsFavCount">0</span> saved on this device)</div>
+          <div class="section-label">Favorites (<span id="settingsFavCount">0</span> saved)</div>
           <div class="settings-row">
             <div class="settings-row-text">
               <strong>Backup favorites</strong>
@@ -532,7 +532,8 @@
               <strong>Restore favorites</strong>
               <span>Merge favorites from a saved backup file</span>
             </div>
-            <label class="btn btn-sm" style="cursor:pointer">Restore<input type="file" id="importFavsInput" accept="application/json" hidden /></label>
+            <button type="button" class="btn btn-sm" id="importFavsBtn">Restore</button>
+            <input type="file" id="importFavsInput" accept="application/json" hidden />
           </div>
           <div class="settings-row">
             <div class="settings-row-text">
@@ -544,11 +545,26 @@
         </div>
 
         <div class="settings-group">
-          <div class="section-label">Disclaimer &amp; Contact</div>
-          <div class="settings-disclaimer">
-            <p>MyWalls is a personal, non-commercial wallpaper showcase. All images belong to their respective artists and copyright holders — no ownership is claimed. Favorites and preferences are stored locally on your device only.</p>
-            <p>If you own any artwork here and want it credited or removed, or want to reach out for anything else, email <a href="mailto:hurican9ja@gmail.com?subject=MyWalls%20Removal%20%2F%20Inquiry">hurican9ja@gmail.com</a>.</p>
-            <p>Source code: <a href="https://github.com/Hurican9ja/MyWalls" target="_blank" rel="noopener noreferrer">github.com/Hurican9ja/MyWalls</a></p>
+          <div class="section-label">About &amp; Contact</div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <strong>Disclaimer</strong>
+              <span>Personal, non-commercial showcase. All artwork belongs to its respective artists; preferences stay on this device only.</span>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <strong>Contact &amp; removal</strong>
+              <span>hurican9ja@gmail.com</span>
+            </div>
+            <a class="btn btn-sm" href="mailto:hurican9ja@gmail.com?subject=MyWalls%20Removal%20%2F%20Inquiry">Email</a>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <strong>Source code</strong>
+              <span>github.com/Hurican9ja/MyWalls</span>
+            </div>
+            <a class="btn btn-sm" href="https://github.com/Hurican9ja/MyWalls" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
       </div>
@@ -702,6 +718,6 @@
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=117"></script>
+  <script src="./app.js?v=118"></script>
 </body>
 </html>
