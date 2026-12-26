@@ -1526,6 +1526,8 @@ main {
 }
 @media (max-width: 1099px) {
   .details-close-desk { display: none; }
+  /* Primary mobile CTA is now Download (#applyBtn / #sheetApplyBtn) — hide duplicate circle icons */
+  #downloadBtn, #sheetDownloadBtn { display: none !important; }
 }
 .viewer-sheet .viewer-circle-sm { background: var(--md-surface-high); color: var(--text); }
 .viewer-sheet .viewer-circle-sm.fav-active { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }

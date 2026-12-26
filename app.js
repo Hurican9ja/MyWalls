@@ -2650,7 +2650,6 @@
     scheduleDetailsPopulate(it, modalBackdrop.classList.contains("in-details"));
 
     const doDownload = () => downloadFile(mainUrl, it.file_main_name);
-    const doApply = () => applyWallpaper(it, mainUrl);
     const doFav = () => toggleFavorite(it, null, null);
     const doCopyImg = () => copyViewerImage(it, mainUrl, cacheUrl);
     const doShare = () => shareViewerItem(it);
@@ -2666,9 +2665,9 @@
     const deskCopyImgBtn = $("deskCopyImgBtn");
     if (deskCopyImgBtn) deskCopyImgBtn.onclick = doCopyImg;
     const applyBtn = $("applyBtn");
-    if (applyBtn) applyBtn.onclick = doApply;
+    if (applyBtn) applyBtn.onclick = doDownload;
     const sheetApplyBtn = $("sheetApplyBtn");
-    if (sheetApplyBtn) sheetApplyBtn.onclick = doApply;
+    if (sheetApplyBtn) sheetApplyBtn.onclick = doDownload;
     $("modalFavBtn").onclick = doFav;
     const topFavBtn = $("modalTopFavBtn");
     if (topFavBtn) topFavBtn.onclick = doFav;
