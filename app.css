@@ -3049,3 +3049,55 @@ html[data-theme="frosted-glass"] .circle-glass,
 html[data-theme="frosted-glass"] body:not(.header-solid) .site-header .circle-glass {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.50);
 }
+
+/* Light Glass Mode (Frosted Glass toggle OFF): ZERO live GPU blur for locked 120fps on any device! */
+html[data-theme="frosted-glass"][data-glass-quality="light"] .site-header::before,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .sheet-actions::before,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .search-drawer,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .dock-pill,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .dock-search-btn,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .to-top,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .circle-glass,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .icon-action,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .mode-pill-btn,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-nav button,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .chip,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .bento-showcase,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .meta-reset,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .hero-cat-pill,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .hero-nav-btn,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .hero-dots,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .toast,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .update-banner,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .settings-modal,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .upload-modal,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-card,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-sheet,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-circle-btn,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-badge-pill,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-stage-nav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-theme="frosted-glass"][data-glass-quality="light"] .site-header::before {
+  background: linear-gradient(to bottom, rgba(12, 12, 16, 0.88) 0%, rgba(12, 12, 16, 0.62) 64%, rgba(12, 12, 16, 0) 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-theme="frosted-glass"][data-glass-quality="light"] .sheet-actions::before {
+  background: linear-gradient(to top, rgba(12, 12, 16, 0.92) 0%, rgba(12, 12, 16, 0.68) 64%, rgba(12, 12, 16, 0) 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-theme="frosted-glass"][data-glass-quality="light"] .dock-pill,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .dock-search-btn:not(.is-open),
+html[data-theme="frosted-glass"][data-glass-quality="light"] .to-top,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .settings-modal,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .upload-modal,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .search-drawer {
+  background: rgba(20, 20, 24, 0.84);
+}
+html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-card,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-sheet {
+  background: rgba(18, 18, 22, 0.88);
+}

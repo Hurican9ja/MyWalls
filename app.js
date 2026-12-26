@@ -196,6 +196,11 @@
 
   const THEME_VARS_KEY = "mywalls_theme_vars_v1";
   const DYN_VIEWER_KEY = "mywalls_dynamic_viewer_v1";
+  const GLASS_QUALITY_KEY = "mywalls_glass_quality_v1";
+  let glassBlurEnabled = true;
+  try {
+    if (localStorage.getItem(GLASS_QUALITY_KEY) === "light") glassBlurEnabled = false;
+  } catch {}
   let dynamicViewerEnabled = true;
   try {
     const dv = localStorage.getItem(DYN_VIEWER_KEY);
@@ -668,6 +673,9 @@
     if (sub) sub.textContent = valid === "system" ? `System (${label})` : label;
     const dots = $("currentThemeDots");
     if (dots) dots.innerHTML = themeDotsHTML(bg, surf, acc);
+    const gqRow = $("glassQualityRow");
+    if (gqRow) gqRow.hidden = effective !== "frosted-glass";
+    document.documentElement.dataset.glassQuality = glassBlurEnabled ? "full" : "light";
 
     document.querySelectorAll("[data-quick-theme]").forEach((btn) => {
       const q = btn.dataset.quickTheme;
@@ -2549,7 +2557,15 @@
     // Preserve chrome-hidden fullscreen state when swiping horizontally!
     if (!keepScroll) {
       lastViewerFocus = document.activeElement;
-      modalBackdrop.classList.remove("chrome-hidden", "in-details");
+      if (wasOpen && detailsHistoryPushed) {
+        // Switching to a similar wallpaper inside Details collapses Details cleanly while staying in Viewer
+        detailsHistoryPushed = false;
+        modalBackdrop.classList.remove("in-details");
+        syncDeskInfoBtn(false);
+        history.replaceState({ mywallsOverlay: "viewer" }, "", url);
+      } else {
+        modalBackdrop.classList.remove("chrome-hidden", "in-details");
+      }
       const sh = $("viewerSheet");
       if (sh) sh.scrollTop = 0;
     }
@@ -2612,6 +2628,9 @@
     modalImg.style.transform = "";
     if (activeHiRes) { activeHiRes.onload = null; activeHiRes = null; }
     modalBackdrop.classList.remove("open", "chrome-hidden", "in-details");
+    viewerHistoryPushed = false;
+    detailsHistoryPushed = false;
+    popClosingViewerAll = false;
     const deskInfoBtnEl = $("deskInfoBtn");
     if (deskInfoBtnEl) { deskInfoBtnEl.classList.remove("active"); deskInfoBtnEl.setAttribute("aria-pressed", "false"); }
     document.body.style.overflow = "";
@@ -2923,6 +2942,17 @@
       showToast(dynamicViewerEnabled ? "Dynamic viewer colors enabled" : "Viewer uses app theme");
     });
   }
+  const glassBlurToggle = $("glassBlurToggle");
+  if (glassBlurToggle) {
+    glassBlurToggle.setAttribute("aria-checked", String(glassBlurEnabled));
+    glassBlurToggle.addEventListener("click", () => {
+      glassBlurEnabled = !glassBlurEnabled;
+      glassBlurToggle.setAttribute("aria-checked", String(glassBlurEnabled));
+      document.documentElement.dataset.glassQuality = glassBlurEnabled ? "full" : "light";
+      try { localStorage.setItem(GLASS_QUALITY_KEY, glassBlurEnabled ? "full" : "light"); } catch {}
+      showToast(glassBlurEnabled ? "Live frosted blur enabled" : "Light glass mode enabled (faster)");
+    });
+  }
   if (sysDarkSelect) {
     sysDarkSelect.addEventListener("change", () => {
       if (sysDarkSelect.value === "frosted-glass") {
@@ -2995,7 +3025,8 @@
       return;
     }
     if (modalBackdrop.classList.contains("open")) {
-      if (!popClosingViewerAll && modalBackdrop.classList.contains("in-details") && detailsHistoryPushed) {
+      const targetOverlay = e.state && e.state.mywallsOverlay;
+      if (!popClosingViewerAll && modalBackdrop.classList.contains("in-details") && targetOverlay === "viewer") {
         detailsHistoryPushed = false;
         closeDetailsSheet({ fromPopstate: true });
         return;
