@@ -1514,7 +1514,9 @@ main {
   .details-close-mob { display: none; }
   .details-close-desk { display: block; }
 }
-.details-close-desk { display: none; }
+@media (max-width: 1099px) {
+  .details-close-desk { display: none; }
+}
 .viewer-sheet .viewer-circle-sm { background: var(--md-surface-high); color: var(--text); }
 .viewer-sheet .viewer-circle-sm.fav-active { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
 .viewer-sheet .viewer-download-cta { background: var(--btn-primary-bg); color: var(--btn-primary-ink); }
@@ -3301,7 +3303,8 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn:ho
   .bnav-btn:not(.active):hover svg { transform: translateY(-1px) scale(1.06); }
   .dock-search-btn:hover svg { transform: scale(1.08); }
   .viewer-details-pill:hover svg { transform: translateY(-2px); }
-  #collapseDetailsBtn:hover svg { transform: translateY(2px); }
+  #collapseDetailsBtn:hover .details-close-mob { transform: translateY(2px); }
+  #collapseDetailsBtn:hover .details-close-desk { transform: rotate(90deg); }
   .palette-swatch:hover { transform: translateY(-2px); }
   .tag-btn:hover { transform: translateY(-1px); }
   .quick-chip:hover { transform: translateY(-1px); }
