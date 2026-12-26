@@ -3629,7 +3629,7 @@
     if (deskMockupBtn) {
       deskMockupBtn.classList.toggle("active", osMockupMode !== "off");
       deskMockupBtn.setAttribute("aria-pressed", String(osMockupMode !== "off"));
-      deskMockupBtn.title = osMockupMode === "win11" ? "Mockup: Windows 11 (M)" : osMockupMode === "macos" ? "Mockup: macOS (M)" : "Taskbar preview (M)";
+      deskMockupBtn.title = osMockupMode === "win11" ? "Mockup: Windows 11" : osMockupMode === "macos" ? "Mockup: macOS" : "Taskbar preview";
     }
     if (!silent && osMockupMode !== "off") {
       showToast(osMockupMode === "win11" ? "Preview: Windows 11 taskbar" : "Preview: macOS dock");
@@ -3686,7 +3686,7 @@
       stepModal(1);
       restartSlideshowBar();
     }, SLIDESHOW_MS);
-    showToast("Slideshow playing (P to pause)");
+    showToast("Slideshow playing");
   }
   function toggleSlideshow() {
     if (slideshowActive) stopSlideshow();
@@ -3702,131 +3702,6 @@
     btn.addEventListener("click", () => setGridDensity(btn.dataset.density));
   });
 
-  // Command Palette (Ctrl+K / Cmd+K) & Keyboard Shortcuts Cheat Sheet (?)
-  const cmdPaletteBackdrop = $("cmdPaletteBackdrop");
-  const cmdInput = $("cmdInput");
-  const cmdList = $("cmdList");
-  const shortcutsBackdrop = $("shortcutsBackdrop");
-  const closeShortcutsBtn = $("closeShortcutsBtn");
-  let cmdActiveIdx = 0;
-  let cmdVisible = [];
-  let lastCmdFocus = null;
-
-  function buildCommands() {
-    const cmds = [
-      { label: "View: All wallpapers", hint: "Tab", run: () => loadMode("all") },
-      { label: "View: Mobile wallpapers", hint: "Tab", run: () => loadMode("mobile") },
-      { label: "View: PC wallpapers", hint: "Tab", run: () => loadMode("pc") },
-      { label: "View: Favorites", hint: "Tab", run: () => loadMode("favorites") },
-      { label: "View: Recent history", hint: "Tab", run: () => loadMode("recent") },
-      { label: "AI Filter: Show all", hint: "Filter", run: () => { aiFilterMode = "all"; try { localStorage.setItem(AI_FILTER_KEY, "all"); } catch {} syncDeskAiBtn(); applyFilters(); } },
-      { label: "AI Filter: Confirmed AI Gen only", hint: "Filter", run: () => { aiFilterMode = "gen"; try { localStorage.setItem(AI_FILTER_KEY, "gen"); } catch {} syncDeskAiBtn(); applyFilters(); } },
-      { label: "AI Filter: Suspected AI Sus only", hint: "Filter", run: () => { aiFilterMode = "sus"; try { localStorage.setItem(AI_FILTER_KEY, "sus"); } catch {} syncDeskAiBtn(); applyFilters(); } },
-      { label: "Grid density: Compact", hint: "Layout", run: () => { setGridDensity("compact"); showToast("Grid: Compact"); } },
-      { label: "Grid density: Default", hint: "Layout", run: () => { setGridDensity("default"); showToast("Grid: Default"); } },
-      { label: "Grid density: Large", hint: "Layout", run: () => { setGridDensity("large"); showToast("Grid: Large"); } },
-      { label: "Open random wallpaper", hint: "Shift+R", run: () => { if (filtered.length) openModal(Math.floor(Math.random() * filtered.length)); } },
-      { label: "Reset all filters", hint: "Action", run: () => resetAllFilters() },
-      { label: "Open Themes studio", hint: "Theme", run: () => { settingsBackdrop.classList.add("open"); document.body.style.overflow = "hidden"; showSettingsView("themes"); } },
-      { label: "Open Settings", hint: "App", run: () => { settingsBackdrop.classList.add("open"); document.body.style.overflow = "hidden"; showSettingsView("main"); } },
-      { label: "Show keyboard shortcuts", hint: "?", run: () => openShortcuts() },
-    ];
-    if (modalBackdrop.classList.contains("open")) {
-      cmds.unshift(
-        { label: slideshowActive ? "Pause slideshow" : "Start slideshow (10s)", hint: "P", run: () => toggleSlideshow() },
-        { label: "Cycle Taskbar / Dock preview", hint: "M", run: () => cycleOsMockup() },
-        { label: "Toggle wallpaper Details", hint: "I", run: () => scrollToDetails() }
-      );
-    }
-    const uploadOpenBtnEl = document.getElementById("uploadOpenBtn");
-    if (uploadOpenBtnEl) {
-      cmds.push({ label: "Admin: Upload wallpapers", hint: "Admin", run: () => uploadOpenBtnEl.click() });
-    }
-    return cmds;
-  }
-  function renderCmdList() {
-    if (!cmdList || !cmdInput) return;
-    const q = cmdInput.value.trim().toLowerCase();
-    const all = buildCommands();
-    cmdVisible = q ? all.filter((c) => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q)) : all;
-    if (q) {
-      cmdVisible.push({
-        label: `Search wallpapers for "${cmdInput.value.trim()}"`,
-        hint: "Enter",
-        run: () => {
-          searchInput.value = cmdInput.value.trim();
-          if (deskSearchInput) deskSearchInput.value = searchInput.value;
-          recordRecentSearch(searchInput.value);
-          if (modalBackdrop.classList.contains("open")) closeModalUI(true);
-          applyFilters();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
-      });
-    }
-    if (cmdActiveIdx >= cmdVisible.length) cmdActiveIdx = 0;
-    cmdList.innerHTML = "";
-    cmdVisible.forEach((cmd, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = `cmd-item${i === cmdActiveIdx ? " active" : ""}`;
-      b.setAttribute("role", "option");
-      b.setAttribute("aria-selected", String(i === cmdActiveIdx));
-      b.innerHTML = `<span>${esc(cmd.label)}</span><kbd>${esc(cmd.hint)}</kbd>`;
-      b.addEventListener("mouseenter", () => {
-        cmdActiveIdx = i;
-        cmdList.querySelectorAll(".cmd-item").forEach((el, j) => {
-          el.classList.toggle("active", j === i);
-          el.setAttribute("aria-selected", String(j === i));
-        });
-      });
-      b.addEventListener("click", () => { closeCmdPalette(); cmd.run(); });
-      cmdList.appendChild(b);
-    });
-  }
-  function openCmdPalette() {
-    if (!cmdPaletteBackdrop || !cmdInput) return;
-    closeShortcuts();
-    lastCmdFocus = document.activeElement;
-    cmdPaletteBackdrop.hidden = false;
-    cmdPaletteBackdrop.classList.add("open");
-    cmdInput.value = "";
-    cmdActiveIdx = 0;
-    renderCmdList();
-    requestAnimationFrame(() => cmdInput.focus());
-  }
-  function closeCmdPalette() {
-    if (!cmdPaletteBackdrop) return;
-    cmdPaletteBackdrop.classList.remove("open");
-    cmdPaletteBackdrop.hidden = true;
-    if (lastCmdFocus && typeof lastCmdFocus.focus === "function") {
-      try { lastCmdFocus.focus(); } catch {}
-      lastCmdFocus = null;
-    }
-  }
-  function openShortcuts() {
-    if (!shortcutsBackdrop) return;
-    closeCmdPalette();
-    shortcutsBackdrop.hidden = false;
-    shortcutsBackdrop.classList.add("open");
-    if (closeShortcutsBtn) requestAnimationFrame(() => closeShortcutsBtn.focus());
-  }
-  function closeShortcuts() {
-    if (!shortcutsBackdrop) return;
-    shortcutsBackdrop.classList.remove("open");
-    shortcutsBackdrop.hidden = true;
-  }
-  if (cmdPaletteBackdrop) cmdPaletteBackdrop.addEventListener("click", (e) => { if (e.target === cmdPaletteBackdrop) closeCmdPalette(); });
-  if (shortcutsBackdrop) shortcutsBackdrop.addEventListener("click", (e) => { if (e.target === shortcutsBackdrop) closeShortcuts(); });
-  if (closeShortcutsBtn) closeShortcutsBtn.addEventListener("click", closeShortcuts);
-  if (cmdInput) {
-    cmdInput.addEventListener("input", () => { cmdActiveIdx = 0; renderCmdList(); });
-    cmdInput.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { e.preventDefault(); closeCmdPalette(); }
-      else if (e.key === "ArrowDown") { e.preventDefault(); cmdActiveIdx = (cmdActiveIdx + 1) % Math.max(1, cmdVisible.length); renderCmdList(); cmdList.children[cmdActiveIdx]?.scrollIntoView({ block: "nearest" }); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); cmdActiveIdx = (cmdActiveIdx - 1 + Math.max(1, cmdVisible.length)) % Math.max(1, cmdVisible.length); renderCmdList(); cmdList.children[cmdActiveIdx]?.scrollIntoView({ block: "nearest" }); }
-      else if (e.key === "Enter" && cmdVisible[cmdActiveIdx]) { e.preventDefault(); const fn = cmdVisible[cmdActiveIdx].run; closeCmdPalette(); fn(); }
-    });
-  }
   if (deskInfoBtn) deskInfoBtn.addEventListener("click", scrollToDetails);
   $("detailsBtn").addEventListener("click", openDetailsSheet);
   $("swipeCue").addEventListener("click", openDetailsSheet);
@@ -4239,68 +4114,16 @@
     touchDraggingX = false;
   }, { passive: true });
 
-  // Keyboard shortcuts (Global: Ctrl+K, ?, /, Shift+R | Viewer: arrows, J/K, Space, F, I, M, P, C, S, D, Z)
+  // Escape only — keeps browser and system keyboard shortcuts completely untouched
   document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (cmdPaletteBackdrop && cmdPaletteBackdrop.classList.contains("open")) closeCmdPalette();
-      else openCmdPalette();
-      return;
-    }
-    if (cmdPaletteBackdrop && cmdPaletteBackdrop.classList.contains("open")) {
-      if (e.key === "Escape") closeCmdPalette();
-      return;
-    }
-    if (shortcutsBackdrop && shortcutsBackdrop.classList.contains("open")) {
-      if (e.key === "Escape" || e.key === "?") closeShortcuts();
-      return;
-    }
+    if (e.key !== "Escape" || e.ctrlKey || e.metaKey || e.altKey) return;
     const uploadBackdrop = $("uploadBackdrop");
     if (settingsBackdrop.classList.contains("open") || (uploadBackdrop && uploadBackdrop.classList.contains("open"))) return;
-    const tag = document.activeElement && document.activeElement.tagName;
-    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-    const hasMod = e.ctrlKey || e.metaKey || e.altKey;
-    if (hasMod) return;
-    if (!inField && e.key === "?") {
-      e.preventDefault();
-      openShortcuts();
-      return;
-    }
     if (modalBackdrop.classList.contains("open")) {
-      const cur = filtered[activeModalIdx];
-      const low = e.key.toLowerCase();
-      if (e.key === "Escape") {
-        if (slideshowActive) { stopSlideshow(); return; }
-        if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
-        else closeModal();
-      }
-      else if (e.key === "ArrowLeft" || (!inField && low === "k")) { if (slideshowActive) restartSlideshowBar(); stepModal(-1); }
-      else if (e.key === "ArrowRight" || (!inField && low === "j")) { if (slideshowActive) restartSlideshowBar(); stepModal(1); }
-      else if (!inField && tag !== "BUTTON" && tag !== "A" && e.key === " ") {
-        e.preventDefault();
-        modalBackdrop.classList.toggle("chrome-hidden");
-      }
-      else if (!inField && cur && low === "f") toggleFavorite(cur, null, null);
-      else if (!inField && low === "i") { if (slideshowActive) stopSlideshow(true); scrollToDetails(); }
-      else if (!inField && low === "m") cycleOsMockup();
-      else if (!inField && low === "p") toggleSlideshow();
-      else if (!inField && cur && low === "c") {
-        const raw = baseRaw(cur._src);
-        copyViewerImage(cur, `${raw}/main/${encodeURIComponent(cur.file_main_name)}`, thumbUrl(cur));
-      }
-      else if (!inField && cur && low === "s") shareViewerItem(cur);
-      else if (!inField && cur && low === "d") {
-        downloadFile(`${baseRaw(cur._src)}/main/${encodeURIComponent(cur.file_main_name)}`, cur.file_main_name);
-      } else if (!inField && e.shiftKey && e.key === "R" && filtered.length > 1) {
-        openModal(Math.floor(Math.random() * filtered.length), true);
-      } else if (!inField && low === "z") { if (slideshowActive) stopSlideshow(true); toggleZoom(); }
-    } else if (!inField && e.shiftKey && e.key === "R" && filtered.length > 1) {
-      openModal(Math.floor(Math.random() * filtered.length));
-    } else if (e.key === "/" && !inField) {
-      e.preventDefault();
-      if (deskSearchInput && window.innerWidth >= 1024) deskSearchInput.focus();
-      else setSearchDrawerOpen(true);
-    } else if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains("open")) {
+      if (slideshowActive) { stopSlideshow(); return; }
+      if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
+      else closeModal();
+    } else if (searchDrawer && searchDrawer.classList.contains("open")) {
       setSearchDrawerOpen(false);
     }
   });
