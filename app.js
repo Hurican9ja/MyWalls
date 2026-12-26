@@ -953,6 +953,14 @@
       suggestList.classList.remove("open");
     }
   }
+  document.addEventListener("pointerdown", (e) => {
+    if (!searchDrawer || !searchDrawer.classList.contains("open")) return;
+    if (searchDrawer.contains(e.target)) return;
+    for (const btn of [searchToggleBtn, dockSearchBtn, deskFilterBtn]) {
+      if (btn && btn.contains(e.target)) return;
+    }
+    setSearchDrawerOpen(false);
+  });
 
   function stopHeroTimer() {
     if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
