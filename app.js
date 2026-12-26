@@ -3748,7 +3748,7 @@
       document.documentElement.style.removeProperty("--font");
       try { localStorage.removeItem(CUSTOM_FONT_KEY); } catch {}
       syncFontUI("");
-      if (!opts.silent) showToast("Font reset to Plus Jakarta Sans");
+      if (!opts.silent) showToast("Font reset to Space Grotesk");
       return;
     }
     const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, "+")}:wght@400;500;600;700;800&display=swap`;
@@ -3767,7 +3767,7 @@
           link.onerror = () => resolve(false);
         });
     if (!sameHref) link.href = href;
-    document.documentElement.style.setProperty("--font", `${JSON.stringify(name)}, "Plus Jakarta Sans", system-ui, sans-serif`);
+    document.documentElement.style.setProperty("--font", `${JSON.stringify(name)}, "Space Grotesk", system-ui, sans-serif`);
     try { localStorage.setItem(CUSTOM_FONT_KEY, name); } catch {}
     syncFontUI(name);
     if (!opts.silent) {
@@ -3883,7 +3883,7 @@
 
         const sample = document.createElement("span");
         sample.className = "font-row-sample";
-        sample.style.fontFamily = `${JSON.stringify(item.n)}, "Plus Jakarta Sans", sans-serif`;
+        sample.style.fontFamily = `${JSON.stringify(item.n)}, "Space Grotesk", sans-serif`;
         sample.textContent = "MyWalls Aa Bb 123";
 
         btn.append(head, sample);
