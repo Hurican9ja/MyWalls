@@ -934,6 +934,11 @@
     }
     clearTimeout(drawerOverflowTimer);
     searchDrawer.classList.toggle("open", open);
+    if (open) {
+      document.documentElement.style.setProperty("--drawer-h", `${searchDrawer.scrollHeight}px`);
+    } else {
+      document.documentElement.style.removeProperty("--drawer-h");
+    }
     for (const btn of [searchToggleBtn, dockSearchBtn, deskFilterBtn]) {
       if (!btn) continue;
       btn.classList.toggle("is-open", open);

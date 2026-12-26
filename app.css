@@ -2504,22 +2504,54 @@ html[data-theme="frosted-glass"] body.header-solid .site-header::before {
     opacity: 0;
   }
 }
-/* Unified seamless frosted sheet when the filter overlay is open (zero unblurred gap, zero overlap/double-blur!) */
+/* Single unified frosted glass sheet spanning header + open filter overlay + 72px feathered bottom melt
+   (ONE backdrop-filter pass = mathematically zero seam between header and filters & smooth bottom fade!) */
 html[data-theme="frosted-glass"] .site-header:has(.search-drawer.open)::before,
 html[data-theme="frosted-glass"] body.header-solid:not(.is-scrolled) .site-header:has(.search-drawer.open)::before {
   opacity: 1;
-  inset: 0;
-  background: rgba(16, 16, 20, 0.56);
+  inset: 0 0 calc(-1 * var(--drawer-h, 180px) - 72px) 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 10, 14, 0.56) 0%,
+    rgba(10, 10, 14, 0.56) calc(100% - 72px),
+    rgba(10, 10, 14, 0.36) calc(100% - 46px),
+    rgba(10, 10, 14, 0.14) calc(100% - 22px),
+    rgba(10, 10, 14, 0.04) calc(100% - 9px),
+    rgba(10, 10, 14, 0) 100%
+  );
   -webkit-backdrop-filter: var(--fg-blur-lg);
   backdrop-filter: var(--fg-blur-lg);
-  -webkit-mask-image: none;
-  mask-image: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 72px),
+    rgba(0, 0, 0, 0.68) calc(100% - 46px),
+    rgba(0, 0, 0, 0.30) calc(100% - 22px),
+    rgba(0, 0, 0, 0.08) calc(100% - 9px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 72px),
+    rgba(0, 0, 0, 0.68) calc(100% - 46px),
+    rgba(0, 0, 0, 0.30) calc(100% - 22px),
+    rgba(0, 0, 0, 0.08) calc(100% - 9px),
+    transparent 100%
+  );
 }
 html[data-theme="frosted-glass"][data-glass-quality="light"] .site-header:has(.search-drawer.open)::before,
 html[data-theme="frosted-glass"][data-glass-quality="light"] body.header-solid:not(.is-scrolled) .site-header:has(.search-drawer.open)::before {
   opacity: 1;
-  inset: 0;
-  background: rgba(20, 20, 24, 0.84);
+  inset: 0 0 calc(-1 * var(--drawer-h, 180px) - 72px) 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(18, 18, 22, 0.84) 0%,
+    rgba(18, 18, 22, 0.84) calc(100% - 72px),
+    rgba(18, 18, 22, 0.50) calc(100% - 44px),
+    rgba(18, 18, 22, 0.16) calc(100% - 18px),
+    rgba(18, 18, 22, 0) 100%
+  );
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -2658,11 +2690,12 @@ html[data-theme="frosted-glass"] .chips-row {
   html[data-theme="frosted-glass"] .cat-strip-wrap { max-width: 1920px; }
 }
 html[data-theme="frosted-glass"] .search-drawer {
-  background: rgba(16, 16, 20, 0.56);
+  background: transparent;
   border-top: 0;
-  border-bottom: 1px solid var(--fg-glass-border);
-  -webkit-backdrop-filter: var(--fg-blur-lg);
-  backdrop-filter: var(--fg-blur-lg);
+  border-bottom: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Never put a box/blur around connected button-group wrappers (zero square edges) */
@@ -3598,7 +3631,9 @@ html[data-theme="frosted-glass"][data-glass-quality="light"] .to-top,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .settings-modal,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .upload-modal,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .search-drawer {
-  background: rgba(20, 20, 24, 0.84);
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
 }
 html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-card,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .viewer-sheet {
