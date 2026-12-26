@@ -42,6 +42,7 @@
   const FAV_KEY = "wallwidgy_custom_favs_v1";
   const RECENT_KEY = "wallwidgy_custom_recent_v1";
   const RECENT_SEARCHES_KEY = "mywalls_recent_searches_v1";
+  const AI_FILTER_KEY = "mywalls_ai_filter_v1";
   const SYS_DARK_KEY = "mywalls_sys_dark_v1";
   const SYS_LIGHT_KEY = "mywalls_sys_light_v1";
   const POPULAR_SEARCHES = ["amoled", "minimal", "anime", "cyberpunk", "cozy", "nature", "cars", "dark"];
@@ -115,6 +116,19 @@
   const sortSelect = $("sortSelect");
   const searchDrawer = $("searchDrawer");
   const searchToggleBtn = $("searchToggleBtn");
+  const deskSearchInput = $("deskSearchInput");
+  const deskSearchClear = $("deskSearchClear");
+  const deskFilterBtn = $("deskFilterBtn");
+  const deskFilterDot = $("deskFilterDot");
+  const deskSortSelect = $("deskSortSelect");
+  const deskAspectSelect = $("deskAspectSelect");
+  const deskAiBtn = $("deskAiBtn");
+  const deskAiLabel = $("deskAiLabel");
+  let aiFilterMode = "all";
+  try {
+    const savedAi = localStorage.getItem(AI_FILTER_KEY);
+    if (savedAi === "no-gen" || savedAi === "no-ai") aiFilterMode = savedAi;
+  } catch {}
   const dockSearchBtn = $("dockSearchBtn");
   const dockFilterDot = $("dockFilterDot");
   const categoryChips = $("categoryChips");
@@ -917,7 +931,7 @@
     }
     clearTimeout(drawerOverflowTimer);
     searchDrawer.classList.toggle("open", open);
-    for (const btn of [searchToggleBtn, dockSearchBtn]) {
+    for (const btn of [searchToggleBtn, dockSearchBtn, deskFilterBtn]) {
       if (!btn) continue;
       btn.classList.toggle("is-open", open);
       btn.setAttribute("aria-expanded", String(open));
@@ -927,7 +941,10 @@
       drawerOverflowTimer = setTimeout(() => {
         if (searchDrawer.classList.contains("open")) searchDrawer.classList.add("allow-overflow");
       }, 290);
-      requestAnimationFrame(() => searchInput.focus());
+      requestAnimationFrame(() => {
+        if (deskSearchInput && window.innerWidth >= 1024) moodFilter?.focus({ preventScroll: true });
+        else searchInput.focus();
+      });
     } else {
       searchDrawer.classList.remove("allow-overflow");
       suggestList.classList.remove("open");
@@ -1244,6 +1261,21 @@
     }
   }
 
+  function syncDeskAiBtn() {
+    if (!deskAiBtn || !deskAiLabel) return;
+    if (aiFilterMode === "no-gen") deskAiLabel.textContent = "No AI Gen";
+    else if (aiFilterMode === "no-ai") deskAiLabel.textContent = "No AI";
+    else deskAiLabel.textContent = "AI: All";
+    deskAiBtn.classList.toggle("active", aiFilterMode !== "all");
+    deskAiBtn.setAttribute("aria-pressed", String(aiFilterMode !== "all"));
+  }
+  function syncDeskControls() {
+    if (deskSearchInput && document.activeElement !== deskSearchInput) deskSearchInput.value = searchInput.value;
+    if (deskSearchClear) deskSearchClear.hidden = searchInput.value.trim().length === 0;
+    if (deskSortSelect) deskSortSelect.value = sortSelect.value;
+    if (deskAspectSelect) deskAspectSelect.value = aspectFilter.value;
+    syncDeskAiBtn();
+  }
   function resetAllFilters() {
     moreLikeItem = null;
     moreLikeList = null;
@@ -1254,10 +1286,13 @@
     moodFilter.value = "ALL";
     styleFilter.value = "ALL";
     sortSelect.value = "random";
+    aiFilterMode = "all";
+    try { localStorage.setItem(AI_FILTER_KEY, "all"); } catch {}
     activeCategory = "ALL";
     activeColors.clear();
     renderColorDots();
     renderCategoryChips();
+    syncDeskControls();
     applyFilters();
   }
 
@@ -1476,6 +1511,12 @@
     }
   }
 
+  function formatCatLabel(cat) {
+    const clean = String(cat || "").replace(/^#/, "").trim();
+    if (!clean) return String(cat || "");
+    if (clean.toLowerCase() === "amoled") return "AMOLED";
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
   function renderCategoryChips() {
     const counts = new Map();
     for (const it of activeItems) {
@@ -1499,7 +1540,7 @@
       categoryChips.appendChild(b);
     };
     addChip("All", "ALL");
-    for (const [cat] of sorted) addChip(cat, cat);
+    for (const [cat] of sorted) addChip(formatCatLabel(cat), cat);
   }
 
   function matchesScreenFit(it) {
@@ -1554,8 +1595,10 @@
           for (const m of colorMatchTerms) if (it._colors.has(m)) { hit = true; break; }
           if (!hit) return false;
         }
-        if (reqAiTags.length || excAiTags.length) {
+        if (reqAiTags.length || excAiTags.length || aiFilterMode !== "all") {
           const itemTags = new Set(((it.data && it.data.tags) || []).map((x) => String(x).toLowerCase()));
+          if (aiFilterMode === "no-gen" && itemTags.has("ai gen")) return false;
+          if (aiFilterMode === "no-ai" && (itemTags.has("ai gen") || itemTags.has("ai sus"))) return false;
           for (const at of reqAiTags) if (!itemTags.has(at)) return false;
           for (const at of excAiTags) if (itemTags.has(at)) return false;
         }
@@ -1579,16 +1622,21 @@
       }
     }
 
-    const hasActiveFilter = Boolean(moreLikeItem) || query.length > 0 || activeCategory !== "ALL" || activeColors.size > 0 || aspect !== "ALL" || mood !== "ALL" || style !== "ALL";
+    const hasActiveFilter = Boolean(moreLikeItem) || query.length > 0 || activeCategory !== "ALL" || activeColors.size > 0 || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || aiFilterMode !== "all";
     const hasTrayFilter = query.length > 0 || activeColors.size > 0 || aspect !== "ALL" || mood !== "ALL" || style !== "ALL" || sort !== "random";
+    const hasAdvFilter = activeColors.size > 0 || mood !== "ALL" || style !== "ALL";
     const dot = $("filterActiveDot");
     if (dot) dot.hidden = !hasTrayFilter;
+    if (deskFilterDot) deskFilterDot.hidden = !hasAdvFilter;
     if (dockFilterDot) dockFilterDot.hidden = !hasTrayFilter;
+    syncDeskControls();
     if (metaBar) metaBar.hidden = !hasActiveFilter;
     if (resultsCount) {
       if (moreLikeItem) resultsCount.textContent = `Similar to ${moreLikeItem._title}`;
-      else if (activeCategory !== "ALL") resultsCount.textContent = activeCategory;
+      else if (activeCategory !== "ALL") resultsCount.textContent = formatCatLabel(activeCategory);
       else if (aspect === "fit") resultsCount.textContent = "Fits your screen";
+      else if (aiFilterMode === "no-gen") resultsCount.textContent = "AI Gen hidden";
+      else if (aiFilterMode === "no-ai") resultsCount.textContent = "AI hidden";
       else resultsCount.textContent = "Filtered view";
     }
     if (!moreLikeItem) syncFilterUrl();
@@ -3380,6 +3428,67 @@
       setSearchDrawerOpen(!searchDrawer.classList.contains("open"));
     });
   }
+  if (deskFilterBtn && searchDrawer) {
+    deskFilterBtn.addEventListener("click", () => {
+      setSearchDrawerOpen(!searchDrawer.classList.contains("open"));
+    });
+  }
+  if (deskSearchInput) {
+    deskSearchInput.addEventListener("input", () => {
+      searchInput.value = deskSearchInput.value;
+      if (deskSearchClear) deskSearchClear.hidden = deskSearchInput.value.trim().length === 0;
+      clearTimeout(searchTimer);
+      moreLikeItem = null; moreLikeList = null;
+      searchTimer = setTimeout(applyFilters, 150);
+    });
+    deskSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        searchInput.value = deskSearchInput.value;
+        recordRecentSearch(deskSearchInput.value);
+        applyFilters();
+      } else if (e.key === "Escape") {
+        if (deskSearchInput.value) {
+          deskSearchInput.value = "";
+          searchInput.value = "";
+          if (deskSearchClear) deskSearchClear.hidden = true;
+          applyFilters();
+        } else {
+          deskSearchInput.blur();
+        }
+      }
+    });
+  }
+  if (deskSearchClear) {
+    deskSearchClear.addEventListener("click", () => {
+      moreLikeItem = null; moreLikeList = null;
+      searchInput.value = "";
+      if (deskSearchInput) { deskSearchInput.value = ""; deskSearchInput.focus(); }
+      deskSearchClear.hidden = true;
+      applyFilters();
+    });
+  }
+  if (deskSortSelect) {
+    deskSortSelect.addEventListener("change", () => {
+      sortSelect.value = deskSortSelect.value;
+      if (sortSelect.value === "random") shuffleSeed = ((Date.now() ^ (Math.random() * 0xffffffff)) >>> 0) || 1;
+      applyFilters();
+    });
+  }
+  if (deskAspectSelect) {
+    deskAspectSelect.addEventListener("change", () => {
+      aspectFilter.value = deskAspectSelect.value;
+      applyFilters();
+    });
+  }
+  if (deskAiBtn) {
+    syncDeskAiBtn();
+    deskAiBtn.addEventListener("click", () => {
+      aiFilterMode = aiFilterMode === "all" ? "no-gen" : aiFilterMode === "no-gen" ? "no-ai" : "all";
+      try { localStorage.setItem(AI_FILTER_KEY, aiFilterMode); } catch {}
+      syncDeskAiBtn();
+      applyFilters();
+    });
+  }
 
   for (const el of [aspectFilter, moodFilter, styleFilter]) el.addEventListener("change", applyFilters);
   sortSelect.addEventListener("change", () => {
@@ -3893,7 +4002,8 @@
       } else if (!inField && low === "z") toggleZoom();
     } else if (e.key === "/" && !inField) {
       e.preventDefault();
-      setSearchDrawerOpen(true);
+      if (deskSearchInput && window.innerWidth >= 1024) deskSearchInput.focus();
+      else setSearchDrawerOpen(true);
     } else if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains("open")) {
       setSearchDrawerOpen(false);
     }

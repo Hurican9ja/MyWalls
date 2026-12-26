@@ -449,6 +449,165 @@ select.filter-select {
 select.filter-select:hover { background: var(--md-surface-highest); }
 select.filter-select option { background: var(--surface-solid); color: var(--text); }
 
+/* Desktop Inline Search Bar & Sub-Bar Controls (shown >= 1024px) */
+.desk-search-bar,
+.desk-sub-controls { display: none; }
+
+@media (min-width: 1024px) {
+  .desk-only-search { display: none !important; }
+  .header-inner {
+    height: 64px;
+    gap: 18px;
+    padding: 0 22px;
+  }
+  .desk-search-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 320px;
+    max-width: 520px;
+    height: 42px;
+    padding: 0 6px 0 14px;
+    border-radius: var(--shape-full);
+    background: var(--md-surface-container);
+    border: 0;
+    transition: background 0.18s var(--m3e-effects-fast), box-shadow 0.18s var(--m3e-effects-fast);
+  }
+  .desk-search-bar:hover { background: var(--md-surface-high); }
+  .desk-search-bar:focus-within {
+    background: var(--md-surface-high);
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .desk-search-ico { color: var(--text-muted); flex-shrink: 0; }
+  .desk-search-bar input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+  }
+  .desk-search-bar input::placeholder { color: var(--text-dim); opacity: 0.9; }
+  .desk-search-bar input::-webkit-search-cancel-button { display: none; }
+  .desk-search-kbd {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: var(--md-surface-highest);
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .desk-search-bar:focus-within .desk-search-kbd,
+  .desk-search-bar:has(.desk-search-clear:not([hidden])) .desk-search-kbd { display: none; }
+  .desk-search-clear {
+    width: 28px; height: 28px;
+    border: 0; border-radius: 50%;
+    background: var(--md-surface-highest);
+    color: var(--text);
+    display: grid; place-items: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .desk-search-clear[hidden] { display: none; }
+  .desk-filter-btn {
+    position: relative;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--shape-full);
+    background: var(--md-surface-highest);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.22s var(--m3e-spatial-fast);
+  }
+  .desk-filter-btn:hover,
+  .desk-filter-btn.is-open {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+  }
+  .desk-filter-btn:active { transform: scale(0.95); }
+  .desk-filter-btn .filter-active-dot {
+    top: 2px; right: 2px;
+  }
+
+  /* Full-width balanced Desktop Sub-Bar */
+  .cat-strip-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 22px 10px;
+  }
+  .cat-strip-wrap .chips-row {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 2px 6px 0;
+    margin: 0;
+    gap: 6px;
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  }
+  .cat-strip-wrap .chip {
+    padding: 7px 14px;
+    font-size: 13px;
+    border-radius: 10px;
+    border: 0;
+    background: var(--md-surface-container);
+  }
+  .cat-strip-wrap .chip.active {
+    padding: 7px 16px;
+    border-radius: var(--shape-full);
+    background: var(--chip-active-bg);
+    color: var(--chip-active-ink);
+  }
+  .desk-sub-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .desk-sub-select,
+  .desk-ai-btn {
+    height: 34px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: var(--shape-full);
+    background: var(--md-surface-container);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.22s var(--m3e-spatial-fast);
+  }
+  .desk-sub-select { padding: 0 10px 0 12px; }
+  .desk-sub-select option { background: var(--surface-solid); color: var(--text); }
+  .desk-sub-select:hover,
+  .desk-ai-btn:hover { background: var(--md-surface-highest); }
+  .desk-ai-btn:active { transform: scale(0.95); }
+  .desk-ai-btn.active {
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+  }
+  .desk-nav { margin-left: auto; }
+  /* Hide redundant search box inside the Filters drawer on desktop (inline bar is right above) */
+  .search-drawer .search-box { display: none; }
+  .search-drawer .extra-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search-drawer #sortSelect,
+  .search-drawer #aspectFilter { display: none; }
+}
+
 /* M3E Expressive Category Chips (Rounded rect → morphs to full pill on select!) */
 .cat-strip-wrap {
   max-width: 1580px; margin: 0 auto;
@@ -2027,19 +2186,19 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .bento-showcase:not([hidden]) {
     display: block;
     max-width: 1896px;
-    margin: 12px auto 4px;
-    padding: 14px 14px 16px;
-    background: var(--md-surface-container);
-    border: 1px solid var(--md-outline-variant);
-    border-radius: 20px;
-    box-shadow: var(--elev-1);
+    margin: 18px auto 6px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   @media (max-width: 1920px) {
-    .bento-showcase:not([hidden]) { margin-left: 12px; margin-right: 12px; }
+    .bento-showcase:not([hidden]) { margin-left: 16px; margin-right: 16px; }
   }
   .feed-eyebrow:not([hidden]) {
     display: flex; align-items: center; gap: 12px;
-    padding: 14px 2px 10px;
+    padding: 18px 2px 10px;
     font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--text-dim);
   }
@@ -2048,16 +2207,20 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   }
   .bento-head {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin: 0 2px 12px;
+    gap: 12px; margin: 0 2px 12px;
   }
   .bento-eyebrow {
     font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
-    text-transform: uppercase; color: var(--text);
+    text-transform: uppercase; color: var(--text-dim);
+    display: inline-flex; align-items: center; gap: 12px; flex: 1;
+  }
+  .bento-eyebrow::after {
+    content: ""; flex: 1; height: 1px; background: var(--md-outline-variant);
   }
   .bento-shuffle-btn {
     display: inline-flex; align-items: center; gap: 6px;
     border: 0; border-radius: var(--shape-full); padding: 6px 13px;
-    background: var(--md-surface-highest); color: var(--text);
+    background: var(--md-surface-container); color: var(--text);
     font-size: 12px; font-weight: 700; cursor: pointer;
     transition: background 0.14s ease, color 0.14s ease, transform 0.24s var(--m3e-spatial-fast);
   }
@@ -2067,11 +2230,11 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
     display: grid;
     grid-template-columns: 1.55fr 0.72fr 0.72fr 1.2fr;
     gap: 10px;
-    height: clamp(205px, 21vw, 286px);
+    height: clamp(210px, 21vw, 290px);
   }
   .bento-tile {
     position: relative; border: 0; padding: 0; margin: 0;
-    border-radius: 12px; overflow: hidden; cursor: pointer;
+    border-radius: 16px; overflow: hidden; cursor: pointer;
     background: var(--card-bg); display: block; width: 100%; height: 100%;
     text-align: left;
   }
@@ -2318,6 +2481,61 @@ html[data-theme="frosted-glass"] body.header-solid .site-header .desk-nav button
     backdrop-filter: none;
   }
 }
+/* Frosted Glass: desktop inline search bar, sub-bar controls, and borderless Bento showcase */
+html[data-theme="frosted-glass"] .bento-showcase:not([hidden]) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="frosted-glass"] .desk-search-bar,
+html[data-theme="frosted-glass"] .desk-sub-select,
+html[data-theme="frosted-glass"] .desk-ai-btn:not(.active) {
+  background: var(--fg-glass);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
+}
+html[data-theme="frosted-glass"] .desk-search-bar:hover,
+html[data-theme="frosted-glass"] .desk-sub-select:hover,
+html[data-theme="frosted-glass"] .desk-ai-btn:not(.active):hover {
+  background: var(--fg-glass-hover);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+html[data-theme="frosted-glass"] .desk-filter-btn:not(.is-open) {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.94);
+}
+html[data-theme="frosted-glass"] .desk-filter-btn:hover,
+html[data-theme="frosted-glass"] .desk-filter-btn.is-open,
+html[data-theme="frosted-glass"] .desk-ai-btn.active {
+  background: var(--fg-glass-active);
+  color: #ffffff;
+  border: 1px solid var(--fg-glass-border-hi);
+}
+html[data-theme="frosted-glass"] .desk-search-kbd,
+html[data-theme="frosted-glass"] .desk-search-clear {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.82);
+}
+html[data-theme="frosted-glass"] .desk-search-clear:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+html[data-theme="frosted-glass"] .cat-strip-wrap .chip:not(.active) {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="frosted-glass"] .cat-strip-wrap .chip.active {
+  border: 1px solid var(--fg-glass-border-hi);
+}
+html[data-theme="frosted-glass"] body.header-solid .site-header .desk-search-bar,
+html[data-theme="frosted-glass"] body.header-solid .site-header .desk-sub-select,
+html[data-theme="frosted-glass"] body.header-solid .site-header .desk-ai-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Edge-to-edge scrolling chip row with generous shadow clearance (no clipped rectangle!) */
 html[data-theme="frosted-glass"] .cat-strip-wrap {
   padding: 0;
@@ -2328,8 +2546,18 @@ html[data-theme="frosted-glass"] .chips-row {
   margin-bottom: -8px;
   gap: 8px;
 }
+@media (min-width: 1024px) {
+  html[data-theme="frosted-glass"] .cat-strip-wrap {
+    padding: 0 22px 10px;
+  }
+  html[data-theme="frosted-glass"] .cat-strip-wrap .chips-row {
+    padding: 6px 2px 6px 0;
+    margin: 0;
+    gap: 6px;
+  }
+}
 @media (min-width: 1581px) {
-  html[data-theme="frosted-glass"] .cat-strip-wrap { max-width: 1580px; }
+  html[data-theme="frosted-glass"] .cat-strip-wrap { max-width: 1920px; }
 }
 html[data-theme="frosted-glass"] .search-drawer {
   background: rgba(16, 16, 20, 0.56);
@@ -2360,7 +2588,6 @@ html[data-theme="frosted-glass"] .icon-action,
 html[data-theme="frosted-glass"] .mode-pill-btn:not(.active),
 html[data-theme="frosted-glass"] body:not(.header-solid) .mode-pill-btn:not(.active),
 html[data-theme="frosted-glass"] .desk-nav button:not(.active),
-html[data-theme="frosted-glass"] .bento-showcase:not([hidden]),
 html[data-theme="frosted-glass"] .meta-reset:not(.is-copied),
 html[data-theme="frosted-glass"] .hero-cat-pill,
 html[data-theme="frosted-glass"] .hero-nav-btn,
@@ -3050,6 +3277,9 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn:ho
 .chip:focus-visible,
 .mode-pill-btn:focus-visible,
 .desk-nav button:focus-visible,
+.desk-search-bar:focus-within,
+.desk-sub-select:focus-visible,
+.desk-ai-btn:focus-visible,
 .bnav-btn:focus-visible,
 .dock-search-btn:focus-visible,
 .theme-card:focus-visible,
@@ -3126,6 +3356,10 @@ html[data-theme="frosted-glass"][data-glass-quality="light"] .circle-glass,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .icon-action,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .mode-pill-btn,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-nav button,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-search-bar,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-sub-select,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-ai-btn,
+html[data-theme="frosted-glass"][data-glass-quality="light"] .desk-filter-btn,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .chip,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .bento-showcase,
 html[data-theme="frosted-glass"][data-glass-quality="light"] .meta-reset,
