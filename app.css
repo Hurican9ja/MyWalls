@@ -2143,10 +2143,10 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .viewer-card-actions .viewer-circle-sm, .sheet-actions .viewer-circle-sm { width: 44px; height: 44px; }
   .viewer-download-cta { height: 44px; padding: 0 12px; gap: 6px; }
   @media (max-width: 430px) {
-    /* Admin Details has 5 circles + Apply: wrap cleanly so every button keeps >= 44px touch target */
-    .sheet-actions:has(.admin-del-btn) { flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    /* Admin Details has 5 circles + Apply: balanced 12px rhythm + full 44px touch targets */
+    .sheet-actions:has(.admin-del-btn) { flex-wrap: wrap; justify-content: center; gap: 12px; }
     .sheet-actions:has(.admin-del-btn) .viewer-circle-sm { width: 44px; height: 44px; }
-    .sheet-actions:has(.admin-del-btn) .viewer-download-cta { flex: 1 0 100%; height: 46px; }
+    .sheet-actions:has(.admin-del-btn) .viewer-download-cta { flex: 1 0 100%; height: 48px; }
     .viewer-card-actions:has(.admin-del-btn) .viewer-download-cta svg { display: none; }
     .viewer-card-actions:has(.admin-del-btn) .viewer-download-cta { gap: 0; padding: 0 10px; }
   }
@@ -2709,11 +2709,18 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color #deskInfoBtn.active {
   color: var(--v-on-prim-cont);
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-download-cta,
-html[data-theme="frosted-glass"] .viewer.has-dyn-color .desk-dl-pill,
-html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions #sheetDownloadBtn {
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .desk-dl-pill {
   background: var(--v-accent);
   color: var(--v-on-accent);
   border-color: transparent;
+}
+/* Only promote Download circle to primary accent on desktop where Apply is hidden */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions #sheetDownloadBtn {
+    background: var(--v-accent);
+    color: var(--v-on-accent);
+    border-color: transparent;
+  }
 }
 /* Progressive upward-fading frosted blur sheet behind sticky Viewer Details action bar (zero hard seam!) */
 html[data-theme="frosted-glass"] .sheet-actions {

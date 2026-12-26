@@ -3547,6 +3547,7 @@
   let touchStartY = 0;
   let touchDraggingX = false;
   let touchDraggingY = false;
+  let touchDraggingUp = false;
   let panStartX = 0;
   let panStartY = 0;
   let panBaseX = 0;
@@ -3605,6 +3606,7 @@
       touchStartY = e.touches[0].clientY;
       touchDraggingX = false;
       touchDraggingY = false;
+      touchDraggingUp = false;
       if (zoomPan.zoomed) {
         panStartX = touchStartX;
         panStartY = touchStartY;
@@ -3653,7 +3655,7 @@
     const dx = e.touches[0].clientX - touchStartX;
     const dy = e.touches[0].clientY - touchStartY;
     if (Math.abs(dy) > 18) touchMovedThisGesture = true;
-    if (!touchDraggingX && !touchDraggingY && !modalBackdrop.classList.contains("in-details") && dy > 22 && dy > Math.abs(dx) * 1.3) {
+    if (!touchDraggingX && !touchDraggingY && !touchDraggingUp && !modalBackdrop.classList.contains("in-details") && dy > 22 && dy > Math.abs(dx) * 1.3) {
       touchDraggingY = true;
       touchMovedThisGesture = true;
       lastTouchTapHandledAt = Date.now();
@@ -3661,6 +3663,20 @@
       lastTapAt = 0;
       modalImg.classList.add("dragging");
       modalImg.style.transition = "none";
+    }
+    if (!touchDraggingX && !touchDraggingY && !touchDraggingUp && !modalBackdrop.classList.contains("in-details") && dy < -22 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      touchDraggingUp = true;
+      touchMovedThisGesture = true;
+      lastTouchTapHandledAt = Date.now();
+      clearTimeout(tapTimer);
+      lastTapAt = 0;
+      modalImg.classList.add("dragging");
+      modalImg.style.transition = "none";
+    }
+    if (touchDraggingUp) {
+      const lift = Math.max(-52, dy * 0.25);
+      modalImg.style.transform = `translate3d(0, ${lift}px, 0)`;
+      return;
     }
     if (touchDraggingY) {
       const clampedDy = Math.max(0, dy);
@@ -3725,7 +3741,16 @@
     }
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (touchDraggingX || touchDraggingY) lastTouchTapHandledAt = Date.now();
+    if (touchDraggingX || touchDraggingY || touchDraggingUp) lastTouchTapHandledAt = Date.now();
+    if (touchDraggingUp) {
+      touchDraggingUp = false;
+      modalImg.classList.remove("dragging");
+      modalImg.style.transition = SWIPE_EASE;
+      modalImg.style.transform = "translate3d(0, 0, 0)";
+      setTimeout(() => { if (!touchDraggingY && !touchDraggingX && !touchDraggingUp && !slideBusy) modalImg.style.transition = ""; }, 440);
+      if (dy < -65) openDetailsSheet();
+      return;
+    }
     if (touchDraggingY) {
       touchDraggingY = false;
       modalImg.classList.remove("dragging");
