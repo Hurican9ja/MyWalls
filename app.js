@@ -46,8 +46,9 @@
   const GRID_DENSITY_KEY = "mywalls_grid_density_v1";
   const DESIGN_STYLE_KEY = "mywalls_design_v1";
   const CUSTOM_FONT_KEY = "mywalls_font_v1";
-  const DESIGN_STYLES = new Set(["m3e", "cyberpunk", "retro", "brutalist", "pixel"]);
-  const DESIGN_DEFAULT_FONTS = { m3e: "", cyberpunk: "Chakra Petch", retro: "VT323", brutalist: "Space Grotesk", pixel: "Pixelify Sans" };
+  const DESIGN_STYLES = new Set(["m3e", "cyberpunk", "retro", "brutalist", "pixel", "editorial", "minimal", "soft", "terminal", "y2k", "arcade"]);
+  const DESIGN_LABELS = { m3e: "M3E", cyberpunk: "Cyberpunk", retro: "Retro", brutalist: "Brutalist", pixel: "Pixel", editorial: "Editorial", minimal: "Minimal", soft: "Soft UI", terminal: "Terminal", y2k: "Y2K", arcade: "Arcade" };
+  const DESIGN_DEFAULT_FONTS = { m3e: "", cyberpunk: "Chakra Petch", retro: "VT323", brutalist: "Space Grotesk", pixel: "Pixelify Sans", editorial: "Fraunces", minimal: "Inter", soft: "Nunito", terminal: "JetBrains Mono", y2k: "Syne", arcade: "Silkscreen" };
   const SYS_DARK_KEY = "mywalls_sys_dark_v1";
   const SYS_LIGHT_KEY = "mywalls_sys_light_v1";
   const POPULAR_SEARCHES = ["amoled", "minimal", "anime", "cyberpunk", "cozy", "nature", "cars", "dark"];
@@ -3152,9 +3153,15 @@
   $("closeSettings").addEventListener("click", closeSettings);
   settingsBackdrop.addEventListener("click", (e) => { if (e.target === settingsBackdrop) closeSettings(); });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && settingsBackdrop.classList.contains("open")) {
-      if (settingsThemesView && !settingsThemesView.hidden) backToSettingsMain();
-      else closeSettings();
+    if (e.key === "Escape") {
+      if (fontBrowserBackdrop && fontBrowserBackdrop.classList.contains("open")) {
+        closeFontBrowser();
+        return;
+      }
+      if (settingsBackdrop.classList.contains("open")) {
+        if (settingsThemesView && !settingsThemesView.hidden) backToSettingsMain();
+        else closeSettings();
+      }
     }
   });
 
@@ -3761,7 +3768,7 @@
     if (s === "m3e") delete document.documentElement.dataset.design;
     else document.documentElement.dataset.design = s;
     try { localStorage.setItem(DESIGN_STYLE_KEY, s); } catch {}
-    document.querySelectorAll(".design-btn").forEach((b) => {
+    document.querySelectorAll("#designStyleRow .design-btn").forEach((b) => {
       const on = b.dataset.design === s;
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", String(on));
@@ -3769,13 +3776,13 @@
     if (opts.pairFont && Object.prototype.hasOwnProperty.call(DESIGN_DEFAULT_FONTS, s)) {
       applyGoogleFont(DESIGN_DEFAULT_FONTS[s], { silent: true });
     }
-    if (!opts.silent) showToast(`Design: ${s === "m3e" ? "M3E" : s.charAt(0).toUpperCase() + s.slice(1)}`);
+    if (!opts.silent) showToast(`Design: ${DESIGN_LABELS[s] || s}`);
   }
   let savedDesign = "m3e";
   try { const d = localStorage.getItem(DESIGN_STYLE_KEY); if (d && DESIGN_STYLES.has(d)) savedDesign = d; } catch {}
   setDesignStyle(savedDesign, { silent: true });
   try { syncFontUI(localStorage.getItem(CUSTOM_FONT_KEY) || ""); } catch {}
-  document.querySelectorAll(".design-btn").forEach((btn) => {
+  document.querySelectorAll("#designStyleRow .design-btn").forEach((btn) => {
     btn.addEventListener("click", () => setDesignStyle(btn.dataset.design, { pairFont: true }));
   });
   if (fontPresetSelect) {
@@ -3790,6 +3797,185 @@
   if (resetFontBtn) {
     resetFontBtn.addEventListener("click", () => applyGoogleFont(""));
   }
+
+  // Full Google Fonts Browser (lazy-loads all 1,961 families from ./google-fonts.json?v=101 on open)
+  const browseFontsBtn = $("browseFontsBtn");
+  const fontBrowserBackdrop = $("fontBrowserBackdrop");
+  const closeFontBrowserBtn = $("closeFontBrowser");
+  const fontBrowserSearch = $("fontBrowserSearch");
+  const fontBrowserList = $("fontBrowserList");
+  const fontBrowserCount = $("fontBrowserCount");
+  const fontBrowserMore = $("fontBrowserMore");
+  const fontBrowserReset = $("fontBrowserReset");
+  const FONT_CAT_NAMES = { s: "Sans", e: "Serif", d: "Display", m: "Mono", h: "Script" };
+  let allGoogleFonts = null;
+  let fontBrowserCat = "";
+  let fontBrowserShown = 48;
+  let fontBrowserFiltered = [];
+  const loadedPreviewFonts = new Set();
+  let pendingPreviewQueue = new Set();
+  let previewFlushTimer = null;
+  let fontRowObserver = null;
+
+  function flushFontPreviews() {
+    previewFlushTimer = null;
+    if (!pendingPreviewQueue.size) return;
+    const batch = [...pendingPreviewQueue];
+    pendingPreviewQueue.clear();
+    const families = batch.map((n) => `family=${encodeURIComponent(n).replace(/%20/g, "+")}`).join("&");
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = `https://fonts.googleapis.com/css2?${families}&text=${encodeURIComponent("MyWallsAaBb123")}&display=swap`;
+    document.head.appendChild(link);
+  }
+  function queueFontPreview(name) {
+    if (!name || loadedPreviewFonts.has(name)) return;
+    loadedPreviewFonts.add(name);
+    pendingPreviewQueue.add(name);
+    if (!previewFlushTimer) previewFlushTimer = setTimeout(flushFontPreviews, 90);
+  }
+  function getActiveFontName() {
+    try { return localStorage.getItem(CUSTOM_FONT_KEY) || ""; } catch { return ""; }
+  }
+  function renderFontBrowserList(resetScroll = false) {
+    if (!fontBrowserList || !allGoogleFonts) return;
+    const q = (fontBrowserSearch ? fontBrowserSearch.value : "").trim().toLowerCase();
+    fontBrowserFiltered = allGoogleFonts.filter((item) => {
+      if (fontBrowserCat && item.c !== fontBrowserCat) return false;
+      if (q && !item.n.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (fontBrowserCount) {
+      fontBrowserCount.textContent = `${fontBrowserFiltered.length} of ${allGoogleFonts.length} Google Fonts`;
+    }
+    if (fontRowObserver) fontRowObserver.disconnect();
+    fontRowObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const name = entry.target.dataset.font;
+        if (name) queueFontPreview(name);
+        fontRowObserver.unobserve(entry.target);
+      }
+    }, { root: fontBrowserList, rootMargin: "180px" });
+
+    const slice = fontBrowserFiltered.slice(0, fontBrowserShown);
+    const active = getActiveFontName();
+    fontBrowserList.innerHTML = "";
+    if (!slice.length) {
+      const empty = document.createElement("div");
+      empty.className = "font-browser-empty";
+      empty.textContent = "No matching fonts found.";
+      fontBrowserList.appendChild(empty);
+    } else {
+      const frag = document.createDocumentFragment();
+      for (const item of slice) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `font-row${active === item.n ? " active" : ""}`;
+        btn.dataset.font = item.n;
+        btn.setAttribute("role", "option");
+        btn.setAttribute("aria-selected", String(active === item.n));
+
+        const head = document.createElement("div");
+        head.className = "font-row-head";
+        const nameEl = document.createElement("span");
+        nameEl.className = "font-row-name";
+        nameEl.textContent = item.n;
+        const catEl = document.createElement("span");
+        catEl.className = "font-row-cat";
+        catEl.textContent = FONT_CAT_NAMES[item.c] || "Sans";
+        head.append(nameEl, catEl);
+
+        const sample = document.createElement("span");
+        sample.className = "font-row-sample";
+        sample.style.fontFamily = `${JSON.stringify(item.n)}, "Plus Jakarta Sans", sans-serif`;
+        sample.textContent = "MyWalls Aa Bb 123";
+
+        btn.append(head, sample);
+        btn.addEventListener("click", () => {
+          applyGoogleFont(item.n);
+          fontBrowserList.querySelectorAll(".font-row.active").forEach((el) => {
+            el.classList.remove("active");
+            el.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+        });
+        frag.appendChild(btn);
+        fontRowObserver.observe(btn);
+      }
+      fontBrowserList.appendChild(frag);
+    }
+    if (fontBrowserMore) {
+      const rem = fontBrowserFiltered.length - slice.length;
+      fontBrowserMore.hidden = rem <= 0;
+      if (rem > 0) fontBrowserMore.textContent = `Show more (${rem} left)`;
+    }
+    if (resetScroll) fontBrowserList.scrollTop = 0;
+  }
+  async function openFontBrowser() {
+    if (!fontBrowserBackdrop) return;
+    fontBrowserBackdrop.classList.add("open");
+    fontBrowserBackdrop.setAttribute("aria-hidden", "false");
+    setTimeout(() => { try { fontBrowserSearch && fontBrowserSearch.focus(); } catch {} }, 40);
+    if (!allGoogleFonts) {
+      if (fontBrowserCount) fontBrowserCount.textContent = "Loading catalog…";
+      try {
+        const res = await fetch("./google-fonts.json?v=101");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        allGoogleFonts = await res.json();
+      } catch {
+        if (fontBrowserCount) fontBrowserCount.textContent = "Could not load catalog";
+        return;
+      }
+    }
+    fontBrowserShown = 48;
+    renderFontBrowserList(true);
+  }
+  function closeFontBrowser() {
+    if (!fontBrowserBackdrop) return;
+    fontBrowserBackdrop.classList.remove("open");
+    fontBrowserBackdrop.setAttribute("aria-hidden", "true");
+    if (fontRowObserver) { fontRowObserver.disconnect(); fontRowObserver = null; }
+  }
+  if (browseFontsBtn) browseFontsBtn.addEventListener("click", openFontBrowser);
+  if (closeFontBrowserBtn) closeFontBrowserBtn.addEventListener("click", closeFontBrowser);
+  if (fontBrowserBackdrop) {
+    fontBrowserBackdrop.addEventListener("click", (e) => { if (e.target === fontBrowserBackdrop) closeFontBrowser(); });
+  }
+  if (fontBrowserSearch) {
+    let fTimer = null;
+    fontBrowserSearch.addEventListener("input", () => {
+      clearTimeout(fTimer);
+      fTimer = setTimeout(() => { fontBrowserShown = 48; renderFontBrowserList(true); }, 100);
+    });
+  }
+  if (fontBrowserMore) {
+    fontBrowserMore.addEventListener("click", () => { fontBrowserShown += 48; renderFontBrowserList(false); });
+  }
+  if (fontBrowserReset) {
+    fontBrowserReset.addEventListener("click", () => {
+      applyGoogleFont("");
+      if (fontBrowserList) {
+        fontBrowserList.querySelectorAll(".font-row.active").forEach((el) => {
+          el.classList.remove("active");
+          el.setAttribute("aria-selected", "false");
+        });
+      }
+    });
+  }
+  document.querySelectorAll(".font-cat-row [data-fcat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fontBrowserCat = btn.dataset.fcat || "";
+      document.querySelectorAll(".font-cat-row [data-fcat]").forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      fontBrowserShown = 48;
+      renderFontBrowserList(true);
+    });
+  });
 
   if (deskInfoBtn) deskInfoBtn.addEventListener("click", scrollToDetails);
   $("detailsBtn").addEventListener("click", openDetailsSheet);

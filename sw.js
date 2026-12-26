@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v100";
+const SHELL_CACHE = "mywalls-pwa-v101";
 const DATA_CACHE = "mywalls-data-v1";
 const FAV_CACHE = "mywalls-favs-v2";
 const _cachePromises = Object.create(null);
@@ -14,8 +14,8 @@ const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
-  "./app.css?v=100",
-  "./app.js?v=100",
+  "./app.css?v=101",
+  "./app.js?v=101",
   "./admin-upload.js?v=89",
   "./manifest.webmanifest",
   "./manifest-admin.webmanifest",
@@ -152,7 +152,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === self.location.origin) {
     const isNav = req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/");
     const isImmutableShell =
-      (url.searchParams.has("v") && /\.(css|js)$/.test(url.pathname)) ||
+      (url.searchParams.has("v") && /\.(css|js|json)$/.test(url.pathname)) ||
       /\.(svg|png|webp|ico)$/.test(url.pathname);
     if (isImmutableShell && !isNav) {
       event.respondWith(

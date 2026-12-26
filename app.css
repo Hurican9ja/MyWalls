@@ -3815,22 +3815,81 @@ html[data-theme="frosted-glass"][data-glass-quality="light"] .os-mac-dock {
    ========================================================================== */
 .settings-row-col { flex-direction: column; align-items: stretch; gap: 10px; }
 .design-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-.design-btn {
+.design-btn,
+.fcat-btn {
   flex: 1 1 auto; min-width: 72px; height: 34px; padding: 0 12px;
   border: 0; border-radius: var(--shape-full);
   background: var(--md-surface-highest); color: var(--text-muted);
   font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
 }
-.design-btn:hover { color: var(--text); }
-.design-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.design-btn:hover,
+.fcat-btn:hover { color: var(--text); }
+.design-btn.active,
+.fcat-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.font-preset-row { display: flex; align-items: center; gap: 8px; }
+.font-preset-row .filter-select { flex: 1; min-width: 0; }
+.font-preset-row .btn { flex-shrink: 0; white-space: nowrap; }
 .font-custom-row { display: flex; align-items: center; gap: 8px; }
 .font-custom-input {
   flex: 1; min-width: 0; height: 36px; padding: 0 12px;
   border: 0; border-radius: 12px; background: var(--input-bg);
   color: var(--text); font-family: inherit; font-size: 13px; font-weight: 500; outline: none;
 }
-.font-custom-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.font-custom-input:focus,
+.font-custom-input:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* Google Fonts Browser modal (reuses .modal-backdrop/.settings-modal for M3E + Frosted Glass parity) */
+.font-browser-backdrop { z-index: 160; }
+.font-browser-modal {
+  max-width: 620px; width: min(94vw, 620px); max-height: min(86dvh, 720px);
+  display: flex; flex-direction: column; overflow: hidden; padding: 0 !important;
+}
+.font-browser-head { padding: 18px 20px 10px; flex-shrink: 0; }
+.font-browser-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.font-browser-controls { display: flex; flex-direction: column; gap: 10px; padding: 0 20px 12px; flex-shrink: 0; }
+.font-browser-controls .font-custom-input { width: 100%; height: 40px; padding: 0 14px; border-radius: var(--shape-full); flex: none; }
+.font-cat-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.font-cat-row .fcat-btn { flex: 0 0 auto; min-width: 0; height: 30px; padding: 0 12px; font-size: 12px; }
+.font-browser-list {
+  flex: 1; min-height: 220px; overflow-y: auto; padding: 4px 16px 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px;
+  align-content: start;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.font-browser-list::-webkit-scrollbar { display: none; }
+.font-row {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  width: 100%; padding: 12px 14px; border: 0; border-radius: 16px;
+  background: var(--md-surface-highest); color: var(--text);
+  text-align: left; cursor: pointer; font-family: inherit;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.font-row:hover { background: var(--chip-hover); }
+.font-row:active { transform: scale(0.98); }
+.font-row.active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+.font-row-head { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+.font-row-name { font-size: 12px; font-weight: 700; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.font-row-cat {
+  flex-shrink: 0; font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.04em; opacity: 0.65;
+}
+.font-row-sample {
+  font-size: 20px; line-height: 1.25; width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.font-browser-empty {
+  grid-column: 1 / -1; padding: 36px 16px; text-align: center;
+  color: var(--text-muted); font-size: 14px;
+}
+.font-browser-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 20px 16px; flex-shrink: 0;
+  border-top: 1px solid var(--border);
+}
 
 /* 1. Cyberpunk / HUD — chamfered corners, neon edge accents, sharp snap motion */
 html[data-design="cyberpunk"] .card,
@@ -3985,4 +4044,239 @@ html[data-design="pixel"] .card,
 html[data-design="pixel"] .bento-tile {
   outline: 2px solid rgba(255, 255, 255, 0.16);
   outline-offset: -2px;
+}
+
+/* 5. Editorial / Magazine — sharp hairline frames, serene airy luxury feel */
+html[data-design="editorial"] .card,
+html[data-design="editorial"] .bento-tile,
+html[data-design="editorial"] .settings-modal,
+html[data-design="editorial"] .upload-modal,
+html[data-design="editorial"] .viewer-card,
+html[data-design="editorial"] .viewer-sheet {
+  border-radius: 2px !important;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent) !important;
+  box-shadow: none !important;
+}
+html[data-design="editorial"] .chip,
+html[data-design="editorial"] .desk-nav button,
+html[data-design="editorial"] .desk-search-bar,
+html[data-design="editorial"] .desk-sub-select,
+html[data-design="editorial"] .desk-ai-btn,
+html[data-design="editorial"] .desk-filter-btn,
+html[data-design="editorial"] .btn,
+html[data-design="editorial"] .design-btn,
+html[data-design="editorial"] .density-btn,
+html[data-design="editorial"] .detail-tile,
+html[data-design="editorial"] .tag-btn {
+  border-radius: 2px !important;
+  letter-spacing: 0.03em;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent) !important;
+}
+html[data-design="editorial"] .chip.active,
+html[data-design="editorial"] .desk-nav button.active,
+html[data-design="editorial"] .design-btn.active {
+  border-color: var(--accent) !important;
+}
+html[data-design="editorial"] .brand-title,
+html[data-design="editorial"] .modal-title,
+html[data-design="editorial"] .viewer-title {
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+/* 6. Swiss Minimal — architectural 0px corners, flat hairlines, zero glow */
+html[data-design="minimal"] .card,
+html[data-design="minimal"] .bento-tile,
+html[data-design="minimal"] .settings-modal,
+html[data-design="minimal"] .upload-modal,
+html[data-design="minimal"] .viewer-sheet,
+html[data-design="minimal"] .viewer-card,
+html[data-design="minimal"] .dock-pill,
+html[data-design="minimal"] .chip,
+html[data-design="minimal"] .desk-nav button,
+html[data-design="minimal"] .desk-search-bar,
+html[data-design="minimal"] .desk-sub-select,
+html[data-design="minimal"] .desk-ai-btn,
+html[data-design="minimal"] .desk-filter-btn,
+html[data-design="minimal"] .btn,
+html[data-design="minimal"] .design-btn,
+html[data-design="minimal"] .density-btn,
+html[data-design="minimal"] .detail-tile,
+html[data-design="minimal"] .tag-btn,
+html[data-design="minimal"] .font-row,
+html[data-design="minimal"] .icon-action,
+html[data-design="minimal"] .viewer-circle-btn,
+html[data-design="minimal"] .viewer-circle-sm {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-design="minimal"] .chip,
+html[data-design="minimal"] .desk-nav button,
+html[data-design="minimal"] .desk-search-bar,
+html[data-design="minimal"] .desk-sub-select,
+html[data-design="minimal"] .desk-ai-btn,
+html[data-design="minimal"] .desk-filter-btn,
+html[data-design="minimal"] .detail-tile,
+html[data-design="minimal"] .settings-modal {
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent) !important;
+}
+html[data-design="minimal"] .card:hover,
+html[data-design="minimal"] .bento-tile:hover {
+  outline: 1px solid color-mix(in srgb, var(--text) 45%, transparent);
+  outline-offset: -1px;
+}
+
+/* 7. Soft UI (Clay / Neumorphic-lite) — pillowy rounded corners, gentle tactile depth */
+html[data-design="soft"] .card,
+html[data-design="soft"] .bento-tile {
+  border-radius: 26px !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+html[data-design="soft"] .settings-modal,
+html[data-design="soft"] .upload-modal,
+html[data-design="soft"] .viewer-sheet,
+html[data-design="soft"] .viewer-card {
+  border-radius: 30px !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+html[data-design="soft"] .chip,
+html[data-design="soft"] .desk-nav button,
+html[data-design="soft"] .desk-sub-select,
+html[data-design="soft"] .desk-ai-btn,
+html[data-design="soft"] .desk-filter-btn,
+html[data-design="soft"] .btn,
+html[data-design="soft"] .design-btn,
+html[data-design="soft"] .density-btn,
+html[data-design="soft"] .detail-tile,
+html[data-design="soft"] .font-row,
+html[data-design="soft"] .icon-action,
+html[data-design="soft"] .viewer-circle-btn,
+html[data-design="soft"] .viewer-circle-sm {
+  border-radius: 999px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16), inset 0 1.5px 0 rgba(255, 255, 255, 0.16) !important;
+}
+html[data-design="soft"] .detail-tile,
+html[data-design="soft"] .font-row {
+  border-radius: 20px !important;
+}
+html[data-design="soft"] .chip.active,
+html[data-design="soft"] .desk-nav button.active,
+html[data-design="soft"] .design-btn.active {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22), 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+
+/* 8. Terminal / CLI — monospace console geometry, dashed rules, crisp accent rim */
+html[data-design="terminal"] .card,
+html[data-design="terminal"] .bento-tile,
+html[data-design="terminal"] .settings-modal,
+html[data-design="terminal"] .upload-modal,
+html[data-design="terminal"] .viewer-sheet,
+html[data-design="terminal"] .viewer-card,
+html[data-design="terminal"] .dock-pill {
+  border-radius: 0 !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent) !important;
+  box-shadow: none !important;
+}
+html[data-design="terminal"] .chip,
+html[data-design="terminal"] .desk-nav button,
+html[data-design="terminal"] .desk-search-bar,
+html[data-design="terminal"] .desk-sub-select,
+html[data-design="terminal"] .desk-ai-btn,
+html[data-design="terminal"] .desk-filter-btn,
+html[data-design="terminal"] .btn,
+html[data-design="terminal"] .design-btn,
+html[data-design="terminal"] .density-btn,
+html[data-design="terminal"] .detail-tile,
+html[data-design="terminal"] .tag-btn,
+html[data-design="terminal"] .font-row,
+html[data-design="terminal"] .icon-action,
+html[data-design="terminal"] .viewer-circle-btn,
+html[data-design="terminal"] .viewer-circle-sm {
+  border-radius: 0 !important;
+  border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent) !important;
+  letter-spacing: 0.02em;
+}
+html[data-design="terminal"] .chip.active,
+html[data-design="terminal"] .desk-nav button.active,
+html[data-design="terminal"] .design-btn.active {
+  border-style: solid !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 32%, transparent) !important;
+}
+html[data-design="terminal"] .section-label::before { content: "> "; color: var(--accent); }
+html[data-design="terminal"] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.06) 3px 4px);
+  opacity: 0.45;
+}
+
+/* 9. Y2K Chrome — glossy specular pills, crisp metallic rim highlights, radiant active glow */
+html[data-design="y2k"] .card,
+html[data-design="y2k"] .bento-tile {
+  border-radius: 24px !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+html[data-design="y2k"] .chip,
+html[data-design="y2k"] .desk-nav button,
+html[data-design="y2k"] .desk-search-bar,
+html[data-design="y2k"] .desk-sub-select,
+html[data-design="y2k"] .desk-ai-btn,
+html[data-design="y2k"] .desk-filter-btn,
+html[data-design="y2k"] .btn,
+html[data-design="y2k"] .design-btn,
+html[data-design="y2k"] .density-btn,
+html[data-design="y2k"] .icon-action,
+html[data-design="y2k"] .viewer-circle-btn,
+html[data-design="y2k"] .viewer-circle-sm {
+  border-radius: 999px !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.08) 52%, rgba(255, 255, 255, 0.12) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+}
+html[data-design="y2k"] .chip.active,
+html[data-design="y2k"] .desk-nav button.active,
+html[data-design="y2k"] .design-btn.active {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+/* 10. Arcade Neon — chunky 6px frames, vivid double neon glow rings */
+html[data-design="arcade"] .card,
+html[data-design="arcade"] .bento-tile,
+html[data-design="arcade"] .settings-modal,
+html[data-design="arcade"] .upload-modal,
+html[data-design="arcade"] .viewer-sheet,
+html[data-design="arcade"] .viewer-card {
+  border-radius: 8px !important;
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent) !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+html[data-design="arcade"] .chip,
+html[data-design="arcade"] .desk-nav button,
+html[data-design="arcade"] .desk-search-bar,
+html[data-design="arcade"] .desk-sub-select,
+html[data-design="arcade"] .desk-ai-btn,
+html[data-design="arcade"] .desk-filter-btn,
+html[data-design="arcade"] .btn,
+html[data-design="arcade"] .design-btn,
+html[data-design="arcade"] .density-btn,
+html[data-design="arcade"] .detail-tile,
+html[data-design="arcade"] .tag-btn,
+html[data-design="arcade"] .font-row,
+html[data-design="arcade"] .icon-action,
+html[data-design="arcade"] .viewer-circle-btn,
+html[data-design="arcade"] .viewer-circle-sm {
+  border-radius: 6px !important;
+  border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent) !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55) !important;
+}
+html[data-design="arcade"] .chip.active,
+html[data-design="arcade"] .desk-nav button.active,
+html[data-design="arcade"] .design-btn.active {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 65%, transparent), 0 3px 0 rgba(0, 0, 0, 0.55) !important;
+}
+html[data-design="arcade"] .chip:active,
+html[data-design="arcade"] .btn:active,
+html[data-design="arcade"] .design-btn:active {
+  transform: translateY(2px) !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55) !important;
 }
