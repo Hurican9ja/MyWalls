@@ -1310,6 +1310,17 @@ main {
     border-left: 1px solid var(--md-outline-variant); padding: 18px 20px 0;
     gap: 12px; box-shadow: none;
   }
+  /* Keep 368px desktop Admin drawer balanced with zero right-edge Download clipping */
+  .viewer-sheet .sheet-actions:has(.admin-del-btn) {
+    flex-wrap: wrap; justify-content: center; gap: 12px;
+  }
+  .viewer-sheet .sheet-actions:has(.admin-del-btn) .viewer-circle-sm {
+    width: 44px; height: 44px;
+  }
+  .viewer-sheet .sheet-actions:has(.admin-del-btn) #sheetDownloadBtn {
+    flex: 1 0 100%; height: 46px; order: 10;
+  }
+  .viewer-sheet .kbd-hint { font-size: 12px; line-height: 1.45; padding-bottom: 4px; }
   .viewer-badge-pill {
     position: absolute; left: 50%; transform: translateX(-50%);
     max-width: 42vw; pointer-events: none;
@@ -2737,20 +2748,20 @@ html[data-theme="frosted-glass"] .sheet-actions {
 html[data-theme="frosted-glass"] .sheet-actions::before {
   content: "";
   position: absolute;
-  inset: -52px 0 0 0;
+  inset: -56px 0 0 0;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(
     to top,
-    rgba(10, 10, 14, 0.90) 0%,
-    rgba(10, 10, 14, 0.72) 52%,
-    rgba(10, 10, 14, 0.34) 80%,
+    rgba(10, 10, 14, 0.96) 0%,
+    rgba(10, 10, 14, 0.88) 48%,
+    rgba(10, 10, 14, 0.56) 72%,
     rgba(10, 10, 14, 0) 100%
   );
   -webkit-backdrop-filter: blur(26px) saturate(1.3);
   backdrop-filter: blur(26px) saturate(1.3);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 0%, #000 58%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 100%);
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions {
   background: transparent;
@@ -2760,13 +2771,13 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .sheet-actions::before {
   background: linear-gradient(
     to top,
     var(--v-glass-actions) 0%,
-    rgba(12, 12, 16, 0.68) 54%,
-    rgba(12, 12, 16, 0.30) 80%,
+    rgba(12, 12, 16, 0.84) 48%,
+    rgba(12, 12, 16, 0.52) 72%,
     rgba(12, 12, 16, 0) 100%
   );
 }
 html[data-theme="frosted-glass"] .sheet-actions .viewer-circle-sm:not(.fav-active) {
-  background: rgba(18, 18, 22, 0.66);
+  background: rgba(18, 18, 22, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.24);
 }
 html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .detail-tile,

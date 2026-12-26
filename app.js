@@ -1697,8 +1697,8 @@
     const w = Number(it.width);
     const h = Number(it.height);
     const raw = w > 0 && h > 0 ? w / h : (it._src === "pc" ? 16 / 9 : 9 / 19);
-    // Desktop justified rows keep natural uncropped proportions; mobile clamps tightly
-    return forJustified ? Math.max(0.46, Math.min(2.45, raw)) : Math.max(0.50, Math.min(1.85, raw));
+    // Desktop justified rows balance mixed PC/mobile ratios so portrait cards never crush into thin slivers
+    return forJustified ? Math.max(0.68, Math.min(2.35, raw)) : Math.max(0.50, Math.min(1.85, raw));
   }
 
   function shortestColIdx() {
