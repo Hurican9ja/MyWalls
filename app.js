@@ -4429,6 +4429,25 @@
   }, { passive: true });
   toTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
+  // Launch splash controller (plays once per session, tap-to-skip, auto-removes from DOM)
+  const mwSplash = document.getElementById("mwSplash");
+  if (mwSplash) {
+    if (document.documentElement.dataset.noSplash === "1") {
+      mwSplash.remove();
+    } else {
+      try { sessionStorage.setItem("mywalls_intro_v1", "1"); } catch {}
+      let dismissed = false;
+      const dismissSplash = () => {
+        if (dismissed) return;
+        dismissed = true;
+        mwSplash.classList.add("is-leaving");
+        setTimeout(() => mwSplash.remove(), 380);
+      };
+      mwSplash.addEventListener("pointerdown", dismissSplash, { once: true });
+      setTimeout(dismissSplash, 1180);
+    }
+  }
+
   // PWA Install (Android/Desktop prompt + iOS/iPadOS Share tip) + Service Worker
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;

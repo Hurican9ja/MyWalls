@@ -4000,6 +4000,34 @@ html[data-theme="frosted-glass"] .modal-backdrop.font-browser-backdrop { z-index
   padding: 12px 20px 16px; flex-shrink: 0;
 }
 
+/* Lightweight SVG stroke-draw launch splash (< 1 KB, GPU-composited, once per session) */
+html[data-no-splash="1"] .mw-splash { display: none !important; }
+.mw-splash {
+  position: fixed; inset: 0; z-index: 400;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: var(--bg); color: var(--text);
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mw-splash.is-leaving { opacity: 0; transform: scale(1.035); pointer-events: none; }
+.mw-splash-mark { display: block; overflow: visible; }
+.mw-draw-m,
+.mw-draw-w {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.mw-draw-m { animation: mwStrokeDraw 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards; }
+.mw-draw-w { animation: mwStrokeDraw 0.66s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards; }
+.mw-splash-word {
+  font-size: 20px; font-weight: 800; letter-spacing: -0.03em;
+  opacity: 0; transform: translate3d(0, 8px, 0);
+  animation: mwWordIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.40s forwards;
+}
+@keyframes mwStrokeDraw { to { stroke-dashoffset: 0; } }
+@keyframes mwWordIn { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .mw-splash { display: none !important; }
+}
+
 /* Prevent iOS/iPadOS Safari auto-zoom on inputs < 16px (touch devices only; desktop unchanged) */
 @media (hover: none) and (pointer: coarse) {
   .search-box input,
