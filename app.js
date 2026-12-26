@@ -44,11 +44,7 @@
   const RECENT_SEARCHES_KEY = "mywalls_recent_searches_v1";
   const AI_FILTER_KEY = "mywalls_ai_filter_v1";
   const GRID_DENSITY_KEY = "mywalls_grid_density_v1";
-  const DESIGN_STYLE_KEY = "mywalls_design_v1";
   const CUSTOM_FONT_KEY = "mywalls_font_v1";
-  const DESIGN_STYLES = new Set(["m3e", "cyberpunk", "retro", "brutalist", "pixel", "editorial", "minimal", "soft", "terminal", "y2k", "arcade"]);
-  const DESIGN_LABELS = { m3e: "M3E", cyberpunk: "Cyberpunk", retro: "Retro", brutalist: "Brutalist", pixel: "Pixel", editorial: "Editorial", minimal: "Minimal", soft: "Soft UI", terminal: "Terminal", y2k: "Y2K", arcade: "Arcade" };
-  const DESIGN_DEFAULT_FONTS = { m3e: "", cyberpunk: "Chakra Petch", retro: "VT323", brutalist: "Space Grotesk", pixel: "Pixelify Sans", editorial: "Fraunces", minimal: "Inter", soft: "Nunito", terminal: "JetBrains Mono", y2k: "Syne", arcade: "Silkscreen" };
   const SYS_DARK_KEY = "mywalls_sys_dark_v1";
   const SYS_LIGHT_KEY = "mywalls_sys_light_v1";
   const POPULAR_SEARCHES = ["amoled", "minimal", "anime", "cyberpunk", "cozy", "nature", "cars", "dark"];
@@ -3714,7 +3710,8 @@
     btn.addEventListener("click", () => setGridDensity(btn.dataset.density));
   });
 
-  // Design Style skins (M3E / Cyberpunk / Retro / Brutalist / Pixel) + Google Fonts loader
+  // Clean up removed Design Styles state for returning users + Google Fonts loader
+  try { localStorage.removeItem("mywalls_design_v1"); delete document.documentElement.dataset.design; } catch {}
   const fontPresetSelect = $("fontPresetSelect");
   const customFontInput = $("customFontInput");
   const applyFontBtn = $("applyFontBtn");
@@ -3763,28 +3760,7 @@
       }
     }
   }
-  function setDesignStyle(style, opts = {}) {
-    const s = DESIGN_STYLES.has(style) ? style : "m3e";
-    if (s === "m3e") delete document.documentElement.dataset.design;
-    else document.documentElement.dataset.design = s;
-    try { localStorage.setItem(DESIGN_STYLE_KEY, s); } catch {}
-    document.querySelectorAll("#designStyleRow .design-btn").forEach((b) => {
-      const on = b.dataset.design === s;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    if (opts.pairFont && Object.prototype.hasOwnProperty.call(DESIGN_DEFAULT_FONTS, s)) {
-      applyGoogleFont(DESIGN_DEFAULT_FONTS[s], { silent: true });
-    }
-    if (!opts.silent) showToast(`Design: ${DESIGN_LABELS[s] || s}`);
-  }
-  let savedDesign = "m3e";
-  try { const d = localStorage.getItem(DESIGN_STYLE_KEY); if (d && DESIGN_STYLES.has(d)) savedDesign = d; } catch {}
-  setDesignStyle(savedDesign, { silent: true });
   try { syncFontUI(localStorage.getItem(CUSTOM_FONT_KEY) || ""); } catch {}
-  document.querySelectorAll("#designStyleRow .design-btn").forEach((btn) => {
-    btn.addEventListener("click", () => setDesignStyle(btn.dataset.design, { pairFont: true }));
-  });
   if (fontPresetSelect) {
     fontPresetSelect.addEventListener("change", () => applyGoogleFont(fontPresetSelect.value));
   }
