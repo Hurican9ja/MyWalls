@@ -2206,7 +2206,7 @@
     const outGhost = document.createElement("img");
     outGhost.className = "swipe-ghost dragging";
     outGhost.alt = "";
-    outGhost.decoding = "sync";
+    outGhost.decoding = "async";
     outGhost.setAttribute("aria-hidden", "true");
     outGhost.src = modalImg.currentSrc || modalImg.src;
     outGhost.style.transform = `translate3d(${startOffsetPx}px, 0, 0)`;
@@ -3567,7 +3567,7 @@
     g.className = "swipe-ghost dragging";
     g.alt = "";
     g.setAttribute("aria-hidden", "true");
-    g.decoding = "sync";
+    g.decoding = "async";
     const gCdn = thumbUrl(nb);
     const gRaw = thumbFallbackUrl(nb);
     if (gRaw !== gCdn) g.addEventListener("error", () => { g.src = gRaw; }, { once: true });
