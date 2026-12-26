@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=116" />
+  <link rel="stylesheet" href="./app.css?v=117" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}var gq=localStorage.getItem("mywalls_glass_quality_v1");document.documentElement.dataset.glassQuality=(gq==="light")?"light":"full";var fn=localStorage.getItem("mywalls_font_v1");if(fn){var l=document.createElement("link");l.id="customGoogleFontLink";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(fn).replace(/%20/g,"+")+"\:wght@400;500;600;700;800&display=swap";document.head.appendChild(l);document.documentElement.style.setProperty("--font",JSON.stringify(fn)+', "Space Grotesk", system-ui, sans-serif');}if(sessionStorage.getItem("mywalls_intro_v1")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.dataset.noSplash="1";}}catch(x){}})();
   </script>
@@ -540,38 +540,13 @@
               <button type="button" class="density-btn" data-density="large">Large</button>
             </div>
           </div>
-          <div class="settings-row settings-row-col" id="fontPickerRow">
-            <div class="settings-row-text">
-              <strong>Font (Google Fonts)</strong>
-              <span>Browse all Google Fonts, pick a preset, or enter any family</span>
-            </div>
-            <div class="font-preset-row">
-              <select class="filter-select" id="fontPresetSelect" aria-label="Font preset">
-                <option value="">Default (Space Grotesk)</option>
-                <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
-                <option value="Inter">Inter</option>
-                <option value="DM Sans">DM Sans</option>
-                <option value="Outfit">Outfit</option>
-                <option value="Nunito">Nunito</option>
-                <option value="Syne">Syne</option>
-                <option value="JetBrains Mono">JetBrains Mono</option>
-                <option value="Orbitron">Orbitron</option>
-                <option value="Chakra Petch">Chakra Petch</option>
-                <option value="Pixelify Sans">Pixelify Sans</option>
-                <option value="Silkscreen">Silkscreen</option>
-                <option value="VT323">VT323</option>
-                <option value="Press Start 2P">Press Start 2P</option>
-                <option value="Playfair Display">Playfair Display</option>
-                <option value="Fraunces">Fraunces</option>
-              </select>
-              <button type="button" class="btn btn-sm btn-primary" id="browseFontsBtn">Browse all</button>
-            </div>
-            <div class="font-custom-row">
-              <input type="text" id="customFontInput" class="font-custom-input" placeholder="Any Google Font (e.g. Syne)" autocomplete="off" aria-label="Custom Google Font name" />
-              <button type="button" class="btn btn-sm btn-primary" id="applyFontBtn">Apply</button>
-              <button type="button" class="btn btn-sm" id="resetFontBtn">Reset</button>
-            </div>
-          </div>
+          <button type="button" class="settings-row font-trigger" id="browseFontsBtn" aria-label="Choose Google Font">
+            <span class="settings-row-text">
+              <strong>Font</strong>
+              <span id="activeFontSubtitle">Space Grotesk</span>
+            </span>
+            <svg class="theme-trigger-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
         </div>
 
         <div class="settings-group">
@@ -776,7 +751,7 @@
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=116"></script>
+  <script src="./app.js?v=117"></script>
   <script src="./admin-upload.js?v=89"></script>
 </body>
 </html>

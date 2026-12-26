@@ -3728,17 +3728,10 @@
 
   // Clean up removed Design Styles state for returning users + Google Fonts loader
   try { localStorage.removeItem("mywalls_design_v1"); delete document.documentElement.dataset.design; } catch {}
-  const fontPresetSelect = $("fontPresetSelect");
-  const customFontInput = $("customFontInput");
-  const applyFontBtn = $("applyFontBtn");
-  const resetFontBtn = $("resetFontBtn");
+  const activeFontSubtitle = $("activeFontSubtitle");
 
   function syncFontUI(name) {
-    if (fontPresetSelect) {
-      const hasOpt = [...fontPresetSelect.options].some((o) => o.value === name);
-      fontPresetSelect.value = hasOpt ? name : "";
-    }
-    if (customFontInput) customFontInput.value = name || "";
+    if (activeFontSubtitle) activeFontSubtitle.textContent = name || "Space Grotesk";
   }
   async function applyGoogleFont(rawName, opts = {}) {
     const name = String(rawName || "").trim().replace(/['"<>]/g, "");
@@ -3780,18 +3773,6 @@
     }
   }
   try { syncFontUI(localStorage.getItem(CUSTOM_FONT_KEY) || ""); } catch {}
-  if (fontPresetSelect) {
-    fontPresetSelect.addEventListener("change", () => applyGoogleFont(fontPresetSelect.value));
-  }
-  if (applyFontBtn && customFontInput) {
-    applyFontBtn.addEventListener("click", () => applyGoogleFont(customFontInput.value));
-    customFontInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); applyGoogleFont(customFontInput.value); }
-    });
-  }
-  if (resetFontBtn) {
-    resetFontBtn.addEventListener("click", () => applyGoogleFont(""));
-  }
 
   // Full Google Fonts Browser (lazy-loads all 1,961 families from ./google-fonts.json?v=101 on open)
   const browseFontsBtn = $("browseFontsBtn");

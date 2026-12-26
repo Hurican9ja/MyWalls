@@ -3922,20 +3922,18 @@ html[data-theme="frosted-glass"][data-glass-quality="light"] .os-mac-dock {
 /* ==========================================================================
    Custom Google Fonts UI & Browser Modal
    ========================================================================== */
-.settings-row-col { flex-direction: column; align-items: stretch; gap: 10px; }
+.font-trigger { width: 100%; border: 0; text-align: left; cursor: pointer; font-family: inherit; color: var(--text); transition: background 0.18s var(--m3e-effects-fast), transform 0.28s var(--m3e-spatial-fast); }
+.font-trigger:hover { background: var(--md-surface-high); }
+.font-trigger:active { transform: scale(0.985); }
 .fcat-btn {
-  flex: 1 1 auto; min-width: 72px; height: 34px; padding: 0 12px;
+  flex: 0 0 auto; height: 30px; padding: 0 12px;
   border: 0; border-radius: var(--shape-full);
   background: var(--md-surface-highest); color: var(--text-muted);
   font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap; transition: background 0.14s ease, color 0.14s ease;
 }
 .fcat-btn:hover { color: var(--text); }
 .fcat-btn.active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
-.font-preset-row { display: flex; align-items: center; gap: 8px; }
-.font-preset-row .filter-select { flex: 1; min-width: 0; }
-.font-preset-row .btn { flex-shrink: 0; white-space: nowrap; }
-.font-custom-row { display: flex; align-items: center; gap: 8px; }
 .font-custom-input {
   flex: 1; min-width: 0; height: 36px; padding: 0 12px;
   border: 0; border-radius: 12px; background: var(--input-bg);
