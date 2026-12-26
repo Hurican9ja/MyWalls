@@ -2498,11 +2498,30 @@ html[data-theme="frosted-glass"] body.header-solid .site-header {
 html[data-theme="frosted-glass"] body.header-solid .site-header::before {
   opacity: 1;
 }
-/* At scrollY = 0 on desktop tabs without a hero, never bleed the -64px downward blur veil onto Row 1 */
+/* At scrollY = 0 on desktop tabs without a hero, never bleed the -72px downward blur veil onto Row 1 */
 @media (min-width: 761px) {
   html[data-theme="frosted-glass"] body.header-solid:not(.is-scrolled) .site-header::before {
     opacity: 0;
   }
+}
+/* Unified seamless frosted sheet when the filter overlay is open (zero unblurred gap, zero overlap/double-blur!) */
+html[data-theme="frosted-glass"] .site-header:has(.search-drawer.open)::before,
+html[data-theme="frosted-glass"] body.header-solid:not(.is-scrolled) .site-header:has(.search-drawer.open)::before {
+  opacity: 1;
+  inset: 0;
+  background: rgba(16, 16, 20, 0.56);
+  -webkit-backdrop-filter: var(--fg-blur-lg);
+  backdrop-filter: var(--fg-blur-lg);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-theme="frosted-glass"][data-glass-quality="light"] .site-header:has(.search-drawer.open)::before,
+html[data-theme="frosted-glass"][data-glass-quality="light"] body.header-solid:not(.is-scrolled) .site-header:has(.search-drawer.open)::before {
+  opacity: 1;
+  inset: 0;
+  background: rgba(20, 20, 24, 0.84);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 /* While the unified header blur sheet is active, skip redundant per-chip/per-button blur passes (faster & zero corner artifacts!) */
 html[data-theme="frosted-glass"] body.header-solid .site-header .chip,
@@ -2640,7 +2659,7 @@ html[data-theme="frosted-glass"] .chips-row {
 }
 html[data-theme="frosted-glass"] .search-drawer {
   background: rgba(16, 16, 20, 0.56);
-  border-top: 1px solid var(--fg-glass-border);
+  border-top: 0;
   border-bottom: 1px solid var(--fg-glass-border);
   -webkit-backdrop-filter: var(--fg-blur-lg);
   backdrop-filter: var(--fg-blur-lg);
