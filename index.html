@@ -29,7 +29,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MyWalls" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icon.svg?v=114" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="preconnect" href="https://mywalls-thumbs-mobile.pages.dev" crossorigin />
   <link rel="preconnect" href="https://mywalls-thumbs-pc.pages.dev" crossorigin />
@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="./app.css?v=113" />
+  <link rel="stylesheet" href="./app.css?v=114" />
   <script>
     (function(){try{var s=localStorage.getItem("mywalls_theme_vars_v1");if(s){var o=JSON.parse(s),r=document.documentElement;if(o.theme)r.dataset.theme=o.theme;if(o.scheme){r.dataset.scheme=o.scheme;r.style.colorScheme=o.scheme;}if(o.vars)for(var k in o.vars)r.style.setProperty(k,o.vars[k]);if(o.meta)document.querySelector('meta[name="theme-color"]').setAttribute("content",o.meta);}var gq=localStorage.getItem("mywalls_glass_quality_v1");document.documentElement.dataset.glassQuality=(gq==="light")?"light":"full";var fn=localStorage.getItem("mywalls_font_v1");if(fn){var l=document.createElement("link");l.id="customGoogleFontLink";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(fn).replace(/%20/g,"+")+"\:wght@400;500;600;700;800&display=swap";document.head.appendChild(l);document.documentElement.style.setProperty("--font",JSON.stringify(fn)+', "Plus Jakarta Sans", system-ui, sans-serif');}}catch(x){}})();
   </script>
@@ -51,7 +51,16 @@
     <div class="header-inner">
       <!-- Desktop Brand -->
       <a href="./" class="brand" aria-label="MyWalls — refresh and go home">
-        <div class="brand-mark"><img src="./icon.svg" alt="" width="28" height="28" /></div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="100 112 312 296" width="28" height="27">
+            <defs>
+              <mask id="hmM"><rect x="90" y="100" width="332" height="320" fill="#fff"/><line x1="182" y1="392" x2="256" y2="226" stroke="#000" stroke-width="46"/></mask>
+              <mask id="hmW"><rect x="90" y="100" width="332" height="320" fill="#fff"/><line x1="256" y1="294" x2="332" y2="128" stroke="#000" stroke-width="46"/></mask>
+            </defs>
+            <path d="M180 310 V128 L256 294 L332 128 V310" fill="none" stroke="currentColor" stroke-width="22" stroke-linejoin="miter" stroke-miterlimit="10" mask="url(#hmM)"/>
+            <path d="M116 204 L182 392 L256 226 L330 392 L396 204" fill="none" stroke="currentColor" stroke-width="22" stroke-linejoin="miter" stroke-miterlimit="10" mask="url(#hmW)"/>
+          </svg>
+        </div>
         <span class="brand-title">MyWalls</span>
       </a>
 
@@ -707,6 +716,6 @@
     <button type="button" id="updateReloadBtn">Refresh</button>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=113"></script>
+  <script src="./app.js?v=114"></script>
 </body>
 </html>
