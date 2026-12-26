@@ -1515,7 +1515,14 @@
 
   function applyFilters() {
     const query = searchInput.value.trim().toLowerCase();
-    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    // Exact AI tag filters (prevents substring false hits like "main"+"gentle" for "ai gen")
+    const reqAiTags = [];
+    const excAiTags = [];
+    let cleanQuery = query.replace(/(^|\s)(-?)ai\s+(gen|sus)(?=\s|$)/gi, (_, sp, neg, kind) => {
+      (neg ? excAiTags : reqAiTags).push(`ai ${kind.toLowerCase()}`);
+      return sp;
+    }).trim();
+    const tokens = cleanQuery ? cleanQuery.split(/\s+/).filter(Boolean) : [];
     const includeTokens = [];
     const excludeTokens = [];
     for (const t of tokens) {
@@ -1546,6 +1553,11 @@
           let hit = false;
           for (const m of colorMatchTerms) if (it._colors.has(m)) { hit = true; break; }
           if (!hit) return false;
+        }
+        if (reqAiTags.length || excAiTags.length) {
+          const itemTags = new Set(((it.data && it.data.tags) || []).map((x) => String(x).toLowerCase()));
+          for (const at of reqAiTags) if (!itemTags.has(at)) return false;
+          for (const at of excAiTags) if (itemTags.has(at)) return false;
         }
         if (includeTokens.length || excludeTokens.length) {
           const q = getSearchText(it);
@@ -2330,7 +2342,10 @@
       const tFrag = document.createDocumentFragment();
       for (const t of tags) {
         const b = document.createElement("button");
-        b.type = "button"; b.className = "tag-btn"; b.textContent = t;
+        const tl = String(t).trim().toLowerCase();
+        b.type = "button";
+        b.className = "tag-btn" + (tl === "ai gen" ? " tag-ai-gen" : tl === "ai sus" ? " tag-ai-sus" : "");
+        b.textContent = t;
         b.addEventListener("click", () => {
           closeModalThen(() => {
             moreLikeItem = null; moreLikeList = null;

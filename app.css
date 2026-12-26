@@ -1418,6 +1418,34 @@ main {
 }
 .tag-btn:hover { background: var(--md-primary-container); color: var(--md-on-primary-container); border-radius: var(--shape-full); }
 .tag-btn:active { transform: scale3d(0.94, 0.94, 1); }
+.tag-btn.tag-ai-gen,
+.viewer.has-dyn-color .viewer-sheet .tag-btn.tag-ai-gen,
+html[data-theme="frosted-glass"] .viewer-sheet .tag-btn.tag-ai-gen,
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn.tag-ai-gen {
+  background: rgba(239, 68, 68, 0.20);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.48);
+}
+.tag-btn.tag-ai-sus,
+.viewer.has-dyn-color .viewer-sheet .tag-btn.tag-ai-sus,
+html[data-theme="frosted-glass"] .viewer-sheet .tag-btn.tag-ai-sus,
+html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn.tag-ai-sus {
+  background: rgba(245, 158, 11, 0.20);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.48);
+}
+html[data-scheme="light"] .tag-btn.tag-ai-gen {
+  background: rgba(220, 38, 38, 0.12);
+  color: #991b1b;
+  border: 1px solid rgba(220, 38, 38, 0.34);
+}
+html[data-scheme="light"] .tag-btn.tag-ai-sus {
+  background: rgba(217, 119, 6, 0.13);
+  color: #92400e;
+  border: 1px solid rgba(217, 119, 6, 0.36);
+}
+.tag-btn.tag-ai-gen:hover,
+.tag-btn.tag-ai-sus:hover { filter: brightness(1.1); border-radius: var(--shape-full); }
 
 .similar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .similar-item { border: 0; border-radius: 16px; overflow: hidden; padding: 0; background: var(--card-bg); aspect-ratio: 16 / 11; display: block; touch-action: manipulation; }

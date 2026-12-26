@@ -1,4 +1,4 @@
-const SHELL_CACHE = "mywalls-pwa-v82";
+const SHELL_CACHE = "mywalls-pwa-v83";
 const DATA_CACHE = "mywalls-data-v1";
 const FAV_CACHE = "mywalls-favs-v2";
 const _cachePromises = Object.create(null);
