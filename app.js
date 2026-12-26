@@ -4115,16 +4115,26 @@
     touchDraggingX = false;
   }, { passive: true });
 
-  // Escape only — keeps browser and system keyboard shortcuts completely untouched
+  // Escape + viewer Left/Right arrow navigation only (keeps all system/browser shortcuts untouched)
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const uploadBackdrop = $("uploadBackdrop");
     if (settingsBackdrop.classList.contains("open") || (uploadBackdrop && uploadBackdrop.classList.contains("open"))) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     if (modalBackdrop.classList.contains("open")) {
-      if (slideshowActive) { stopSlideshow(); return; }
-      if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
-      else closeModal();
-    } else if (searchDrawer && searchDrawer.classList.contains("open")) {
+      if (e.key === "Escape") {
+        if (slideshowActive) { stopSlideshow(); return; }
+        if (modalBackdrop.classList.contains("in-details")) closeDetailsSheet();
+        else closeModal();
+      } else if (!inField && e.key === "ArrowLeft") {
+        if (slideshowActive) restartSlideshowBar();
+        stepModal(-1);
+      } else if (!inField && e.key === "ArrowRight") {
+        if (slideshowActive) restartSlideshowBar();
+        stepModal(1);
+      }
+    } else if (e.key === "Escape" && searchDrawer && searchDrawer.classList.contains("open")) {
       setSearchDrawerOpen(false);
     }
   });
