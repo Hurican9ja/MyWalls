@@ -66,7 +66,6 @@
   --btn-primary-bg: #a8c7ff;
   --btn-primary-hover: #bfd5ff;
   --btn-primary-ink: #0f1116;
-  --tab-thumb-bg: #243e6c;
   --card-bg: #14171f;
   --card-shimmer: #232835;
   --dot-ring: rgba(230, 232, 240, 0.24);
@@ -2127,16 +2126,15 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .viewer-sheet { padding: 10px 16px 0; border-radius: 28px 28px 0 0; }
   .sheet-actions { margin: auto -16px 0; padding: 12px 16px max(18px, env(safe-area-inset-bottom)); }
   .viewer-card-actions, .sheet-actions { gap: 7px; }
-  .viewer-card-actions .viewer-circle-sm, .sheet-actions .viewer-circle-sm { width: 42px; height: 42px; }
-  .viewer-card-actions:has(.admin-del-btn) .viewer-circle-sm,
-  .sheet-actions:has(.admin-del-btn) .viewer-circle-sm { width: 40px; height: 40px; }
-  .viewer-card-actions:has(.admin-del-btn),
-  .sheet-actions:has(.admin-del-btn) { gap: 6px; }
+  .viewer-card-actions .viewer-circle-sm, .sheet-actions .viewer-circle-sm { width: 44px; height: 44px; }
   .viewer-download-cta { height: 44px; padding: 0 12px; gap: 6px; }
   @media (max-width: 430px) {
-    .sheet-actions:has(.admin-del-btn) .viewer-circle-sm { width: 38px; height: 38px; }
-    .viewer-download-cta svg { display: none; }
-    .viewer-download-cta { gap: 0; padding: 0 10px; }
+    /* Admin Details has 5 circles + Apply: wrap cleanly so every button keeps >= 44px touch target */
+    .sheet-actions:has(.admin-del-btn) { flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    .sheet-actions:has(.admin-del-btn) .viewer-circle-sm { width: 44px; height: 44px; }
+    .sheet-actions:has(.admin-del-btn) .viewer-download-cta { flex: 1 0 100%; height: 46px; }
+    .viewer-card-actions:has(.admin-del-btn) .viewer-download-cta svg { display: none; }
+    .viewer-card-actions:has(.admin-del-btn) .viewer-download-cta { gap: 0; padding: 0 10px; }
   }
   .upload-modal, .settings-modal { padding: 18px; border-radius: 24px; gap: 14px; }
   .to-top { right: 14px; bottom: calc(92px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
@@ -2166,9 +2164,9 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
    Zero cost on every other theme.
    ========================================================================== */
 html[data-theme="frosted-glass"] {
-  --fg-glass: rgba(28, 28, 30, 0.30);
-  --fg-glass-hover: rgba(255, 255, 255, 0.16);
-  --fg-glass-active: rgba(255, 255, 255, 0.22);
+  --fg-glass: rgba(20, 20, 24, 0.44);
+  --fg-glass-hover: rgba(255, 255, 255, 0.18);
+  --fg-glass-active: rgba(24, 24, 28, 0.56);
   --fg-glass-soft: rgba(255, 255, 255, 0.08);
   --fg-glass-bar: rgba(20, 20, 22, 0.30);
   --fg-glass-modal: rgba(18, 18, 20, 0.44);
@@ -2904,4 +2902,76 @@ html[data-theme="frosted-glass"] .viewer.has-dyn-color .viewer-sheet .tag-btn:ho
 @keyframes m3eDropBounce {
   from { transform: translateY(0); }
   to { transform: translateY(-5px); }
+}
+
+/* ==========================================================================
+   v3.2.1 Design, A11y & Polish Pass
+   ========================================================================== */
+/* Unified keyboard :focus-visible rings across every custom control */
+.chip:focus-visible,
+.mode-pill-btn:focus-visible,
+.desk-nav button:focus-visible,
+.bnav-btn:focus-visible,
+.dock-search-btn:focus-visible,
+.theme-card:focus-visible,
+.theme-trigger:focus-visible,
+.theme-filter-chip:focus-visible,
+.theme-quick-btn:focus-visible,
+.ts-frame-btn:focus-visible,
+.btn:focus-visible,
+.icon-action:focus-visible,
+.close-btn:focus-visible,
+.settings-back-btn:focus-visible,
+.card-fav-btn:focus-visible,
+.palette-swatch:focus-visible,
+.tag-btn:focus-visible,
+.viewer-circle-btn:focus-visible,
+.viewer-circle-sm:focus-visible,
+.viewer-details-pill:focus-visible,
+.viewer-download-cta:focus-visible,
+.quick-chip:focus-visible,
+.meta-reset:focus-visible,
+.to-top:focus-visible,
+.hero-nav-btn:focus-visible,
+.desk-stage-nav:focus-visible {
+  outline: 2px solid var(--accent-fg);
+  outline-offset: 2px;
+}
+
+/* Soft right-edge fade on horizontally scrolling strips (non-Frosted so Frosted Glass keeps zero Backdrop Root!) */
+html:not([data-theme="frosted-glass"]) .chips-row,
+.theme-filter-row {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+}
+/* Subtle bottom fade cue inside Theme Studio scrollable list */
+.theme-grid-scroll {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  padding-bottom: 18px;
+}
+
+/* Floating instant desktop tooltip (zero overflow clipping, zero mobile cost) */
+.m3e-tip {
+  position: fixed; z-index: 280; pointer-events: none;
+  padding: 6px 10px; border-radius: 10px;
+  background: var(--md-inverse-surface); color: var(--md-inverse-on-surface);
+  box-shadow: var(--elev-2);
+  font-size: 11.5px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  opacity: 0; transform: translate3d(0, 4px, 0) scale(0.96);
+  transition: opacity 0.14s ease, transform 0.18s var(--m3e-spatial-fast);
+}
+.m3e-tip.show { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+
+/* Enhanced Frosted Glass contrast over bright white wallpapers */
+html[data-theme="frosted-glass"] .chip:not(.active),
+html[data-theme="frosted-glass"] body:not(.header-solid) .chip:not(.active),
+html[data-theme="frosted-glass"] .mode-pill-btn:not(.active),
+html[data-theme="frosted-glass"] body:not(.header-solid) .mode-pill-btn:not(.active),
+html[data-theme="frosted-glass"] .desk-nav button:not(.active),
+html[data-theme="frosted-glass"] .dock-pill,
+html[data-theme="frosted-glass"] .dock-search-btn:not(.is-open),
+html[data-theme="frosted-glass"] .circle-glass,
+html[data-theme="frosted-glass"] body:not(.header-solid) .site-header .circle-glass {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.50);
 }

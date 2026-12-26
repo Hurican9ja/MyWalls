@@ -428,7 +428,6 @@
       "--btn-primary-bg": acc,
       "--btn-primary-hover": isLight ? mixHex(acc, "#000000", 0.08) : mixHex(acc, "#ffffff", 0.12),
       "--btn-primary-ink": onAcc,
-      "--tab-thumb-bg": primaryCont,
       "--card-bg": surfLowest,
       "--card-shimmer": surfHigh,
       "--dot-ring": rgba(txt, isLight ? 0.25 : 0.24),
@@ -3926,6 +3925,54 @@
       finishRemove();
     }
   };
+
+  // Instant floating desktop tooltips (replaces slow native title delay, zero overflow clipping)
+  if (mqDesktopPointer && mqDesktopPointer.matches) {
+    const tipEl = document.createElement("div");
+    tipEl.className = "m3e-tip";
+    tipEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(tipEl);
+    let tipTimer = 0;
+    let tipTarget = null;
+    const hideTip = () => {
+      clearTimeout(tipTimer);
+      tipTimer = 0;
+      tipEl.classList.remove("show");
+      if (tipTarget && tipTarget.dataset.savedTitle) {
+        tipTarget.setAttribute("title", tipTarget.dataset.savedTitle);
+        delete tipTarget.dataset.savedTitle;
+      }
+      tipTarget = null;
+    };
+    document.addEventListener("pointerover", (e) => {
+      const el = e.target.closest ? e.target.closest("[title]") : null;
+      if (!el || el === tipTarget) return;
+      const txt = (el.getAttribute("title") || "").trim();
+      if (!txt) return;
+      hideTip();
+      tipTarget = el;
+      el.dataset.savedTitle = txt;
+      el.removeAttribute("title");
+      tipTimer = setTimeout(() => {
+        if (!tipTarget || !tipTarget.isConnected) { hideTip(); return; }
+        tipEl.textContent = txt;
+        tipEl.classList.add("show");
+        const r = tipTarget.getBoundingClientRect();
+        const tw = tipEl.offsetWidth;
+        const th = tipEl.offsetHeight;
+        let left = Math.round(r.left + r.width / 2 - tw / 2);
+        left = Math.max(8, Math.min(window.innerWidth - tw - 8, left));
+        const top = r.top >= th + 12 ? Math.round(r.top - th - 8) : Math.round(r.bottom + 8);
+        tipEl.style.left = `${left}px`;
+        tipEl.style.top = `${top}px`;
+      }, 130);
+    }, { passive: true });
+    document.addEventListener("pointerout", (e) => {
+      if (tipTarget && !tipTarget.contains(e.relatedTarget)) hideTip();
+    }, { passive: true });
+    document.addEventListener("pointerdown", hideTip, { passive: true });
+    window.addEventListener("scroll", hideTip, { passive: true });
+  }
 
   saveFavs();
   renderQuickSearches();
