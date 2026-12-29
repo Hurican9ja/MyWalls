@@ -2400,6 +2400,9 @@ footer a { color: var(--accent-fg); font-weight: 700; text-decoration: underline
   .m3e-ripple { display: none; }
 }
 
+/* Light-only baseline: keep .pb-stack hidden; Dark themes + Frosted Glass Full opt into stepped progressive blur below */
+.pb-stack { display: none; }
+
 /* ==========================================================================
    Opt-In Frosted Glass Theme (ONLY active when data-theme="frosted-glass")
    Complete neutral smoked-acrylic optical blur system across every surface,
@@ -4016,6 +4019,108 @@ html[data-no-splash="1"] .mw-splash { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .mw-splash { display: none !important; }
 }
+
+/* ==========================================================================
+   4-Layer Stepped Progressive Blur (Dark Themes + Frosted Glass Full)
+   Inspired by Android 13+ / Expo UI BlurRadiusSpec.verticalGradient:
+   28px -> 14px -> 6px -> 2px -> 0px with matching theme-tinted edge fade.
+   Light themes & Frosted Glass "Light" quality stay at 0 extra GPU passes.
+   ========================================================================== */
+html[data-scheme="dark"] .pb-stack {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.22s var(--m3e-effects-default);
+}
+html[data-scheme="dark"] .pb-stack-top {
+  top: 0;
+  height: 196px;
+  z-index: 39;
+  opacity: 0;
+}
+html[data-scheme="dark"] .pb-stack-bot {
+  display: none;
+  bottom: 0;
+  height: 144px;
+  z-index: 34;
+  transform: rotate(180deg);
+}
+@media (max-width: 760px) {
+  html[data-scheme="dark"] .pb-stack-top { height: 176px; }
+  html[data-scheme="dark"] .pb-stack-bot { display: block; }
+}
+html[data-scheme="dark"] body.header-solid .pb-stack-top {
+  opacity: 1;
+}
+/* Desktop non-hero tabs at scrollY = 0: keep top edge clean until scrolling */
+@media (min-width: 761px) {
+  html[data-scheme="dark"] body.header-solid:not(.is-scrolled) .pb-stack-top {
+    opacity: 0;
+  }
+}
+/* When Filters overlay is open, hand off cleanly to the unified header+drawer sheet */
+html[data-scheme="dark"] body:has(.search-drawer.open) .pb-stack-top {
+  opacity: 0;
+}
+/* Hide old single-pass ::before while stepped progressive blur handles closed header */
+html[data-theme="frosted-glass"]:not([data-glass-quality="light"]) body:not(:has(.search-drawer.open)) .site-header::before {
+  opacity: 0;
+}
+/* Transparent closed header on ALL dark themes so wallpapers melt cleanly behind chips */
+html[data-scheme="dark"] body.header-solid:not(:has(.search-drawer.open)) .site-header {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+/* Keep header solid behind open Filters on standard dark themes (Frosted Glass uses unified ::before) */
+html[data-scheme="dark"]:not([data-theme="frosted-glass"]) body:has(.search-drawer.open) .site-header {
+  background: var(--drawer-bg);
+}
+html[data-scheme="dark"] .pb-stack i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: block;
+}
+html[data-scheme="dark"] .pb-stack .pb-1 {
+  -webkit-backdrop-filter: blur(2px) saturate(1.08);
+  backdrop-filter: blur(2px) saturate(1.08);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, 0.45) 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, 0.45) 86%, transparent 100%);
+}
+html[data-scheme="dark"] .pb-stack .pb-2 {
+  -webkit-backdrop-filter: blur(6px) saturate(1.16);
+  backdrop-filter: blur(6px) saturate(1.16);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 56%, rgba(0, 0, 0, 0.42) 76%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 56%, rgba(0, 0, 0, 0.42) 76%, transparent 92%);
+}
+html[data-scheme="dark"] .pb-stack .pb-3 {
+  -webkit-backdrop-filter: blur(14px) saturate(1.24);
+  backdrop-filter: blur(14px) saturate(1.24);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.38) 66%, transparent 82%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 46%, rgba(0, 0, 0, 0.38) 66%, transparent 82%);
+}
+html[data-scheme="dark"] .pb-stack .pb-4 {
+  -webkit-backdrop-filter: blur(28px) saturate(1.34);
+  backdrop-filter: blur(28px) saturate(1.34);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 36%, rgba(0, 0, 0, 0.34) 56%, transparent 72%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 36%, rgba(0, 0, 0, 0.34) 56%, transparent 72%);
+}
+html[data-scheme="dark"] .pb-stack .pb-tint {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 74%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 58%, transparent) 44%,
+    color-mix(in srgb, var(--bg) 28%, transparent) 68%,
+    color-mix(in srgb, var(--bg) 8%, transparent) 86%,
+    transparent 100%
+  );
+}
+html[data-theme="frosted-glass"][data-glass-quality="light"] .pb-stack,
+html[data-scheme="light"] .pb-stack { display: none !important; }
 
 /* Prevent iOS/iPadOS Safari auto-zoom on inputs < 16px (touch devices only; desktop unchanged) */
 @media (hover: none) and (pointer: coarse) {
