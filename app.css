@@ -4027,6 +4027,7 @@ html[data-no-splash="1"] .mw-splash { display: none !important; }
    Light themes & Frosted Glass "Light" quality stay at 0 extra GPU passes.
    ========================================================================== */
 html[data-scheme="dark"] .pb-stack {
+  --pb-tint-color: var(--bg);
   display: block;
   position: fixed;
   left: 0;
@@ -4047,6 +4048,41 @@ html[data-scheme="dark"] .pb-stack-bot {
   height: 144px;
   z-index: 34;
   transform: rotate(180deg);
+}
+/* Progressive blur behind Viewer Details sticky action bar (buttons + Download) */
+html[data-scheme="dark"] .pb-stack-sheet {
+  --pb-tint-color: var(--md-surface-low);
+  position: absolute;
+  top: -56px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  transform: rotate(180deg);
+}
+html[data-scheme="dark"] .viewer.has-dyn-color .pb-stack-sheet {
+  --pb-tint-color: var(--v-surf-low);
+}
+html[data-theme="frosted-glass"]:not([data-glass-quality="light"]) .pb-stack-sheet {
+  --pb-tint-color: #0c0c10;
+}
+html[data-theme="frosted-glass"]:not([data-glass-quality="light"]) .viewer.has-dyn-color .pb-stack-sheet {
+  --pb-tint-color: var(--v-surf-low);
+}
+html[data-scheme="dark"] .sheet-actions,
+html[data-scheme="dark"] .viewer.has-dyn-color .sheet-actions {
+  background: transparent;
+  border-top-color: transparent;
+}
+html[data-theme="frosted-glass"]:not([data-glass-quality="light"]) .sheet-actions::before {
+  display: none;
+}
+/* Keep action circles slightly lifted over progressive blur on standard dark themes */
+html[data-scheme="dark"]:not([data-theme="frosted-glass"]) .sheet-actions .viewer-circle-sm:not(.fav-active) {
+  background: rgba(255, 255, 255, 0.14);
+}
+html[data-scheme="dark"]:not([data-theme="frosted-glass"]) .viewer.has-dyn-color .sheet-actions .viewer-circle-sm:not(.fav-active) {
+  background: var(--v-surf-high);
 }
 @media (max-width: 760px) {
   html[data-scheme="dark"] .pb-stack-top { height: 176px; }
@@ -4112,10 +4148,21 @@ html[data-scheme="dark"] .pb-stack .pb-4 {
 html[data-scheme="dark"] .pb-stack .pb-tint {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--bg) 74%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 58%, transparent) 44%,
-    color-mix(in srgb, var(--bg) 28%, transparent) 68%,
-    color-mix(in srgb, var(--bg) 8%, transparent) 86%,
+    color-mix(in srgb, var(--pb-tint-color) 74%, transparent) 0%,
+    color-mix(in srgb, var(--pb-tint-color) 58%, transparent) 44%,
+    color-mix(in srgb, var(--pb-tint-color) 28%, transparent) 68%,
+    color-mix(in srgb, var(--pb-tint-color) 8%, transparent) 86%,
+    transparent 100%
+  );
+}
+/* Slightly soften tint floor on the viewer action dock so scrolled tags & thumbnails visibly melt through */
+html[data-scheme="dark"] .pb-stack-sheet .pb-tint {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--pb-tint-color) 66%, transparent) 0%,
+    color-mix(in srgb, var(--pb-tint-color) 48%, transparent) 46%,
+    color-mix(in srgb, var(--pb-tint-color) 22%, transparent) 72%,
+    color-mix(in srgb, var(--pb-tint-color) 6%, transparent) 88%,
     transparent 100%
   );
 }
