@@ -2497,11 +2497,9 @@ html[data-theme="frosted-glass"] body.header-solid .site-header {
 html[data-theme="frosted-glass"] body.header-solid .site-header::before {
   opacity: 1;
 }
-/* At scrollY = 0 on desktop tabs without a hero, never bleed the -72px downward blur veil onto Row 1 */
-@media (min-width: 761px) {
-  html[data-theme="frosted-glass"] body.header-solid:not(.is-scrolled) .site-header::before {
-    opacity: 0;
-  }
+/* At scrollY = 0 on tabs without a hero (desktop & mobile), never bleed the -72px blur veil onto Row 1 / meta bar */
+html[data-theme="frosted-glass"] body.header-solid:not(.is-scrolled) .site-header::before {
+  opacity: 0;
 }
 /* Single unified frosted glass sheet spanning header + open filter overlay + 72px feathered bottom melt
    (ONE backdrop-filter pass = mathematically zero seam between header and filters & smooth bottom fade!) */
@@ -4045,7 +4043,7 @@ html[data-scheme="dark"] .pb-stack-top {
 html[data-scheme="dark"] .pb-stack-bot {
   display: none;
   bottom: 0;
-  height: 144px;
+  height: calc(32px + max(16px, env(safe-area-inset-bottom)));
   z-index: 34;
   transform: rotate(180deg);
 }
@@ -4085,17 +4083,15 @@ html[data-scheme="dark"]:not([data-theme="frosted-glass"]) .viewer.has-dyn-color
   background: var(--v-surf-high);
 }
 @media (max-width: 760px) {
-  html[data-scheme="dark"] .pb-stack-top { height: 176px; }
+  html[data-scheme="dark"] .pb-stack-top { height: calc(134px + env(safe-area-inset-top)); }
   html[data-scheme="dark"] .pb-stack-bot { display: block; }
 }
 html[data-scheme="dark"] body.header-solid .pb-stack-top {
   opacity: 1;
 }
-/* Desktop non-hero tabs at scrollY = 0: keep top edge clean until scrolling */
-@media (min-width: 761px) {
-  html[data-scheme="dark"] body.header-solid:not(.is-scrolled) .pb-stack-top {
-    opacity: 0;
-  }
+/* Non-hero tabs at scrollY = 0 (desktop & mobile): keep meta bar & top row crisp until scrolling */
+html[data-scheme="dark"] body.header-solid:not(.is-scrolled) .pb-stack-top {
+  opacity: 0;
 }
 /* When Filters overlay is open, hand off cleanly to the unified header+drawer sheet */
 html[data-scheme="dark"] body:has(.search-drawer.open) .pb-stack-top {
